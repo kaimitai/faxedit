@@ -599,8 +599,10 @@ word fh::HackManager::install_EnemyScripts(const fe::Config& p_config, std::vect
 	code.cmp_imm(0xff);
 	code.beq("@continue");
 
-	// the enemy had a script assigned - preserve X and run it
+	// the enemy had a script assigned - preserve X and sprite index - and run the script
 	code.txa();
+	code.pha();
+	code.lda_abs(RAM::CurrentEntitySlot);
 	code.pha();
 
 	code.lda_abs_x(RAM::EntityScriptRoot);
@@ -608,7 +610,9 @@ word fh::HackManager::install_EnemyScripts(const fe::Config& p_config, std::vect
 	code.db(12);
 	code.dw(ROM::IScripts_Begin - 1);
 
-	// restore X
+	// restore the sprite processing context
+	code.pla();
+	code.sta_abs(RAM::CurrentEntitySlot);
 	code.pla();
 	code.tax();
 
