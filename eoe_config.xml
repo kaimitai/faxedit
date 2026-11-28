@@ -1980,6 +1980,7 @@
 			<entry key="ClearSelectedItem" />
 			<entry key="ShowItem" value="Args=Byte:Item" />
 			<entry key="GetItemSilent" value="Args=Byte:Item" />
+			<entry key="SetDefaultMusic" value="Args=Byte" />
 			<entry key="AtlasDevSetVar" value="Args=Byte+Byte" />
 			<entry key="AtlasDevAddVar" value="Args=Byte+Byte" />
 			<entry key="AtlasDevSubVar" value="Args=Byte+Byte" />

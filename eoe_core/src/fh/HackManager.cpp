@@ -672,6 +672,18 @@ word fh::HackManager::apply_GetItemSilent(const fe::Config& p_config,
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
+word fh::HackManager::apply_SetDefaultMusic(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = music track index
+	code.sta_zp(RAM::ZP_MusicCurrent);
+	code.sta_abs(RAM::World_DefaultMusic);
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+}
+
 word fh::HackManager::apply_AtlasDevSetVar(const fe::Config& p_config,
 	std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const {
 	klib::Asm6502 code;
@@ -6013,6 +6025,9 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			break;
 		case HackLib::GetItemSilent:
 			cpu_addr = apply_GetItemSilent(p_config, p_rom, cpu_addr);
+			break;
+		case HackLib::SetDefaultMusic:
+			cpu_addr = apply_SetDefaultMusic(p_config, p_rom, cpu_addr);
 			break;
 
 		case HackLib::AtlasDevSetVar:
