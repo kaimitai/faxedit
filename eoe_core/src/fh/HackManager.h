@@ -30,6 +30,7 @@ namespace fh {
 		IfAddrEquals, IfAddrBetween, SetAddr,
 		Respawn, MsgEx, MsgNoskipEx, MsgPromptEx, IfMsgPromptEx,
 		ClearSelectedItem, ShowItem, GetItemSilent, SetDefaultMusic,
+		IfAnyEnemy, IfAnyBoss, IfAnyEnemyOrBoss, IfAnySpriteOfType,
 		AtlasDevSetVar, AtlasDevAddVar, AtlasDevSubVar,
 		AtlasDevIfVarEqual, AtlasDevIfVarLess, AtlasDevIfVarGreaterEqual, AtlasDevRandomVar, AtlasDevCopyVar,
 		AtlasDevShakeScreen, AtlasDevFadeOut, AtlasDevFadeIn,
@@ -167,6 +168,10 @@ namespace fh {
 		word apply_ShowItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_GetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_SetDefaultMusic(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_IfAnyEnemy(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
+		word apply_IfAnyBoss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
+		word apply_IfAnyEnemyOrBoss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
+		word apply_IfAnySpriteOfType(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
 
 		word apply_AtlasDevSetVar(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const;
 		word apply_AtlasDevAddVar(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const;
@@ -333,6 +338,7 @@ namespace fh {
 		word apply_helper_IfABetween(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_helper_GetPlayerBlockPos(std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_helper_LoadWord(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_helper_IfSpriteTypePresent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 
 		bool requires_any(const std::vector<HackLib>& p_lib, const std::set<HackLib>& p_required) const;
 

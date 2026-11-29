@@ -63,18 +63,6 @@ namespace fe {
 		std::size_t end_index(void) const;
 	};
 
-	enum class SpriteType : byte {
-		Enemy = 0,
-		DroppedItem = 1,
-		NPC = 2,
-		SpecialEffect = 3,
-		GameTrigger = 4,
-		Item = 5,
-		MagicEffect = 6,
-		Boss = 7,
-		Unknown = 8
-	};
-
 	enum class SameWorldDoorType { Normal, Randumizer_0_30 };
 	enum class TilesetType { Normal, Doubled };
 	enum class PaletteType { Normal, Expanded };

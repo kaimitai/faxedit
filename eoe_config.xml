@@ -1981,6 +1981,10 @@
 			<entry key="ShowItem" value="Args=Byte:Item" />
 			<entry key="GetItemSilent" value="Args=Byte:Item" />
 			<entry key="SetDefaultMusic" value="Args=Byte" />
+			<entry key="IfAnyEnemy" value="Flow=Jump" />
+			<entry key="IfAnyBoss" value="Flow=Jump" />
+			<entry key="IfAnyEnemyOrBoss" value="Flow=Jump" />
+			<entry key="IfAnySpriteOfType" value="Args=Byte,Flow=Jump" />
 			<entry key="AtlasDevSetVar" value="Args=Byte+Byte" />
 			<entry key="AtlasDevAddVar" value="Args=Byte+Byte" />
 			<entry key="AtlasDevSubVar" value="Args=Byte+Byte" />
