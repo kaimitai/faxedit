@@ -25,7 +25,7 @@ namespace fh {
 	enum class HackLib {
 		SetFlag, ClearFlag, IfFlag, SelectFlag, SetSelectedFlag, IfSelectedFlag, ClearSelectedFlag,
 		SetQuestFlag, ClearQuestFlag, IfQuestFlag,
-		RunScreenHandler, GetXP, IfWorld, IfScreen, IfStage, Die,
+		RunScreenHandler, GetXP, IfWorld, IfScreen, IfWorldAndScreen, IfStage, Die,
 		JSR, Return, ForceDoor, IfYX, IfDoorYX,
 		IfAddrEquals, IfAddrBetween, SetAddr,
 		Respawn, MsgEx, MsgNoskipEx, MsgPromptEx, IfMsgPromptEx,
@@ -143,6 +143,8 @@ namespace fh {
 		word apply_GetXP(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_IfWorld(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const;
 		word apply_IfScreen(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const;
+		word apply_IfWorldAndScreen(const fe::Config& p_config, std::vector<byte>& p_rom,
+			word cpu_addr, word helper_if_a_equals_addr) const;
 		word apply_IfStage(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const;
 		word apply_Die(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_JSR(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;

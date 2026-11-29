@@ -1958,6 +1958,7 @@
 			<entry key="GetXP" value="Args=Short" />
 			<entry key="IfWorld" value="Args=Byte,Flow=Jump" />
 			<entry key="IfScreen" value="Args=Byte,Flow=Jump" />
+			<entry key="IfWorldAndScreen" value="Args=Byte+Byte,Flow=Jump" />
 			<entry key="IfStage" value="Args=Byte,Flow=Jump" />
 			<entry key="Die" />
 			<entry key="JSR" value="Flow=Jump" />

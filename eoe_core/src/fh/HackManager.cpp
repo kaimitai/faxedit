@@ -516,6 +516,25 @@ word fh::HackManager::apply_IfScreen(std::vector<byte>& p_rom, word cpu_addr, wo
 	return get_next_cpu_addr(cpu_addr, code.apply_hack_and_clear(p_rom, 12, cpu_addr));
 }
 
+word fh::HackManager::apply_IfWorldAndScreen(const fe::Config& p_config, std::vector<byte>& p_rom,
+	word cpu_addr, word helper_if_a_equals_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = world no
+	code.cmp_zp(RAM::ZP_CurrentWorld);
+	code.bne("@nomatch");
+
+	// world matched, let the helper branch on screen
+	code.lda_zp(RAM::ZP_CurrentScreen);
+	code.jmp(helper_if_a_equals_addr);
+
+	code.label("@nomatch");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = screen no for discard
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
+
+	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+}
+
 word fh::HackManager::apply_IfStage(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const {
 	klib::Asm6502 code;
 
@@ -5907,7 +5926,7 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	HackLib::AtlasDevReadFlagToVar };
 	const std::set<HackLib> QUEST_FLAG_REQUIRED{ HackLib::SetQuestFlag, HackLib::ClearQuestFlag, HackLib::IfQuestFlag };
 	const std::set<HackLib> COMPARE_EQUALS_REQUIRED{ HackLib::IfWorld, HackLib::IfScreen, HackLib::IfStage, HackLib::IfYX, HackLib::IfDoorYX,
-	HackLib::IfAddrEquals };
+	HackLib::IfAddrEquals, HackLib::IfWorldAndScreen };
 	const std::set<HackLib> COMPARE_BETWEEN_REQUIRED{ HackLib::IfAddrBetween };
 	const std::set<HackLib> LOAD_WORD_REQUIRED{ HackLib::IfAddrEquals, HackLib::IfAddrBetween, HackLib::SetAddr };
 	const std::set<HackLib> BLOCK_POS_REQUIRED{
@@ -6080,6 +6099,10 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		}
 		case HackLib::IfScreen: {
 			cpu_addr = apply_IfScreen(p_rom, cpu_addr, compare_equals_helper_addr.value());
+			break;
+		}
+		case HackLib::IfWorldAndScreen: {
+			cpu_addr = apply_IfWorldAndScreen(p_config, p_rom, cpu_addr, compare_equals_helper_addr.value());
 			break;
 		}
 		case HackLib::IfStage: {

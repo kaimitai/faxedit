@@ -201,6 +201,7 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | Return | None | Returns execution to after the last JSR | Return ; returns to the instruction after the last JSR |
 | IfWorld | Byte, Label | Jumps if the current world equals the argument | IfWorld 1 @is_trunk ; jumps to @is_trunk if current world is 1 |
 | IfScreen | Byte, Label | Jumps if the current screen equals the argument | IfScreen 3 @is_screen_3 ; jumps to @is_screen_3 if current screen is 3 |
+| IfWorldAndScreen | Byte, Byte, Label | Jumps if the current world and screen equal the arguments | IfWorldAndScreen 3 5 @is_world_3_screen_5 ; jumps to @is_world_3_screen_5 if current world is 3 and current screen is 5 |
 | IfStage | Byte, Label | Jumps if the current stage equals the argument | IfStage 2 @is_stage_2 ; jumps to @is_stage_2 if current stage is 2 |
 | IfYX | Byte, Label | Jumps if the player's normalized metatile position equals the argument | IfYX $a4 @pos_4_10 ; jumps to @pos_4_10 if player position is (x=4, y=10) |
 | IfDoorYX | Byte, Label | Jumps if the currently selected door has the specified packed YX coordinate | IfDoorYX $a4 @door_4_10 ; jumps to @door_4_10 if current door position is (x=4, y=10) |
