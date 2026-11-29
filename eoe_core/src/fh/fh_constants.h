@@ -78,6 +78,7 @@ namespace fh {
 		constexpr word Sprite_SetDeathState_JMP_Sprite_SetBehaviorNotReady{ 0xac1e };
 		constexpr word SpriteBoundingBoxTable{ 0xb273 };
 		constexpr word SpriteTypeTable{ 0xb544 };
+		constexpr word PlayerDeath_ResetSelectedItemState_STA_CurrentShield{ 0xb7cc };
 		constexpr word Player_DrawWeapon{ 0xb7d6 };
 		constexpr word Maybe_Player_CalcAnimFrame{ 0xb927 };
 		constexpr word Player_DrawShield{ 0xb982 };
@@ -156,6 +157,7 @@ namespace fh {
 		constexpr word Area_SetBlockAtPosition{ 0xd7b0 };
 		constexpr word EntityAllocate{ 0xc205 };
 		constexpr word EntityChrPass{ 0xc28d };
+		constexpr word Player_HandleDeath_JSR_ResetSelectedItemState{ 0xd91c };
 		constexpr word Player_HandleDeath_InitGoldXP{ 0xd99a };
 		constexpr word Player_HandleDeath_Respawn{ 0xd9a0 };
 		constexpr word Game_InitStateForStartScreen_STA_CurrentStage{ 0xda71 };

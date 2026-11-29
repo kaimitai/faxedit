@@ -698,6 +698,50 @@ word fh::HackManager::install_FlexibleItems(const fe::Config& p_config, std::vec
 	}
 }
 
+word fh::HackManager::install_WeaponIndoors(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+	const fh::GeneralHack& p_hack) {
+	constexpr bool JUMP_TO_VANILLA_TAIL{ true };
+	const bool sram{ p_hack.bool_or("sram", false) };
+
+	klib::Asm6502 code;
+
+	// turn off active weapon disable when entering building
+	code.nop(3);
+	code.apply_hack_and_clear(p_rom, 15, ROM::Game_EnterBuilding_STA_ActiveWeapon);
+	// turn off weapon equip disable when inside buildings
+	klib::Asm6502::apply_byte(p_rom, 0xff, 15, ROM::Player_SetWeapon_CMP_BuildingsWorldNo);
+
+	// replace the death-specific inventory reset to preserve ActiveWeapon
+	// leave the vanilla routine intact, as game initialization falls through into it
+	code.lda_imm(0x00);
+	code.sta_abs(RAM::EquippedArmor);
+	code.lda_imm(0xff);
+	code.sta_abs(RAM::SelectedWeapon);
+
+	if constexpr (JUMP_TO_VANILLA_TAIL)
+		code.jmp(ROM::PlayerDeath_ResetSelectedItemState_STA_CurrentShield);
+	else {
+		code.sta_abs(RAM::EquippedShield);
+		code.sta_abs(RAM::SelectedMagic);
+		code.sta_abs(RAM::SelectedItem);
+		code.rts();
+	}
+
+	word hack_addr{ cpu_addr };
+	word next_cpu_addr{ cpu_addr };
+
+	if (sram)
+		hack_addr = install_sram_hack(p_rom, code);
+	else
+		next_cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 14, cpu_addr);
+
+	// hook
+	code.jsr(hack_addr);
+	code.apply_hack_and_clear(p_rom, 15, ROM::Player_HandleDeath_JSR_ResetSelectedItemState);
+
+	return next_cpu_addr;
+}
+
 // routine which enables fogs for arbitrary (world, palette)-combinations
 word fh::HackManager::install_FogRules(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 	const fh::GeneralHack& p_hack) {
@@ -1457,6 +1501,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 			break;
 		case fh::GeneralHackLib::FlexibleItems:
 			cpu_addr = install_FlexibleItems(p_config, patched_rom, cpu_addr, hack);
+			break;
+		case fh::GeneralHackLib::WeaponIndoors:
+			cpu_addr = install_WeaponIndoors(p_config, patched_rom, cpu_addr, hack);
 			break;
 		case fh::GeneralHackLib::BossLockedItems:
 			cpu_addr = install_BossLockedItems(p_config, patched_rom, cpu_addr, hack);

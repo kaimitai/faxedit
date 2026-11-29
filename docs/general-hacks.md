@@ -36,6 +36,7 @@ This document describes the hacks in the current library and their parameters. I
   - [QuestFlagItemDrops](#questflagitemdrops)
   - [BossLockedItems](#bosslockeditems)
   - [FlexibleItems](#flexibleitems)
+  - [WeaponIndoors](#weaponindoors)
   - [FogRules](#fogrules)
   - [DynamicTilesets](#dynamictilesets)
   - [PoisonPickup](#poisonpickup)
@@ -234,6 +235,7 @@ Every hack in the library, grouped by what it changes.
 | hack | what it does |
 | --- | --- |
 | [FlexibleItems](#flexibleitems) | use items indoors, and sell any item in shops |
+| [WeaponIndoors](#weaponindoors) | use weapons indoors |
 | [ItemScripts](#itemscripts) | items that run an iScript when used |
 | [PoisonPickup](#poisonpickup) | poison gives an item instead of hurting |
 | [QuestFlagItemDrops](#questflagitemdrops) | the mattock and Wing Boots drops can be earned again |
@@ -454,14 +456,39 @@ Loosens the vanilla item restrictions in four independent ways: items can be use
 | parameter | default | meaning |
 | --- | --- | --- |
 | `buildings` | `true` | allow item use inside buildings |
-| `wep_indoors` | `false` | allow weapon use inside buildings |
+| `wep_indoors` | `false` | allow weapon use inside buildings (deprecated; use `WeaponIndoors` instead) |
 | `state` | `true` | ignore the player-state gate on item use |
 | `selling` | `true` | shops buy any item |
 | `price` | `100` | sell price for items without a sell-table entry |
 | `sram` | `false` | Add SRAM backing |
 
 ```text
-FlexibleItems buildings=true state=false price=250 wep_indoors=true
+FlexibleItems buildings=true state=false price=250
+```
+
+**Note:** The `wep_indoors` parameter is deprecated in favor of the standalone [`WeaponIndoors`](#weaponindoors) hack. The parameter remains supported for backward compatibility, but only `WeaponIndoors` preserves the active weapon on death. The two hacks use different ROM banks for dynamic code allocation.
+
+---
+
+### WeaponIndoors
+
+Allows weapons to be equipped and used inside buildings. Also preserves the active weapon on death, preventing the player from respawning without a visible and usable weapon.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `sram` | `false` | Add SRAM backing |
+
+`WeaponIndoors sram=true`
+
+**Compatibility with SRAM saves:** To preserve the active weapon when
+loading a saved game, include the active weapon byte (`$03c8`) in the
+`ranges` parameter of the `SRAM` hack. This byte is not included in the
+default save ranges.
+
+The following example extends the default save ranges to include it:
+
+```text
+SRAM ranges=$039d:42+$042c:2+$0437:1+$0439:1+$04c2:4+$0101:31+$0390:5+$03c8:1
 ```
 
 ---
@@ -586,6 +613,8 @@ With `color=true`, `CONTINUE` on the start screen is colored gray when no valid 
 The attribute data is configured by `sram_start_screen_attrs` in `eoe_config.xml`. Override this config item if you want to change the presentation. It specifies a PPU address followed by the attribute bytes written from that address onward for the valid and invalid save states.
 
 Use `color=false` to disable the attribute changes entirely.
+
+> **Note:** The default save ranges do not include the active weapon (`$03c8`). When using [`WeaponIndoors`](#weaponindoors), append `+$03c8:1` to the save ranges to preserve the active weapon when loading a saved game. The `ranges` parameter replaces the default ranges rather than extending them, so the full range list must be specified explicitly.
 
 ---
 
