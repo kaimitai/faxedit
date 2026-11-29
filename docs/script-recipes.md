@@ -1024,3 +1024,5 @@ Then we create script with index 152, which will be called whenever an enemy con
 This approach can also be used to invoke other kinds of scripts when enemies are killed; like dynamic tilemap changes, open doors via general hack `FlagDoorRequirements`, setting and clearing flags and such.
 
 It is not required to use `AtlasDevOpenTextbox` at all in the script like we did in this example, the entire script can be silent/hidden even when it triggers as long as it ends without requiring player input.
+
+Note: It is also possible to use [`IfAnyEnemyOrBoss`](./advanced-modding.md#sprite-type-opcodes) instead of `AtlasDevIfEntityTypePresent 42` above. `IfAnyEnemyOrBoss` will jump if any enemy or boss is currently loaded, regardless of any sprite ID.

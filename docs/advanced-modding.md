@@ -32,6 +32,7 @@ This document assumes you are already familiar with the basic iScript assembly s
   - [Runtime Helpers](#runtime-helpers)
   - [Custom Script Opcode Library Reference](#custom-script-opcode-library-reference)
   - [Banked String Opcodes](#banked-string-opcodes)
+  - [Sprite Type Opcodes](#sprite-type-opcodes)
   - [Example: Keep all Doors in World 1 (Trunk) Unlocked](#example-keep-all-doors-in-world-1-trunk-unlocked)
 - [Tilemap Change System](#tilemap-change-system)
   - [Overview](#overview)
@@ -895,6 +896,76 @@ Unlike vanilla message opcodes, the extended opcodes are not restricted to the s
 The assembler automatically allocates string data to one of the configured banked-string banks. No special syntax is required in scripts.
 
 This allows mods to significantly increase available text capacity without changing how message scripts are written.
+
+---
+
+### Sprite Type Opcodes
+
+These opcodes allow iScripts to check whether sprites of a given
+type are currently present, regardless of their individual sprite IDs.
+
+| Opcode | Arguments | Description |
+| --- | --- | --- |
+| `IfAnyEnemy` | label | Jump if at least one enemy is present |
+| `IfAnyBoss` | label | Jump if at least one boss is present |
+| `IfAnyEnemyOrBoss` | label | Jump if at least one enemy or boss is present |
+| `IfAnySpriteOfType` | byte, label | Jump if at least one sprite of the specified type is present |
+
+If the condition is not met, execution continues with the next instruction.
+
+The sprite types are:
+
+| Value | Sprite type |
+| --- | --- |
+| `0` | Enemy |
+| `1` | Dropped item |
+| `2` | NPC |
+| `3` | Special effect |
+| `4` | Game trigger |
+| `5` | Item |
+| `6` | Magic effect |
+| `7` | Boss |
+
+These opcodes respect custom sprite type assignments made under
+`Game Metadata > Sprites` in Echoes of Eolis.
+
+Only currently occupied entity slots are examined. Sprites that
+have not yet spawned are not taken into account.
+
+#### Combining with EnemyScripts
+
+These opcodes are particularly useful in combination with the
+`EnemyScripts` general hack, which allows iScripts to be executed
+when enemies and bosses are defeated.
+
+For example, the following instruction can be placed at the
+beginning of a shared enemy death script:
+
+```text
+IfAnyEnemyOrBoss @done
+```
+
+Any subsequent instructions will only be executed if no enemies
+or bosses remain among the currently loaded sprites.
+
+This makes it possible to implement:
+
+- Doors that unlock when all enemies have been defeated
+- Rewards for clearing a room
+- Multi-wave enemy encounters
+- Multi-boss encounters
+- Dialogue, music changes and other scripted events triggered
+  by clearing an encounter
+
+There is no need to maintain kill counters, track individual
+sprite IDs or allocate quest flags for each enemy.
+
+#### ROM Space
+
+All four opcodes share a lookup routine and a copy of the 101-byte
+sprite type table in bank 12. These are installed automatically when
+at least one of the opcodes is used, and are shared regardless
+of how many of the four opcodes are used.
 
 ---
 
