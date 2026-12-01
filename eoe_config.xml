@@ -750,7 +750,7 @@
 			<entry byte="$13" str="Enemy Death (by weapon)" />
 			<entry byte="$14" str="Enemy Death (by magic)" />
 			<entry byte="$15" str="Charron" />
-			<entry byte="$16" str="Invisble, Stationary" />
+			<entry byte="$16" str="Invisible, Stationary" />
 			<entry byte="$17" str="Geributa" />
 			<entry byte="$18" str="Sugata" />
 			<entry byte="$19" str="Grimlock" />
@@ -829,6 +829,78 @@
 			<entry byte="$62" str="Sky Spring" />
 			<entry byte="$63" str="Dungeon Spring" />
 			<entry byte="$64" str="Boss Death" />
+		</byte_to_string_map>
+		<!-- labels for sprite update handlers -->
+		<byte_to_string_map name="sprite_update_handler_labels">
+			<entry byte="$00" str="Enemy Death (by weapon)" />
+			<entry byte="$01" str="Boss Death" />
+			<entry byte="$02" str="Enemy Death (by magic)" />
+			<entry byte="$03" str="Invisible" />
+			<entry byte="$04" str="Coin" />
+			<entry byte="$05" str="Raiden" />
+			<entry byte="$06" str="Necron Aides" />
+			<entry byte="$07" str="Zombie" />
+			<entry byte="$08" str="Hornet" />
+			<entry byte="$09" str="Bihoruda" />
+			<entry byte="$0a" str="Lilith" />
+			<entry byte="$0b" str="Yuinaru" />
+			<entry byte="$0c" str="Snowman" />
+			<entry byte="$0d" str="Nash" />
+			<entry byte="$0e" str="Fire Giant" />
+			<entry byte="$0f" str="Ishiisu" />
+			<entry byte="$10" str="Execution Hood" />
+			<entry byte="$11" str="Charron" />
+			<entry byte="$12" str="Geributa" />
+			<entry byte="$13" str="Sugata" />
+			<entry byte="$14" str="Grimlock" />
+			<entry byte="$15" str="Giant Bees" />
+			<entry byte="$16" str="Myconid" />
+			<entry byte="$17" str="Naga" />
+			<entry byte="$18" str="Sword-Wielder" />
+			<entry byte="$19" str="Giant Strider" />
+			<entry byte="$1a" str="Sir Gawaine" />
+			<entry byte="$1b" str="Maskman" />
+			<entry byte="$1c" str="Wolfman" />
+			<entry byte="$1d" str="Yareeka" />
+			<entry byte="$1e" str="Magman" />
+			<entry byte="$1f" str="Spear-Wielder" />
+			<entry byte="$20" str="Ikeda" />
+			<entry byte="$21" str="Blue Monster" />
+			<entry byte="$22" str="Lamprey" />
+			<entry byte="$23" str="Monodron" />
+			<entry byte="$24" str="Winged Monster" />
+			<entry byte="$25" str="Tamazutsu" />
+			<entry byte="$26" str="Rokusatahn" />
+			<entry byte="$27" str="Snake Boss" />
+			<entry byte="$28" str="Ripasheiku" />
+			<entry byte="$29" str="Zoradohna" />
+			<entry byte="$2a" str="Borabohra" />
+			<entry byte="$2b" str="Pakukame" />
+			<entry byte="$2c" str="Zorugeriru" />
+			<entry byte="$2d" str="Zorugeriru Rock" />
+			<entry byte="$2e" str="King Grieve" />
+			<entry byte="$2f" str="Shadow Eura" />
+			<entry byte="$30" str="Magic (star)" />
+			<entry byte="$31" str="Magic (Wyvern/King Grieve)" />
+			<entry byte="$32" str="Magic (Shadow Eura)" />
+			<entry byte="$33" str="Magic (Deluge)" />
+			<entry byte="$34" str="Walking Man" />
+			<entry byte="$35" str="Blue Lady" />
+			<entry byte="$36" str="Child" />
+			<entry byte="$37" str="Armor Salesman" />
+			<entry byte="$38" str="Martial Arts" />
+			<entry byte="$39" str="Guru" />
+			<entry byte="$3a" str="King" />
+			<entry byte="$3b" str="Magic Teacher" />
+			<entry byte="$3c" str="Key Salesman" />
+			<entry byte="$3d" str="Tavern Dining Man" />
+			<entry byte="$3e" str="Meat Vendor" />
+			<entry byte="$3f" str="Zozura" />
+			<entry byte="$40" str="Items" />
+			<entry byte="$41" str="Bread" />
+			<entry byte="$42" str="Final Spring" />
+			<entry byte="$43" str="Items (special)" />
+			<entry byte="$44" str="Spring" />
 		</byte_to_string_map>
 		<!-- labels for sprite types -->
 		<byte_to_string_map name="sprite_type_labels">
@@ -1711,143 +1783,74 @@
 		</byte_to_string_map>
 		<!-- bank14 cpu addresses of the sprite handlers - unfortunately the only kind of key we can use -->
 		<byte_to_string_map name="sprite_update_handler_cpu_addr">
-			<!-- enemy death (by weapon) -->
 			<entry byte="$00" str="$822d" />
-			<!-- boss death -->
 			<entry byte="$01" str="$8278" />
-			<!-- enemy death (by magic) -->
 			<entry byte="$02" str="$828a" />
-			<!-- invisible -->
 			<entry byte="$03" str="$8c97" />
-			<!-- coin -->
 			<entry byte="$04" str="$8d6d" />
-			<!-- raiden -->
 			<entry byte="$05" str="$8d7f" />
-			<!-- necron aides -->
 			<entry byte="$06" str="$8e43" />
-			<!-- zombie -->
 			<entry byte="$07" str="$8e56" />
-			<!-- hornet -->
 			<entry byte="$08" str="$8ec1" />
-			<!-- bihoruda -->
 			<entry byte="$09" str="$8f17" />
-			<!-- lilith -->
 			<entry byte="$0a" str="$8fd8" />
-			<!-- yuinaru -->
 			<entry byte="$0b" str="$9032" />
-			<!-- snowman -->
 			<entry byte="$0c" str="$9043" />
-			<!-- nash -->
 			<entry byte="$0d" str="$90de" />
-			<!-- fire giant -->
 			<entry byte="$0e" str="$910e" />
-			<!-- ishiisu -->
 			<entry byte="$0f" str="$918d" />
-			<!-- execution hood -->
 			<entry byte="$10" str="$921e" />
-			<!-- charron -->
 			<entry byte="$11" str="$9260" />
-			<!-- geributa -->
 			<entry byte="$12" str="$9286" />
-			<!-- sugata -->
 			<entry byte="$13" str="$929e" />
-			<!-- grimlock -->
 			<entry byte="$14" str="$92af" />
-			<!-- giant bees -->
 			<entry byte="$15" str="$93ab" />
-			<!-- myconid -->
 			<entry byte="$16" str="$93bc" />
-			<!-- naga -->
 			<entry byte="$17" str="$9441" />
-			<!-- unused sword-wielder -->
 			<entry byte="$18" str="$9452" />
-			<!-- giant strider -->
 			<entry byte="$19" str="$947c" />
-			<!-- sir gawaine -->
 			<entry byte="$1a" str="$9512" />
-			<!-- maskman -->
 			<entry byte="$1b" str="$951b" />
-			<!-- wolman -->
 			<entry byte="$1c" str="$9534" />
-			<!-- yareeka -->
 			<entry byte="$1d" str="$95ad" />
-			<!-- magman -->
 			<entry byte="$1e" str="$961a" />
-			<!-- unused spear-wielder -->
 			<entry byte="$1f" str="$96e9" />
-			<!-- ikeda -->
 			<entry byte="$20" str="$9703" />
-			<!-- unused blue monster -->
 			<entry byte="$21" str="$975d" />
-			<!-- lamprey -->
 			<entry byte="$22" str="$976f" />
-			<!-- monodron -->
 			<entry byte="$23" str="$979a" />
-			<!-- unused winged monster -->
 			<entry byte="$24" str="$9852" />
-			<!-- tamazutsu -->
 			<entry byte="$25" str="$98b2" />
-			<!-- rokusatahn -->
 			<entry byte="$26" str="$990a" />
-			<!-- unused snake boss -->
 			<entry byte="$27" str="$9adb" />
-			<!-- ripasheiku -->
 			<entry byte="$28" str="$9c50" />
-			<!-- zoradohna -->
 			<entry byte="$29" str="$9c7a" />
-			<!-- borabohra -->
 			<entry byte="$2a" str="$9ccf" />
-			<!-- pakukame -->
 			<entry byte="$2b" str="$9d93" />
-			<!-- zorugeriru -->
 			<entry byte="$2c" str="$9e4e" />
-			<!-- zorugeriru rock -->
 			<entry byte="$2d" str="$9ee3" />
-			<!-- king grieve -->
 			<entry byte="$2e" str="$9fc3" />
-			<!-- shadow eura -->
 			<entry byte="$2f" str="$a06d" />
-			<!-- star magic -->
 			<entry byte="$30" str="$a0e7" />
-			<!-- wyveren/grieve magic -->
 			<entry byte="$31" str="$a11f" />
-			<!-- shadow eura magic -->
 			<entry byte="$32" str="$a1c1" />
-			<!-- player magic -->
 			<entry byte="$33" str="$a1f4" />
-			<!-- walking man #1 -->
 			<entry byte="$34" str="$a26a" />
-			<!-- blue lady -->
 			<entry byte="$35" str="$a289" />
-			<!-- child -->
 			<entry byte="$36" str="$a28c" />
-			<!-- armor salesman -->
 			<entry byte="$37" str="$a28f" />
-			<!-- martial arts -->
 			<entry byte="$38" str="$a29f" />
-			<!-- guru -->
 			<entry byte="$39" str="$a2ae" />
-			<!-- king -->
 			<entry byte="$3a" str="$a2bd" />
-			<!-- magic teacher / spring wise man -->
 			<entry byte="$3b" str="$a2d7" />
-			<!-- key salesman++ -->
 			<entry byte="$3c" str="$a2e6" />
-			<!-- tavern dining man -->
 			<entry byte="$3d" str="$a2f6" />
-			<!-- meat vendor++ -->
 			<entry byte="$3e" str="$a2fd" />
-			<!-- eyeball/zozura -->
 			<entry byte="$3f" str="$a303" />
-			<!-- items -->
 			<entry byte="$40" str="$a309" />
-			<!-- bread -->
 			<entry byte="$41" str="$a312" />
-			<!-- final spring -->
 			<entry byte="$42" str="$a334" />
-			<!-- special items -->
 			<entry byte="$43" str="$a34a" />
-			<!-- springs -->
 			<entry byte="$44" str="$a5d1" />
 		</byte_to_string_map>
 		<!-- how many frames an update handler uses - if not given assumed to be one -->

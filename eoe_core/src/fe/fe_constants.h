@@ -164,6 +164,7 @@ namespace fe {
 		constexpr char ID_WORLD_LABELS[]{ "world_labels" };
 		constexpr char ID_SPRITE_LABELS[]{ "sprite_labels" };
 		constexpr char ID_SPRITE_TYPE_LABELS[]{ "sprite_type_labels" };
+		constexpr char ID_SPRITE_HANDLER_LABELS[]{ "sprite_update_handler_labels" };
 		constexpr char ID_BUILDING_LABELS[]{ "building_labels" };
 		constexpr char ID_BLOCK_PROP_LABELS[]{ "block_property_labels" };
 		constexpr char ID_DOOR_REQ_LABELS[]{ "door_requirement_labels" };
