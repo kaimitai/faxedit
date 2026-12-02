@@ -256,6 +256,9 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | AtlasDevShowSequentialMessages | string, string, string, string | Shows up to four messages in order, one A press between each. An unused slot is a plain 0. B skips the rest; the remaining operands are still consumed, so the stream never desyncs | AtlasDevShowSequentialMessages "One." "Two." "Three." 0 |
 | AtlasDevShowNumberInMessage | string, Byte | Reveals the message without its A wait, renders a script register as three digits at the text cursor, then runs the engine's own A wait. Message id 0 does nothing and still takes both operands | AtlasDevShowNumberInMessage "You have" 0 |
 | AtlasDevShowMessageTimed | string, Byte, Byte | Shows a message that waits the given number of frames wherever Msg would wait for A, at a page break and at the end. Skip is a button mask as for AtlasDevWaitForButtonPress: a new press of one of those buttons ends a wait early, and 0 lets nothing hurry it. Message id 0 reveals nothing and still waits | AtlasDevShowMessageTimed "Wait here." 90 0 |
+| AtlasDevSayText | string | Types a text fragment at the text cursor without waiting for A. The first fragment of a message clears the box; later ones continue where the last stopped. A plain 0 draws nothing | AtlasDevSayText "You found the " |
+| AtlasDevSayWord | Byte, 8 strings | Types the one of eight fragments that the value of a script register selects. Always takes all eight strings; an unused slot is a plain 0. A register value above 7, or an invalid register, draws nothing | AtlasDevSayWord 0 "RING" "KEY" "WING" "AXE" "RUBY" "ELIXIR" "MATTOCK" "PENDANT" |
+| AtlasDevMsgWaitDismiss | None | Shows the end-of-message prompt, waits for A and ends the message, so the next fragment starts in a cleared box | AtlasDevMsgWaitDismiss |
 | AtlasDevShowChoiceToVar | Byte, Byte | Runs the vanilla menu selection loop over Count rows and stores the chosen index in a script register, or $FF if the player cancels with B. Count is clamped to 1-8. The script draws its own choice text | AtlasDevShowChoiceToVar 3 0 ; three rows, result into register 0 |
 | AtlasDevShowMessageFromVar | Byte | Shows the message whose id is held in a script register. An out-of-range register, or an id outside 1-193, is a no-op | AtlasDevShowMessageFromVar 0 |
 | AtlasDevIfEntityCountAtLeast | Byte, Label | Jumps when at least Count of the eight entity slots hold a live entity. Count 0 always jumps; Count above 8 never does | AtlasDevIfEntityCountAtLeast 1 @some_left |
@@ -391,6 +394,28 @@ finish handler and stays active until cleared or replaced. Values 12-127 are
 invalid magic states and should not be written directly.
 
 **Note**: Runtime implementations are intended for use with custom opcodes. Vanilla opcodes (0-23) continue to use the game's original implementations unless explicitly remapped. This preserves compatibility with existing scripts while allowing projects to extend the scripting language with new functionality.
+
+#### AtlasDev composed dialogue
+
+```AtlasDevSayText``` and ```AtlasDevSayWord``` build one message from several
+fragments, so a word chosen at runtime can sit in the middle of a sentence.
+The first fragment clears the box, later ones continue where the last stopped,
+and ```AtlasDevMsgWaitDismiss``` ends the message.
+
+```
+AtlasDevRandomVar 0 2
+AtlasDevSayText "You found<n>the "
+AtlasDevSayWord 0 "RING" "KEY" "WING" 0 0 0 0 0
+AtlasDevSayText "!"
+AtlasDevMsgWaitDismiss
+```
+
+Text wraps at the edge of the box, in the middle of a word if it has to, so
+leave room for the longest word. A page break inside a fragment waits for A as
+in ```Msg```. A ```Msg``` does not end an open message: finish it with
+```AtlasDevMsgWaitDismiss``` first. A message left open when its script ends
+is dropped. Fragments come from the normal string
+pool and count toward its 255 strings; strings in other banks cannot be used.
 
 #### AtlasDev timed effects
 
@@ -1450,6 +1475,7 @@ Runtime extensions also reserve some RAM locations.
 | Selected extended flag | $0184 | Used by the opcodes SelectFlag, IfSelectedFlag, SetSelectedFlag and ClearSelectedFlag | hack_script_selected_flag_ram_addr |
 | Tilemap Change subsystem | $e2-$e5 | Used as temporary variables when drawing the tilemap changes | - |
 | Custom script opcodes JSR and Return | $0182-$0183 | Used to store the return address | hack_script_jsr_ram_addr_lo, hack_script_jsr_ram_addr_hi |
+| Composed dialogue | $0185 | Nonzero while an AtlasDevSayText / AtlasDevSayWord message is open. Cleared when a script begins and by AtlasDevMsgWaitDismiss | hack_script_composed_line_ram_addr |
 | Stage Door Hack | $07fe-$07ff | Stores the pending destination stage during cross-stage door transitions | - |
 | AtlasDevJumpControl | $04df | Jump buffer countdown in the low nibble and air jumps left in the high nibble | - |
 

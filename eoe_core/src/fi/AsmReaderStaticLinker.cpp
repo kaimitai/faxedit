@@ -1,5 +1,6 @@
 #include "AsmReader.h"
 #include "fi_constants.h"
+#include "common/klib/Asm6502.h"
 #include <format>
 #include <map>
 #include <set>
@@ -107,6 +108,8 @@ void fi::AsmReader::parse_section_iscript(const fe::Config& p_config, std::size_
 	// map each referenced string to the instruction and operand positions that use it
 	using StringOperandRef = std::pair<std::size_t, std::size_t>;
 	std::map<std::string, std::set<StringOperandRef>> string_operand_refs;
+	// quotes used as a TextPointer: same pool, the operand is the string's address
+	std::map<std::string, std::set<StringOperandRef>> string_pointer_refs;
 	// banked strings
 	std::set<std::string> unique_banked_strings;
 	std::map<std::string, std::set<StringOperandRef>> banked_string_operand_refs;
@@ -199,7 +202,8 @@ void fi::AsmReader::parse_section_iscript(const fe::Config& p_config, std::size_
 					// placeholder until bank allocation
 					operands.push_back(0);
 				}
-				else if (arg.domain == fi::ArgDomain::TextString) {
+				else if (arg.domain == fi::ArgDomain::TextString ||
+					arg.domain == fi::ArgDomain::TextPointer) {
 
 					std::string operand_str;
 					bool push_str{ true };
@@ -207,6 +211,12 @@ void fi::AsmReader::parse_section_iscript(const fe::Config& p_config, std::size_
 					if (is_string_token(tokens.at(current_token))) {
 						operand_str = tokens.at(current_token);
 						operand_str = operand_str.substr(1, operand_str.size() - 2);
+					}
+					else if (arg.domain == fi::ArgDomain::TextPointer) {
+						// a number is the address itself
+						operands.push_back(static_cast<uint16_t>(
+							resolve_token(tokens.at(current_token))));
+						push_str = false;
 					}
 					else {
 						const int str_idx{ static_cast<int>(resolve_token(tokens.at(current_token))) };
@@ -224,7 +234,9 @@ void fi::AsmReader::parse_section_iscript(const fe::Config& p_config, std::size_
 						const std::size_t operand_index{ operands.size() };
 
 						unique_strings.insert(operand_str);
-						string_operand_refs[operand_str].insert({
+						auto& refs{ arg.domain == fi::ArgDomain::TextPointer
+							? string_pointer_refs : string_operand_refs };
+						refs[operand_str].insert({
 							m_instructions.size(),
 							operand_index
 							});
@@ -302,6 +314,25 @@ void fi::AsmReader::parse_section_iscript(const fe::Config& p_config, std::size_
 		for (const auto& [instruction_index, operand_index] : refs) {
 			m_instructions.at(instruction_index).operands.at(operand_index) =
 				static_cast<uint16_t>(string_index);
+		}
+	}
+
+	// the pool is laid out by now, so each TextPointer gets its string's address
+	if (!string_pointer_refs.empty()) {
+		std::map<int, word> string_addresses;
+		std::size_t string_offset{ p_config.constant(c::ID_STRING_DATA_START) };
+		const auto char_map{ p_config.bmap_reverse(c::ID_STRING_CHAR_MAP) };
+		for (const auto& [index, text] : m_strings) {
+			string_addresses[index] = klib::Asm6502::get_rom_address(string_offset).CpuAddr;
+			string_offset += text.to_bytes(char_map).size();
+		}
+
+		for (const auto& [text, refs] : string_pointer_refs) {
+			const auto string_index{ str_remap.at(text) };
+			const auto string_address{ string_addresses.at(string_index) };
+
+			for (const auto& [instruction_index, operand_index] : refs)
+				m_instructions.at(instruction_index).operands.at(operand_index) = string_address;
 		}
 	}
 

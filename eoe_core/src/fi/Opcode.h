@@ -30,6 +30,7 @@ namespace fi {
 		TextBox,
 		TextString,
 		BankedTextString,
+		TextPointer,
 		ButtonMask,
 		PlayerPackedYX
 	};

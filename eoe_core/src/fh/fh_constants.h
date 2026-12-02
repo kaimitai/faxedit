@@ -450,6 +450,10 @@ namespace fh {
 		constexpr word StringID{ 0x0213 };
 		constexpr word TextBox_Paused{ 0x0215 };
 		constexpr word TextBox_Timer{ 0x021d };
+		// the string Text_ShowNextChar types: offset, then address
+		constexpr word TextSourceOffset{ 0x0214 };
+		constexpr word TextSourceLo{ 0x0218 };
+		constexpr word TextSourceHi{ 0x0219 };
 		constexpr word Screen_ScrollVertPPUAttrData{ 0x028a };
 		constexpr word VisibleMagicState{ 0x02b3 };
 		constexpr word VisibleMagicFlags{ 0x02b4 };
@@ -603,6 +607,7 @@ namespace fh {
 		constexpr char ID_ROM_TEXT_CONTINUEGATE[]{ "rom_text_continuegate" };
 		constexpr char ID_ROM_TEXT_RELEASEPAUSE[]{ "rom_text_releasepause" };
 		constexpr char ID_ROM_MESSAGES_LOAD[]{ "rom_messages_load" };
+		constexpr char ID_ROM_MESSAGES_LOAD_RESET[]{ "rom_messages_load_reset" };
 		constexpr char ID_ROM_TEXTBOX_SHOWNEXTCHAR[]{ "rom_textbox_shownextchar" };
 		constexpr char ID_ROM_TEXT_QUESTION_CONTINUEGATE[]{ "rom_text_question_continuegate" };
 		constexpr char ID_MANTRALOAD[]{ "rom_mantraload" };
@@ -638,6 +643,7 @@ namespace fh {
 		constexpr char ID_HACK_SCRIPT_JSR_RAM_ADDR_LO[]{ "hack_script_jsr_ram_addr_lo" };
 		constexpr char ID_HACK_SCRIPT_JSR_RAM_ADDR_HI[]{ "hack_script_jsr_ram_addr_hi" };
 		constexpr char ID_HACK_SCRIPT_SELECTED_FLAG_RAM_ADDR[]{ "hack_script_selected_flag_ram_addr" };
+		constexpr char ID_HACK_SCRIPT_COMPOSED_LINE_RAM_ADDR[]{ "hack_script_composed_line_ram_addr" };
 		constexpr char ID_HACK_MUSIC_MAX_ID[]{ "hack_music_max_id" };
 
 		// sameworld to stage-door hack injection point IDs

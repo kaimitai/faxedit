@@ -39,6 +39,8 @@ namespace fi {
 		std::map<std::size_t, fi::Instruction> m_instructions;
 		std::vector<fi::Shop> m_shops;
 		std::vector<fi::FaxString> m_strings;
+		// string address -> index into m_strings
+		std::map<uint16_t, std::size_t> m_string_pointers;
 		std::map<byte, std::vector<fi::FaxString>> m_banked_strings;
 
 		std::set<std::size_t> m_jump_targets;

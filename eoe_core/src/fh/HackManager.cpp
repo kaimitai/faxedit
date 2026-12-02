@@ -5803,7 +5803,7 @@ word fh::HackManager::apply_AtlasDevShowMessageTimed(const fe::Config& p_config,
 }
 
 word fh::HackManager::install_script_variable_reset(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr) const {
+	std::vector<byte>& p_rom, word cpu_addr, bool p_clear_composed_line) const {
 	klib::Asm6502 code;
 	const word Begin{ ROM::IScripts_Begin };
 	const word Vars{ cfg_word(p_config, c::ID_HACK_SCRIPT_VAR_RAM_ADDR) };
@@ -5822,6 +5822,9 @@ word fh::HackManager::install_script_variable_reset(const fe::Config& p_config,
 	code.sta_abs_x(Vars);
 	code.dex();
 	code.bpl("@clear_begin");
+	// a message left open ends with its script
+	if (p_clear_composed_line)
+		code.sta_abs(cfg_word(p_config, c::ID_HACK_SCRIPT_COMPOSED_LINE_RAM_ADDR));
 	code.pla();
 	code.cmp_imm(0xff);
 	code.bne("@continue");
@@ -5917,6 +5920,151 @@ void fh::HackManager::emit_arm_role_tail(const fe::Config& p_config, klib::Asm65
 	p_code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 }
 
+// say text: one message typed from several fragments. the string at $ec/$ed
+// goes through the game's own typewriter. the first fragment enters
+// Messages_Load after the string is found, which puts the cursor back and
+// clears the box; later ones leave both alone and go on where the last one
+// stopped. one ram byte says which it is, cleared when a script begins.
+word fh::HackManager::apply_helper_StreamText(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr) const {
+	klib::Asm6502 code;
+	const word Open{ cfg_word(p_config, c::ID_HACK_SCRIPT_COMPOSED_LINE_RAM_ADDR) };
+
+	// stored first: the box clear uses $ec/$ed
+	code.lda_zp(RAM::ZP_Temp_Int24_L);
+	code.sta_abs(RAM::TextSourceLo);
+	code.lda_zp(RAM::ZP_Temp_Int24_M);
+	code.sta_abs(RAM::TextSourceHi);
+	code.lda_imm(0x00);
+	code.sta_abs(RAM::TextSourceOffset);
+
+	code.lda_abs(Open);
+	code.bne("@continue");
+	code.lda_imm(0x01);
+	code.sta_abs(Open);
+	code.jsr(cfg_word(p_config, c::ID_ROM_MESSAGES_LOAD_RESET));
+	code.label("@continue");
+
+	code.lda_imm(0x01);
+	code.sta_abs(RAM::StringID); // nonzero until the string ends
+	code.label("@pump");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_UPDATEPORTRAITANIMATION));
+	code.jsr(cfg_word(p_config, c::ID_ROM_TEXTBOX_SHOWNEXTCHAR));
+	code.lda_abs(RAM::StringID);
+	code.beq("@done");
+	code.lda_abs(RAM::TextBox_Paused);
+	code.beq("@pump");
+	// a <p> in a fragment: the game's gate draws the cursor and A releases it
+	code.jsr(cfg_word(p_config, c::ID_ROM_TEXT_CHECK_CONTINUEGATE));
+	code.jmp("@pump");
+	code.label("@done");
+	code.rts();
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
+// AtlasDevSayText Text: types one fragment. 0 types nothing.
+word fh::HackManager::apply_AtlasDevSayText(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr, word stream_text_helper_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.sta_zp(RAM::ZP_Temp_Int24_L);
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.sta_zp(RAM::ZP_Temp_Int24_M);
+	code.ora_zp(RAM::ZP_Temp_Int24_L);
+	code.beq("@done");
+	code.jsr(stream_text_helper_addr);
+
+	code.label("@done");
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
+// AtlasDevSayWord Register Text0..Text7: types the fragment the register
+// picks. all eight are read every time; a bad register, a value above 7 or
+// a 0 types nothing.
+word fh::HackManager::apply_AtlasDevSayWord(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr, word stream_text_helper_addr) const {
+	klib::Asm6502 code;
+	const word Vars{ cfg_word(p_config, c::ID_HACK_SCRIPT_VAR_RAM_ADDR) };
+	const byte VarCount{ cfg_byte(p_config, c::ID_HACK_SCRIPT_VAR_COUNT) };
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.cmp_imm(VarCount);
+	code.bcc("@reg_ok");
+	code.lda_imm(0xff);
+	code.bne("@selected");
+	code.label("@reg_ok");
+	code.tax();
+	code.lda_abs_x(Vars);
+	code.cmp_imm(0x08);
+	code.bcc("@selected");
+	code.lda_imm(0xff);
+	code.label("@selected");
+	code.sta_zp(RAM::ZP_Temp_Int24_U);
+	code.lda_imm(0x00);
+	code.sta_zp(RAM::ZP_Temp_Int24_L);
+	code.sta_zp(RAM::ZP_Temp_Int24_M);
+	code.ldx_imm(0x00);
+
+	code.label("@read");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.pha();
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.pha();
+	code.txa();
+	code.cmp_zp(RAM::ZP_Temp_Int24_U);
+	code.bne("@discard");
+	code.pla();
+	code.sta_zp(RAM::ZP_Temp_Int24_M);
+	code.pla();
+	code.sta_zp(RAM::ZP_Temp_Int24_L);
+	code.jmp("@next");
+	code.label("@discard");
+	code.pla();
+	code.pla();
+	code.label("@next");
+	code.inx();
+	code.cpx_imm(0x08);
+	code.bne("@read");
+
+	code.lda_zp(RAM::ZP_Temp_Int24_L);
+	code.ora_zp(RAM::ZP_Temp_Int24_M);
+	code.beq("@done");
+	code.jsr(stream_text_helper_addr);
+
+	code.label("@done");
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
+// AtlasDevMsgWaitDismiss: the prompt and A wait that end a Msg. the next
+// fragment starts a new message.
+word fh::HackManager::apply_AtlasDevMsgWaitDismiss(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr) const {
+	klib::Asm6502 code;
+
+	code.lda_imm(0x00);
+	code.sta_abs(RAM::StringID); // 0, so the gate takes its end of message side
+	code.label("@wait");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_UPDATEPORTRAITANIMATION));
+	code.jsr(cfg_word(p_config, c::ID_ROM_TEXT_CHECK_CONTINUEGATE));
+	code.bcc("@wait");
+
+	code.lda_imm(0x00);
+	code.sta_abs(cfg_word(p_config, c::ID_HACK_SCRIPT_COMPOSED_LINE_RAM_ADDR));
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
 // main orchestrator - injects the script routines specified by users through the configuration xml
 // and extends the scripting language itself
 std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -5938,7 +6086,11 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	HackLib::AtlasDevVarBitOp, HackLib::AtlasDevVarShift, HackLib::AtlasDevClampVar,
 	HackLib::AtlasDevIfVarMask, HackLib::AtlasDevRepeat, HackLib::AtlasDevSwitch,
 	HackLib::AtlasDevSwapVar };
+	const std::set<HackLib> DYNAMIC_TEXT_REQUIRED{
+		HackLib::AtlasDevSayText, HackLib::AtlasDevSayWord };
+	// both fragment opcodes need the Begin hook: it clears their ram byte too
 	const std::set<HackLib> SCRIPT_VARIABLE_REQUIRED{
+		HackLib::AtlasDevSayText, HackLib::AtlasDevSayWord,
 		HackLib::AtlasDevSetVar, HackLib::AtlasDevAddVar, HackLib::AtlasDevSubVar,
 		HackLib::AtlasDevIfVarEqual, HackLib::AtlasDevIfVarLess,
 		HackLib::AtlasDevIfVarGreaterEqual, HackLib::AtlasDevRandomVar, HackLib::AtlasDevCopyVar,
@@ -5974,7 +6126,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		compare_between_helper_addr,
 		load_word_helper_addr,
 		block_pos_helper_addr,
-		var_operand_helper_addr;
+		var_operand_helper_addr,
+		stream_text_helper_addr;
 
 	// check if the bitmask lookup table needs to be installed
 	if (requires_any(p_lib, BITMASK_TABLE_REQUIRED)) {
@@ -6032,12 +6185,18 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	}
 
 	if (requires_any(p_lib, SCRIPT_VARIABLE_REQUIRED))
-		cpu_addr = install_script_variable_reset(p_config, p_rom, cpu_addr);
+		cpu_addr = install_script_variable_reset(p_config, p_rom, cpu_addr,
+			requires_any(p_lib, DYNAMIC_TEXT_REQUIRED));
 
 	// operand frame shared by the two-operand var opcodes
 	if (requires_any(p_lib, VAR_OPERAND_REQUIRED)) {
 		var_operand_helper_addr = cpu_addr;
 		cpu_addr = apply_helper_LoadVarOperands(p_config, p_rom, cpu_addr);
+	}
+
+	if (requires_any(p_lib, DYNAMIC_TEXT_REQUIRED)) {
+		stream_text_helper_addr = cpu_addr;
+		cpu_addr = apply_helper_StreamText(p_config, p_rom, cpu_addr);
 	}
 
 	for (HackLib llib : p_lib) {
@@ -6708,6 +6867,18 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			break;
 		case HackLib::AtlasDevShowMessageTimed:
 			cpu_addr = apply_AtlasDevShowMessageTimed(p_config, p_rom, cpu_addr);
+			break;
+
+		case HackLib::AtlasDevSayText:
+			cpu_addr = apply_AtlasDevSayText(p_config, p_rom, cpu_addr,
+				stream_text_helper_addr.value());
+			break;
+		case HackLib::AtlasDevSayWord:
+			cpu_addr = apply_AtlasDevSayWord(p_config, p_rom, cpu_addr,
+				stream_text_helper_addr.value());
+			break;
+		case HackLib::AtlasDevMsgWaitDismiss:
+			cpu_addr = apply_AtlasDevMsgWaitDismiss(p_config, p_rom, cpu_addr);
 			break;
 
 		case HackLib::Count:

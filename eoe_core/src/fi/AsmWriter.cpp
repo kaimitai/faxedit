@@ -2,6 +2,7 @@
 #include "Opcode.h"
 #include "fi_constants.h"
 #include "fe/fe_app_constants.h"
+#include "common/klib/Asm6502.h"
 
 #include <format>
 #include <map>
@@ -39,6 +40,14 @@ std::string fi::AsmWriter::generate_asm(const fe::Config& p_config,
 
 	// we will report on savings at the end for information
 	std::set<std::string> l_used_strings;
+	// address of each string, to turn a TextPointer back into its quote
+	std::map<word, std::size_t> l_string_pointers;
+	std::size_t l_string_offset{ p_config.constant(c::ID_STRING_DATA_START) };
+	const auto l_string_map{ p_config.bmap_reverse(c::ID_STRING_CHAR_MAP) };
+	for (std::size_t i{ 0 }; i < p_strings.size(); ++i) {
+		l_string_pointers[klib::Asm6502::get_rom_address(l_string_offset).CpuAddr] = i;
+		l_string_offset += p_strings[i].to_bytes(l_string_map).size();
+	}
 
 	// make a map from offset to vector of entrypoints
 	std::map<std::size_t, std::vector<std::size_t>> l_eps;
@@ -122,6 +131,20 @@ std::string fi::AsmWriter::generate_asm(const fe::Config& p_config,
 						std::string l_out_str{ p_strings.at(str_ind - 1).get_string() };
 						line += std::format(" \"{}\"", l_out_str);
 						l_used_strings.insert(l_out_str);
+					}
+				}
+				else if (arg.domain == fi::ArgDomain::TextPointer) {
+					const auto str{ l_string_pointers.find(static_cast<word>(operand)) };
+					if (operand == 0)
+						line += " 0";
+					else if (str == end(l_string_pointers)) {
+						line += std::format(" {}", operand);
+						append_comment("invalid text pointer");
+					}
+					else {
+						const auto text{ p_strings.at(str->second).get_string() };
+						line += std::format(" \"{}\"", text);
+						l_used_strings.insert(text);
 					}
 				}
 				else if (arg.domain == fi::ArgDomain::BankedTextString) {

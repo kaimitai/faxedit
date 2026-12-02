@@ -127,6 +127,12 @@ static ParsedOpcodeDef parse_opcode_properties(const std::string& p_definition) 
 			"ArgDomain requires ArgType");
 	}
 
+	for (const auto& arg : result.args) {
+		if (arg.domain == fi::ArgDomain::TextPointer &&
+			arg.type != fi::ArgType::Short)
+			throw std::runtime_error("TextPointer requires a Short argument");
+	}
+
 	return { result, impl };
 }
 
