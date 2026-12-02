@@ -582,8 +582,7 @@
 		<!-- should be considered read-only on bmp import -->
 		<set name="reserved_fog_chr_indexes" values="$80,$82,$84,$86" />
 		<!-- sprites connected to these update handlers use common sprite chr, rather than their own chr-bank -->
-		<set name="common_gfx_sprite_update_handlers"
-		values="0,1,2,3,4,45,48,49,50,51,65" />
+		<set name="common_gfx_sprite_update_handlers" values="0,1,2,3,4,45,48,49,50,51,65" />
 	</sets>
 	<!-- boolean flags -->
 	<bools>
@@ -881,7 +880,7 @@
 			<entry byte="$2e" str="King Grieve" />
 			<entry byte="$2f" str="Shadow Eura" />
 			<entry byte="$30" str="Magic (star)" />
-			<entry byte="$31" str="Magic (Wyvern/King Grieve)" />
+			<entry byte="$31" str="Magic (Ripasheiku/Grieve)" />
 			<entry byte="$32" str="Magic (Shadow Eura)" />
 			<entry byte="$33" str="Magic (Deluge)" />
 			<entry byte="$34" str="Walking Man" />
@@ -892,9 +891,9 @@
 			<entry byte="$39" str="Guru" />
 			<entry byte="$3a" str="King" />
 			<entry byte="$3b" str="Magic Teacher" />
-			<entry byte="$3c" str="Key Salesman" />
+			<entry byte="$3c" str="Key Salesman++" />
 			<entry byte="$3d" str="Tavern Dining Man" />
-			<entry byte="$3e" str="Meat Vendor" />
+			<entry byte="$3e" str="Meat Salesman++" />
 			<entry byte="$3f" str="Zozura" />
 			<entry byte="$40" str="Items" />
 			<entry byte="$41" str="Bread" />

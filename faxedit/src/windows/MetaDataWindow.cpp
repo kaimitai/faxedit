@@ -3,6 +3,7 @@
 #include "common/klib/Bitreader.h"
 #include "fe/fe_constants.h"
 #include "fe/fe_app_constants.h"
+#include "fe/sprite/fe_sprite_constants.h"
 #include "fe/script/ScriptManager.h"
 #include "fe/game/GameManager.h"
 #include <algorithm>
@@ -930,4 +931,22 @@ void fe::MainWindow::draw_sprite_metadata_tab(void) {
 	ui::imgui_signed_byte_slider("###smdiiy", "y-offset (px)", sprmd.m_interaction_box.y_offset);
 	ui::imgui_slider_with_arrows("###smdiiw", "Width (px)", sprmd.m_interaction_box.w, 0, 255);
 	ui::imgui_slider_with_arrows("###smdiih", "Height (px)", sprmd.m_interaction_box.h, 0, 255);
+
+	ImGui::SeparatorText("Sprite Graphics Metadata (highly advanced)");
+
+	auto& sprite_gfx_man{ m_game->m_sprite_gfx_manager };
+	const byte l_handler_id{ static_cast<byte>(sprite_gfx_man.sprite_id_to_handler_id.at(ls_sel_sprite)) };
+
+	const auto& linmap{ m_config.bmap(fe::c::ID_FRAME_IDX_TRANSLATIONS) };
+	const auto iter{ linmap.find(l_handler_id) };
+
+	imgui_text(std::format("Update Handler: {}\nAnimation Frame Count: {}\nCHR Tiles: {}\nTranslation: {}",
+		get_description(l_handler_id, m_cache.m_labels_sprite_handlers),
+		sprite_gfx_man.npc_frame_counts.at(ls_sel_sprite),
+		sprite_gfx_man.npc_using_common_gfx.contains(ls_sel_sprite) ? "Common" : "Dedicated",
+		iter == end(linmap) ? "$0" : iter->second));
+
+	ImGui::Separator();
+
+	imgui_text(std::format("Start Frame: {}", sprite_gfx_man.npc_start_frames.at(ls_sel_sprite)));
 }
