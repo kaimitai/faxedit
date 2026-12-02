@@ -9,6 +9,7 @@
 // crossing the queue boundary keep the byte loop.
 namespace {
 	using Asm = klib::Asm6502;
+	constexpr std::size_t HELPER_SIZE{ 131 };
 	void require_site(const std::vector<byte>& rom, word addr, std::string_view hex) {
 		const auto off{ Asm::get_file_offset(15, addr) };
 		const auto nibble = [](char c) { return c <= '9' ? c - '0' : c - 'a' + 10; };
@@ -17,8 +18,9 @@ namespace {
 				throw std::runtime_error(std::format(
 					"AtlasDevPpuDrainUnroll: incompatible queue code at ${:04x}", addr + i));
 	}
-	Asm drain_code() {
+	Asm drain_code(std::size_t pad = 0) {
 		Asm code;
+		if (pad) code.nop(pad);
 		code.label("block"); code.cpy_imm(16); code.bcc("remainder");
 		code.cpx_imm(0xf1); code.bcs("remainder");
 		for (word k{ 0 }; k < 16; ++k) {
@@ -34,8 +36,9 @@ namespace {
 	}
 }
 
-word fh::HackManager::install_AtlasDevPpuDrainUnroll(const fe::Config&, std::vector<byte>& rom,
-	word cpu_addr, const fh::GeneralHack& hack) const {
+word fh::HackManager::install_AtlasDevPpuDrainUnroll(const fe::Config& config, std::vector<byte>& rom,
+	word cpu_addr, const fh::GeneralHack& hack) {
+	const std::string name{ "AtlasDevPpuDrainUnroll" };
 	const byte budget{ hack.byte_or("budget", 48) };
 	if (budget < 1 || budget > 64)
 		throw std::runtime_error("AtlasDevPpuDrainUnroll: budget must be 1..64");
@@ -52,18 +55,31 @@ word fh::HackManager::install_AtlasDevPpuDrainUnroll(const fe::Config&, std::vec
 	require_site(rom, 0xcf97, "bd0005e88d072088d0f6");
 	// the continuation saves X and replaces the flags, Y and A before use.
 	require_site(rom, 0xcfa1, "861fc621f00cbc000588c0f9b004a52230b0a9008d06208d062060");
-	const std::size_t origin{ (std::size_t{ cpu_addr } + 255) & ~std::size_t{ 255 } };
-	auto code{ drain_code() };
-	const auto end{ origin + code.size() };
-	if (code.size() != 131 || end > 0xfffa)
-		throw std::runtime_error("AtlasDevPpuDrainUnroll: aligned helper reaches interrupt vectors");
-	const auto off{ Asm::get_file_offset(15, cpu_addr) };
-	// count the alignment gap as allocated space too. keeping the helper on
-	// one page prevents a taken branch from adding a page-cross cycle.
-	if (!std::all_of(rom.begin() + off, rom.begin() + off + end - cpu_addr,
-		[](byte value) { return value == 0xff; }))
-		throw std::runtime_error("AtlasDevPpuDrainUnroll: allocated helper range is occupied");
-	code.apply_hack_noclear(rom, 15, static_cast<word>(origin));
+	// where the helper starts, and the bank 15 cursor after it
+	std::size_t origin{ (std::size_t{ cpu_addr } + 255) & ~std::size_t{ 255 } }, end{ cpu_addr };
+	if (hack.bool_or("sram", false)) {
+		// the helper still has to sit on one page. it goes at the sram cursor
+		// when it fits the page there, and at the next page when it does not
+		const word at{ place_hack(config, rom, hack, name, cpu_addr, HELPER_SIZE, 0).addr };
+		const std::size_t pad{ (at & 0xff) + HELPER_SIZE > 0x100 ? 0x100 - (at & 0xff) : 0u };
+		auto code{ drain_code(pad) };
+		const auto place{ place_hack(config, rom, hack, name, cpu_addr, code.size(), 0) };
+		install_placed(rom, code, place, cpu_addr, name);
+		origin = place.addr + pad;
+	}
+	else {
+		auto code{ drain_code() };
+		end = origin + code.size();
+		if (code.size() != HELPER_SIZE || end > 0xfffa)
+			throw std::runtime_error("AtlasDevPpuDrainUnroll: aligned helper reaches interrupt vectors");
+		const auto off{ Asm::get_file_offset(15, cpu_addr) };
+		// count the alignment gap as allocated space too. keeping the helper on
+		// one page prevents a taken branch from adding a page-cross cycle.
+		if (!std::all_of(rom.begin() + off, rom.begin() + off + end - cpu_addr,
+			[](byte value) { return value == 0xff; }))
+			throw std::runtime_error("AtlasDevPpuDrainUnroll: allocated helper range is occupied");
+		code.apply_hack_noclear(rom, 15, static_cast<word>(origin));
+	}
 	Asm hook; hook.jmp(static_cast<word>(origin));
 	while (hook.size() < 10) hook.nop();
 	hook.apply_hack_noclear(rom, 15, 0xcf97);

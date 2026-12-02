@@ -2341,7 +2341,7 @@ limit or remove the NES eight-sprites-per-scanline limit.
 
 | | |
 | --- | --- |
-| space | 204 bytes of bank 15 |
+| space | 204 bytes of bank 15; with `sram=true`, 204 bytes of SRAM |
 | ram | none |
 | roms | US, US rev A, EU, JP |
 | switch | none |
@@ -2355,6 +2355,7 @@ AtlasDevSpriteSpeed
 | parameter | default | meaning |
 | --- | --- | --- |
 | `mode` | `both` | `clear` speeds up sprite-buffer clearing; `draw` speeds up visible tile emission; `both` enables both |
+| `sram` | `false` | Add SRAM backing |
 
 Clear mode uses 204 bytes from the normal bank 15 allocation cursor and replaces
 three bytes at `$cb84`. Draw mode uses no extra code allocation: it replaces two
@@ -2363,11 +2364,15 @@ vectors. The allocator's capacity checks apply, and altered hook/continuation
 instructions or an occupied helper range stop installation without changing the
 ROM. Rebuild from your clean project source; installing a mode twice is rejected.
 
+With `sram=true` the clear helper runs from the SRAM code area and takes nothing
+from bank 15. Draw mode has nothing to move.
+
 Other hacks still need room in the same bank. Default Ladder Crown uses 605
 bytes, so adding the 204-byte clear helper exceeds a 786-byte allocation window.
-Use `mode=draw` with default Crown, or `AtlasDevLadderCrown mode=floor` with
-`mode=both` when enough space remains. A hack that changes the checked sprite
-instructions cannot be combined with the affected mode.
+Use `mode=draw` with default Crown, `AtlasDevLadderCrown mode=floor` with
+`mode=both` when enough space remains, or `sram=true` on either hack. A hack
+that changes the checked sprite instructions cannot be combined with the
+affected mode.
 
 The supported layout is unexpanded MMC1 with 256 KiB PRG, CHR RAM and no trainer.
 Mirroring, battery support and header padding are not compatibility tests.
@@ -2389,7 +2394,7 @@ graphics uploads; it does not reduce monster AI or remove sprite flicker.
 
 | | |
 | --- | --- |
-| space | 175 bytes of bank 15 |
+| space | 175 bytes of bank 15; with `sram=true`, 131 to 261 bytes of SRAM |
 | ram | none |
 | roms | US, US rev A, EU, JP |
 | switch | none |
@@ -2403,6 +2408,7 @@ AtlasDevPpuDrainUnroll
 | parameter | default | meaning |
 | --- | --- | --- |
 | `budget` | `48` | Payload threshold per drain, 1..64; `64` lets a fourth 16-byte tile through instead of three |
+| `sram` | `false` | Add SRAM backing |
 
 The six-record limit stays unchanged. This is a post-record threshold, not a
 hard byte ceiling: the last record can exceed it. Default 48 keeps the original
@@ -2414,6 +2420,10 @@ It uses no extra RAM or scheduler vectors and can share the normal allocator
 with Sprite Speed and the frame scheduler, provided space remains. Occupied
 allocation space or changed queue instructions reject the build transactionally.
 List this before unaligned helpers to reduce padding when practical.
+
+With `sram=true` the helper runs from the SRAM code area and takes nothing from
+bank 15. It still sits on one page: it is padded up to the next page only when
+it would otherwise cross one.
 
 The supported layout is unexpanded MMC1 with 256 KiB PRG, CHR RAM and no trainer.
 Mirroring, battery bits and header padding may vary. Instruction checks determine

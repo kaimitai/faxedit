@@ -64,6 +64,42 @@ namespace {
 		require(threw, "incompatible install accepted: " + spec);
 		require(rom == before, "rejected install changed the rom");
 	}
+	// sram=true: the clear helper goes to the sram code area, the draw spans stay
+	void test_sram() {
+		constexpr word SRAM_CODE{ 0x6806 }, BACKING{ 0xa700 };
+		for (const auto& mode : { "clear", "draw", "both" }) {
+			const bool clear{ std::string{ mode } != "draw" };
+			const std::string spec{ std::string{ "AtlasDevSpriteSpeed mode=" } + mode };
+			auto plain{ fixture() }; install(plain, spec);
+			auto rom{ fixture() };
+			fe::Config cfg;
+			cfg.load_definitions(EOE_TEST_CONFIG_PATH, "");
+			cfg.set_region("us");
+			cfg.load_config_data(EOE_TEST_CONFIG_PATH, "", rom);
+			fh::HackManager manager;
+			manager.init_sram_state(cfg);
+			const auto usage{ manager.install_general_hacks(cfg, rom, 15, 0xfcce, 0xffe0,
+				fh::filter_general_hacks(15, fh::parse_general_hacks(spec + " sram=true")), nullptr) };
+			require(usage.sram_used.value_or(0) == (clear ? 204u : 0u), "sram=true: sram bytes: " + spec);
+			for (const word addr : { 0xf120, 0xf1d4 }) {
+				const auto off{ Asm::get_file_offset(15, addr) };
+				require(std::equal(plain.begin() + off, plain.begin() + off + 65, rom.begin() + off),
+					"sram=true: draw spans differ: " + spec);
+			}
+			if (!clear) continue;
+			const auto hook{ Asm::get_file_offset(15, 0xcb84) };
+			require(rom[hook] == 0x4c && rom[hook + 1] == (SRAM_CODE & 0xff) && rom[hook + 2] == SRAM_CODE / 256,
+				"sram=true: the hook does not enter sram");
+			const auto helper{ plain.begin() + Asm::get_file_offset(15, 0xfcce) };
+			require(std::equal(helper, helper + 204, rom.begin() + Asm::get_file_offset(9, BACKING)),
+				"sram=true: helper bytes");
+			// bank 15 only pays for the shared sram loader
+			require(usage.bank_used == 9, "sram=true: bank 15 bytes");
+		}
+		for (const auto& mode : { "clear", "draw", "both" })
+			reject(fixture(), std::string{ "AtlasDevSpriteSpeed sram=true mode=" } + mode);
+		reject(fixture(), "AtlasDevSpriteSpeed bank=9");
+	}
 	void test_modes_and_relocation() {
 		for (const auto& mode : { "clear", "draw", "both" }) for (const word org : { 0xc100, 0xfcce, 0xfe80 }) {
 			auto rom{ fixture() }; const auto before{ rom };
@@ -252,7 +288,7 @@ namespace {
 int main(int argc, char** argv) {
 	try {
 		require(argc <= 3, "usage: atlas_sprite_speed_regression [source.nes [region]]");
-		test_modes_and_relocation(); test_refusals(); test_header_variants_and_composition();
+		test_modes_and_relocation(); test_sram(); test_refusals(); test_header_variants_and_composition();
 		test_occupied_scheduler_roles();
 		if (argc >= 2) test_real_rom(argv[1], argc == 3 ? argv[2] : "us");
 		std::cout << "atlas_sprite_speed_regression: modes, bytes, relocation, ownership, rollback, headers, scheduler: ok\n";

@@ -93,6 +93,48 @@ namespace {
 		require(pc == 0xcfa1 && writes == count && reads == count && y == 0
 			&& x == byte(start + count), "copier continuation mismatch");
 	}
+	fe::Config config(const std::vector<byte>& rom) {
+		fe::Config result;
+		result.load_definitions(EOE_TEST_CONFIG_PATH, "");
+		result.set_region("us");
+		result.load_config_data(EOE_TEST_CONFIG_PATH, "", rom);
+		return result;
+	}
+	// sram=true: the same 131 bytes in the sram code area, on one page
+	void test_sram() {
+		constexpr word SRAM_CODE{ 0x6806 }, BACKING{ 0xa700 };
+		auto plain{ fixture() }; install(plain, "AtlasDevPpuDrainUnroll", 0xfd00);
+		const auto helper{ plain.begin() + Asm::get_file_offset(15, 0xfd00) };
+		// alone it fits the first page. after the 204 byte sprite clear helper
+		// it would cross one, so it starts at the next
+		for (const bool crowded : { false, true }) {
+			auto rom{ fixture() };
+			std::string spec{ "AtlasDevPpuDrainUnroll sram=true budget=64" };
+			if (crowded) {
+				put(rom, 0xcb47, "a900855a855bf004a9ff855aa0008433843484358438843784398425a55a301be625a8"
+					"b996cb8d0007a97f8d0107a9238d0207b998cb8d0307a004a9f0990007c8c8c8c8d0f7a51c29804980851c60");
+				spec = "AtlasDevSpriteSpeed mode=clear sram=true\n" + spec;
+			}
+			const auto cfg{ config(rom) };
+			fh::HackManager manager;
+			manager.init_sram_state(cfg);
+			const auto usage{ manager.install_general_hacks(cfg, rom, 15, 0xfcce, 0xffe0,
+				fh::filter_general_hacks(15, fh::parse_general_hacks(spec)), nullptr) };
+			const std::size_t before{ crowded ? 204u : 0u }, pad{ crowded ? 0x2eu : 0u };
+			const word entry{ static_cast<word>(SRAM_CODE + before + pad) };
+			require(usage.sram_used == before + pad + 131, "sram=true: sram bytes");
+			require((entry & 0xff) + 131 <= 0x100, "sram=true: the helper crosses a page");
+			const auto hook{ Asm::get_file_offset(15, 0xcf97) };
+			require(rom[hook] == 0x4c && rom[hook + 1] == (entry & 0xff) && rom[hook + 2] == entry / 256,
+				"sram=true: the hook does not enter sram");
+			const auto image{ rom.begin() + Asm::get_file_offset(9, static_cast<word>(BACKING + before)) };
+			require(std::all_of(image, image + pad, [](byte value) { return value == 0xea; }), "sram=true: padding");
+			require(std::equal(helper, helper + 131, image + pad), "sram=true: helper bytes");
+			require(rom[Asm::get_file_offset(15, 0xcf5c)] == byte(0 - 64), "sram=true: threshold");
+		}
+		reject(fixture(), "AtlasDevPpuDrainUnroll sram=true");
+		reject(fixture(), "AtlasDevPpuDrainUnroll bank=9");
+	}
 	void test() {
 		for (const word cursor : { 0xc100, 0xfcce, 0xfd00, 0xfd01, 0xfe80 }) {
 			auto rom{ fixture() }; const auto before{ rom };
@@ -138,7 +180,7 @@ namespace {
 
 int main() {
 	try {
-		test();
+		test(); test_sram();
 		std::cout << "ppu drain regression passed\n";
 		return 0;
 	} catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }

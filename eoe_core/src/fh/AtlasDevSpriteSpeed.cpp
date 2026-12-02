@@ -94,28 +94,42 @@ namespace {
 	}
 }
 
-word fh::HackManager::install_AtlasDevSpriteSpeed(const fe::Config&, std::vector<byte>& rom,
-	word cpu_addr, const fh::GeneralHack& hack) const {
+word fh::HackManager::install_AtlasDevSpriteSpeed(const fe::Config& config, std::vector<byte>& rom,
+	word cpu_addr, const fh::GeneralHack& hack) {
+	const std::string name{ "AtlasDevSpriteSpeed" };
 	const auto mode{ hack.string_or("mode", "both") };
 	if (mode != "clear" && mode != "draw" && mode != "both")
 		throw std::runtime_error("AtlasDevSpriteSpeed: mode must be clear, draw or both");
 	const bool clear{ mode != "draw" }, draw{ mode != "clear" };
+	// judged in every mode, though only the clear helper can move
+	const bool sram{ hack.bool_or("sram", false) };
+	if (sram && !sram_state)
+		throw std::runtime_error(name + ": sram=true requires a rom with sram support, or the SRAM hack");
 	require_layout(rom);
 	if (clear) require_clear(rom);
 	if (draw) require_draw(rom);
 	if (clear) {
 		auto code{ clear_code() };
-		if (code.size() != CLEAR_SIZE || std::size_t{ cpu_addr } + code.size() > 0xfffa)
+		word entry{ cpu_addr };
+		if (code.size() != CLEAR_SIZE || (!sram && std::size_t{ cpu_addr } + code.size() > 0xfffa))
 			throw std::runtime_error("AtlasDevSpriteSpeed: clear helper reaches interrupt vectors");
-		const auto off{ Asm::get_file_offset(15, cpu_addr) };
-		// the general hack installer owns this cursor. do not search padding for space
-		// or overwrite a previous occupant when installing into a patched rom.
-		if (!std::all_of(rom.begin() + off, rom.begin() + off + code.size(),
-			[](byte value) { return value == 0xff; }))
-			throw std::runtime_error("AtlasDevSpriteSpeed: allocated clear-helper range is occupied");
-		code.apply_hack_noclear(rom, 15, cpu_addr);
-		Asm hook; hook.jmp(cpu_addr); hook.apply_hack_noclear(rom, 15, 0xcb84);
-		cpu_addr = static_cast<word>(cpu_addr + code.size());
+		if (sram) {
+			// one jump in and one jump out, so the helper runs from sram as it is
+			const auto place{ place_hack(config, rom, hack, name, cpu_addr, code.size(), 0) };
+			install_placed(rom, code, place, cpu_addr, name);
+			entry = place.addr;
+		}
+		else {
+			const auto off{ Asm::get_file_offset(15, cpu_addr) };
+			// the general hack installer owns this cursor. do not search padding for space
+			// or overwrite a previous occupant when installing into a patched rom.
+			if (!std::all_of(rom.begin() + off, rom.begin() + off + code.size(),
+				[](byte value) { return value == 0xff; }))
+				throw std::runtime_error("AtlasDevSpriteSpeed: allocated clear-helper range is occupied");
+			code.apply_hack_noclear(rom, 15, cpu_addr);
+			cpu_addr = static_cast<word>(cpu_addr + code.size());
+		}
+		Asm hook; hook.jmp(entry); hook.apply_hack_noclear(rom, 15, 0xcb84);
 	}
 	if (draw) {
 		draw_code(false).apply_hack_noclear(rom, 15, 0xf120);

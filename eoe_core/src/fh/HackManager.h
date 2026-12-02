@@ -427,10 +427,10 @@ namespace fh {
 			const fh::GeneralHack&) const;
 		word install_AtlasDevJumpControl(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack&);
-		word install_AtlasDevSpriteSpeed(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
-			const fh::GeneralHack& p_hack) const;
-		word install_AtlasDevPpuDrainUnroll(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
-			const fh::GeneralHack& p_hack) const;
+		word install_AtlasDevSpriteSpeed(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const fh::GeneralHack& p_hack);
+		word install_AtlasDevPpuDrainUnroll(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const fh::GeneralHack& p_hack);
 		word install_AtlasDevQueueLess(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack) const;
 		word install_AtlasDevPreventTextbox(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
