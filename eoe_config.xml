@@ -451,6 +451,9 @@
 		<const name="rom_text_releasepause" value="$9949" />
 		<const name="rom_messages_load" region="jp,en-transl" value="$f505" />
 		<const name="rom_messages_load" value="$f3f5" />
+		<!-- inside Messages_Load, after the string is found: puts the text cursor back and clears the box -->
+		<const name="rom_messages_load_reset" region="jp,en-transl" value="$f541" />
+		<const name="rom_messages_load_reset" value="$f434" />
 		<const name="rom_textbox_shownextchar" region="jp,en-transl" value="$f55a" />
 		<const name="rom_textbox_shownextchar" value="$f466" />
 		<const name="rom_text_question_continuegate" region="jp,en-transl" value="$9dae" />
@@ -564,6 +567,8 @@
 		<const name="hack_script_jsr_ram_addr_hi" value="$0183" />
 		<!-- RAM address used by the SelectFlag-opcodes to store the selected flag number -->
 		<const name="hack_script_selected_flag_ram_addr" value="$0184" />
+		<!-- RAM address used by AtlasDevSayText and AtlasDevSayWord: nonzero once a message has its first fragment -->
+		<const name="hack_script_composed_line_ram_addr" value="$0185" />
 		<!-- Eight transient script registers, cleared at iScript Begin and End -->
 		<const name="hack_script_var_ram_addr" value="$03b5" />
 		<const name="hack_script_var_count" value="$08" />
@@ -2139,6 +2144,9 @@
 			<entry key="AtlasDevWriteVarToMetatile" value="Args=Byte+Byte" />
 			<entry key="AtlasDevShowInventoryMenu" />
 			<entry key="AtlasDevShowMessageTimed" value="Args=Byte:TextString+Byte+Byte" />
+			<entry key="AtlasDevSayText" value="Args=Short:TextPointer" />
+			<entry key="AtlasDevSayWord" value="Args=Byte+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer" />
+			<entry key="AtlasDevMsgWaitDismiss" />
 		</string_to_string_map>
 	</string_to_string_maps>
 </eoe_config>

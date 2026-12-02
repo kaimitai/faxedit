@@ -1,4 +1,5 @@
 #include "IScriptLoader.h"
+#include "common/klib/Asm6502.h"
 #include "fi_constants.h"
 #include <algorithm>
 #include <format>
@@ -93,15 +94,20 @@ const std::vector<fi::Shop>& fi::IScriptLoader::get_shops(void) const {
 
 void fi::IScriptLoader::parse_strings(const fe::Config& p_config, const std::vector<byte>& p_rom) {
 	m_strings.clear();
+	m_string_pointers.clear();
 	std::string encodedstring;
 
 	const auto& lc_char_map{ p_config.bmap(c::ID_STRING_CHAR_MAP) };
+	// where each string starts, for TextPointer operands
+	std::size_t pointer_target{ p_config.constant(c::ID_STRING_DATA_START) };
 
-	for (std::size_t i{ p_config.constant(c::ID_STRING_DATA_START) };
+	for (std::size_t i{ pointer_target };
 		i < p_config.constant(c::ID_STRING_DATA_END) && m_strings.size() < 255;
 		++i) {
 
 		if (p_rom.at(i) == 0xff) {
+			m_string_pointers[klib::Asm6502::get_rom_address(pointer_target).CpuAddr] = m_strings.size();
+			pointer_target = i + 1;
 			m_strings.push_back(encodedstring);
 			encodedstring.clear();
 		}
@@ -378,6 +384,20 @@ std::vector<fi::AsmToken> fi::IScriptLoader::get_asm_code(void) const {
 					}
 					else {
 						result.push_back(fi::AsmToken(std::format("\"{}\"", m_strings[str_ind - 1].get_string()), 3, false));
+					}
+				}
+				else if (arg.domain == fi::ArgDomain::TextPointer) {
+					const auto iter{ m_string_pointers.find(static_cast<uint16_t>(opval)) };
+
+					if (opval == 0)
+						result.push_back(fi::AsmToken("0", 5, false));
+					else if (iter == m_string_pointers.end()) {
+						result.push_back(fi::AsmToken(std::format("{}", opval), 5, false));
+						result.push_back(fi::AsmToken("; invalid text pointer", 2, false));
+					}
+					else {
+						result.push_back(fi::AsmToken(
+							std::format("\"{}\"", m_strings[iter->second].get_string()), 3, false));
 					}
 				}
 				else if (arg.domain == fi::ArgDomain::BankedTextString) {

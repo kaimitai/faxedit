@@ -81,6 +81,7 @@ namespace fh {
 		AtlasDevWriteVarToMetatile,
 		AtlasDevShowInventoryMenu,
 		AtlasDevShowMessageTimed,
+		AtlasDevSayText, AtlasDevSayWord, AtlasDevMsgWaitDismiss,
 		// Keep Count last.
 		Count
 	};
@@ -320,6 +321,10 @@ namespace fh {
 		word apply_AtlasDevWriteVarToMetatile(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevShowInventoryMenu(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevShowMessageTimed(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_AtlasDevSayText(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word stream_text_helper_addr) const;
+		word apply_AtlasDevSayWord(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word stream_text_helper_addr) const;
+		word apply_AtlasDevMsgWaitDismiss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_helper_StreamText(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevCastSpell(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevIfMagicActive(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevClearVisibleMagic(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
@@ -360,7 +365,7 @@ namespace fh {
 		word install_hack_tm_event_handler(const fe::Config& p_config, std::vector<byte>& p_rom,
 			byte tm_lookup_bank, word tm_lookup_cpu_addr) const;
 		word install_script_variable_reset(const fe::Config& p_config, std::vector<byte>& p_rom,
-			word cpu_addr) const;
+			word cpu_addr, bool p_clear_composed_line) const;
 		word apply_helper_LoadVarOperands(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr) const;
 
