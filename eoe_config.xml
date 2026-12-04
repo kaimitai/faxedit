@@ -2148,6 +2148,8 @@
 			<entry key="AtlasDevSayText" value="Args=Short:TextPointer" />
 			<entry key="AtlasDevSayWord" value="Args=Byte+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer+Short:TextPointer" />
 			<entry key="AtlasDevMsgWaitDismiss" />
+			<entry key="AtlasDevPanCamera" value="Args=Byte" />
+			<entry key="AtlasDevPanCameraEx" value="Args=Byte+Byte+Byte+Byte" />
 		</string_to_string_map>
 	</string_to_string_maps>
 </eoe_config>

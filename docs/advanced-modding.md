@@ -304,6 +304,8 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | AtlasDevSetPlayerVelocity | Byte, Byte | Sets the horizontal speed, fraction then whole pixels, until the next walking frame overwrites it | AtlasDevSetPlayerVelocity 0 2 |
 | AtlasDevAttack | None | Starts a weapon swing on the first frame after the script, like pressing B | AtlasDevAttack |
 | AtlasDevWaitFrames | Byte | Waits for 0-255 NMI frames; zero is a no-op | AtlasDevWaitFrames 30 |
+| AtlasDevPanCamera | Byte | Pans one full screen width with the vanilla camera driver and continues the script at once. Direction is 0 for left or 1 for right. The room does not change | AtlasDevPanCamera 1 |
+| AtlasDevPanCameraEx | Byte, Byte, Byte, Byte | Blocking horizontal camera pan. Operands are Direction (0 left, 1 right), Distance in pixels (1-255), Speed in pixels per frame (1-4) and Flags | AtlasDevPanCameraEx 1 64 2 6 ; right 64px, return, ease |
 | AtlasDevWaitForButtonPress | Byte | Waits for every requested button to be released, then for any requested button's next press edge | AtlasDevWaitForButtonPress $80 |
 | AtlasDevIfButtonHeld | Byte, Label | Jumps when any requested button is held in the latest complete controller sample | AtlasDevIfButtonHeld $40 @holding_b |
 | AtlasDevIfButtonPressed | Byte, Label | Jumps on the current rising edge of any requested button | AtlasDevIfButtonPressed $80 @pressed_a |
@@ -416,6 +418,21 @@ in ```Msg```. A ```Msg``` does not end an open message: finish it with
 ```AtlasDevMsgWaitDismiss``` first. A message left open when its script ends
 is dropped. Fragments come from the normal string
 pool and count toward its 255 strings; strings in other banks cannot be used.
+
+#### AtlasDev camera opcodes
+
+```AtlasDevPanCameraEx``` blocks the script until the pan is done. Flags need
+exactly one of bit 0 (```$01```, hold the camera at the target) or bit 1
+(```$02```, pan back to the start before continuing). Bit 2 (```$04```) adds
+easing at both ends. A hold should be paired with an equal pan in the opposite
+direction before the player regains control. Invalid operands, a pan already
+in progress, a dead player or a screen without smooth scrolling make the
+opcode do nothing. Sprites other than sprite 0 move with the background.
+
+```AtlasDevPanCamera``` only arms the game's own 256-pixel sweep and returns,
+so put it last before ```End```. The camera ends at offset zero on the same
+screen. It does nothing if the direction is not 0 or 1, the camera is already
+offset, a pan is armed, the player is dead or smooth scrolling is off.
 
 #### AtlasDev timed effects
 

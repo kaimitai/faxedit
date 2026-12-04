@@ -13,6 +13,11 @@ target_link_libraries(atlas_composed_dialogue_regression PRIVATE eoe_core)
 target_compile_definitions(atlas_composed_dialogue_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_composed_dialogue_regression COMMAND atlas_composed_dialogue_regression)
 
+add_executable(atlas_pan_camera_regression atlas_pan_camera_regression.cpp)
+target_link_libraries(atlas_pan_camera_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_pan_camera_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
+add_test(NAME atlas_pan_camera_regression COMMAND atlas_pan_camera_regression)
+
 add_executable(atlas_scheduler_regression
     atlas_scheduler_regression.cpp
 )

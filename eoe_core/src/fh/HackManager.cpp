@@ -6065,6 +6065,194 @@ word fh::HackManager::apply_AtlasDevMsgWaitDismiss(const fe::Config& p_config,
 		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
 }
 
+// AtlasDevPanCamera Direction: arms the game's own full-width pan on the
+// current screen and returns. A bad direction, a camera that is not at rest,
+// a dead player or a screen without smooth scrolling does nothing.
+word fh::HackManager::apply_AtlasDevPanCamera(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.cmp_imm(0x02);
+	code.bcs("@done");
+	code.tax();
+	code.lda_zp(RAM::ZP_Screen_ScrollDirection);
+	code.cmp_imm(0xff);
+	code.bne("@done");
+	code.lda_abs(RAM::PlayerIsDead);
+	code.bne("@done");
+	code.lda_abs(RAM::SmoothPanEnabled);
+	code.beq("@done");
+	code.lda_zp(RAM::ZP_PPU_ScrollX);
+	code.bne("@done");
+	code.lda_zp(RAM::ZP_CameraNametableParity);
+	code.sta_zp(RAM::ZP_PPU_ScrollScreenHoriz);
+	code.lda_zp(RAM::ZP_PPU_ScrollX);
+	code.sta_zp(RAM::ZP_PanLoadCounter);
+	code.lda_imm(0x04);
+	code.sta_zp(RAM::ZP_Screen_ScrollPlayerTransitionCounter);
+	code.lda_zp(RAM::ZP_PlayerPosY);
+	code.sta_zp(RAM::ZP_Maybe_PlayerY_ForScroll);
+	code.lda_abs_x(ROM::PanParkedXTable);
+	code.sta_zp(RAM::ZP_PanParkedX);
+	// the direction goes last, it is what starts the pan
+	code.txa();
+	code.sta_zp(RAM::ZP_Screen_ScrollDirection);
+	code.label("@done");
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
+// AtlasDevPanCameraEx Direction Distance Speed Flags: a blocking pan on the
+// current screen. Direction is 0 left or 1 right, Distance 1-255 pixels,
+// Speed 1-4 pixels a frame, the most the vanilla pan does. Flags need one of
+// bit 0, stay at the target, or bit 1, pan back first. Bit 2 eases both ends.
+//
+// Each pixel is one call of the game's own pan step. Its full-screen setup is
+// not called: that decodes a destination screen, and there is none here. The
+// sprites other than sprite 0 are moved with the background, so the hud split
+// holds. The loop state stays on the stack.
+word fh::HackManager::apply_AtlasDevPanCameraEx(
+	const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
+	klib::Asm6502 code;
+
+	// all four are read before any check. from the stack pointer up:
+	// Flags, Speed, Distance, Direction.
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); code.pha();
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); code.pha();
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); code.pha();
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); code.pha();
+	code.tsx();
+	code.lda_abs_x(0x0104); code.cmp_imm(0x02); code.bcc("@direction_ok");
+	code.jmp("@reject");
+	code.label("@direction_ok");
+	code.lda_abs_x(0x0103); code.bne("@distance_ok"); code.jmp("@reject");
+	code.label("@distance_ok");
+	code.lda_abs_x(0x0102); code.bne("@speed_nonzero"); code.jmp("@reject");
+	code.label("@speed_nonzero"); code.cmp_imm(0x05);
+	code.bcc("@speed_ok"); code.jmp("@reject");
+	code.label("@speed_ok");
+	code.lda_abs_x(0x0101); code.and_imm(0xf8); code.beq("@flags_range_ok");
+	code.jmp("@reject");
+	code.label("@flags_range_ok");
+	code.lda_abs_x(0x0101); code.and_imm(0x03); code.cmp_imm(0x01);
+	code.beq("@flags_ok"); code.cmp_imm(0x02); code.beq("@flags_ok");
+	code.jmp("@reject");
+	code.label("@flags_ok");
+	code.lda_zp(RAM::ZP_Screen_ScrollDirection); code.cmp_imm(0xff);
+	code.beq("@pan_idle"); code.jmp("@reject");
+	code.label("@pan_idle");
+	code.lda_abs(RAM::PlayerIsDead); code.beq("@alive"); code.jmp("@reject");
+	code.label("@alive");
+	code.lda_abs(RAM::SmoothPanEnabled); code.bne("@screen_live");
+	code.jmp("@reject");
+	code.label("@screen_live");
+
+	// keep the three bytes the pan borrows, then set what the step reads:
+	// the load cursor, the nametable page and the direction. a transition
+	// counter of 4 skips the part where the pan drags the player.
+	code.lda_zp(RAM::ZP_PanParkedX); code.pha();
+	code.lda_zp(RAM::ZP_Maybe_PlayerY_ForScroll); code.pha();
+	code.lda_zp(RAM::ZP_Screen_ScrollPlayerTransitionCounter); code.pha();
+	code.lda_zp(RAM::ZP_PPU_ScrollX); code.sta_zp(RAM::ZP_PanLoadCounter);
+	code.lda_zp(RAM::ZP_CameraNametableParity);
+	code.sta_zp(RAM::ZP_PPU_ScrollScreenHoriz);
+	code.tsx(); code.lda_abs_x(0x0107); code.sta_zp(RAM::ZP_Screen_ScrollDirection);
+	code.lda_imm(0x04); code.sta_zp(RAM::ZP_Screen_ScrollPlayerTransitionCounter);
+
+	// from the stack pointer up while it runs: progress, remaining, the three
+	// saved bytes, Flags, Speed, Distance, Direction.
+	code.tsx(); code.lda_abs_x(0x0106); code.pha(); // remaining
+	code.lda_imm(0x00); code.pha();                // progress
+	code.jsr(ROM::WaitForInterrupt);               // start right after a frame
+
+	code.label("@frame");
+	code.tsx(); code.lda_abs_x(0x0106); code.and_imm(0x04);
+	code.beq("@linear");
+	// the smaller of Speed and 1 + progress / 8
+	code.lda_abs_x(0x0101); code.lsr_a(3); code.clc(); code.adc_imm(0x01);
+	code.cmp_abs_x(0x0107); code.bcc("@accel_ready");
+	code.lda_abs_x(0x0107);
+	code.label("@accel_ready");
+	code.pha();
+	// and of that and 1 + (remaining - 1) / 8
+	code.tsx(); code.lda_abs_x(0x0103); code.sec(); code.sbc_imm(0x01);
+	code.lsr_a(3); code.clc(); code.adc_imm(0x01);
+	code.cmp_abs_x(0x0101); code.bcc("@ease_ready");
+	code.lda_abs_x(0x0101);
+	code.label("@ease_ready");
+	code.tay(); code.pla(); code.tya(); code.jmp("@clamp_steps");
+	code.label("@linear");
+	code.lda_abs_x(0x0107);
+	code.label("@clamp_steps");
+	code.tsx(); code.cmp_abs_x(0x0102); code.bcc("@steps_ready");
+	code.lda_abs_x(0x0102);
+	code.label("@steps_ready");
+	code.pha(); // steps this frame
+
+	code.label("@pixel");
+	// a step can load a seam column and leave the camera where it was. only a
+	// step that moved it counts as a pixel.
+	code.lda_zp(RAM::ZP_PPU_ScrollX); code.pha();
+	code.jsr(ROM::Screen_StepPan);
+	code.pla(); code.cmp_zp(RAM::ZP_PPU_ScrollX); code.beq("@attempt_done");
+	// move the x of every sprite but sprite 0
+	code.tsx(); code.lda_abs_x(0x010a); code.tay();
+	code.ldx_imm(0x07);
+	code.label("@oam");
+	code.lda_abs_x(RAM::SPRITE0_Y);
+	code.cpy_imm(0x00); code.beq("@oam_left");
+	code.sec(); code.sbc_imm(0x01); code.jmp("@oam_store");
+	code.label("@oam_left");
+	code.clc(); code.adc_imm(0x01);
+	code.label("@oam_store");
+	code.sta_abs_x(RAM::SPRITE0_Y);
+	code.inx(); code.inx(); code.inx(); code.inx();
+	code.cpx_imm(0x03); code.bne("@oam");
+	code.tsx();
+	code.dec_abs_x(0x0103);                     // remaining
+	code.db(0xfe); code.dw(0x0102);             // INC progress,X
+	// the step ends the pan at each full screen; go on if pixels are left
+	code.lda_abs_x(0x0103); code.beq("@attempt_done");
+	code.lda_abs_x(0x010a); code.sta_zp(RAM::ZP_Screen_ScrollDirection);
+	code.label("@attempt_done");
+	code.tsx();
+	code.dec_abs_x(0x0101); code.bne("@pixel");
+	code.pla();
+	code.jsr(ROM::WaitForInterrupt);
+	code.tsx(); code.lda_abs_x(0x0102); code.beq("@leg_done");
+	code.jmp("@frame");
+
+	code.label("@leg_done");
+	code.tsx(); code.lda_abs_x(0x0106); code.and_imm(0x02);
+	code.beq("@finish");
+	// the way back: the same distance the other way, ending as a hold
+	code.lda_abs_x(0x0106); code.eor_imm(0x03); code.sta_abs_x(0x0106);
+	code.lda_abs_x(0x0109); code.eor_imm(0x01); code.sta_abs_x(0x0109);
+	code.sta_zp(RAM::ZP_Screen_ScrollDirection);
+	code.lda_abs_x(0x0108); code.sta_abs_x(0x0102);
+	code.lda_imm(0x00); code.sta_abs_x(0x0101);
+	code.jmp("@frame");
+
+	code.label("@finish");
+	code.lda_imm(0xff); code.sta_zp(RAM::ZP_Screen_ScrollDirection);
+	code.tsx();
+	code.lda_abs_x(0x0103); code.sta_zp(RAM::ZP_Screen_ScrollPlayerTransitionCounter);
+	code.lda_abs_x(0x0104); code.sta_zp(RAM::ZP_Maybe_PlayerY_ForScroll);
+	code.lda_abs_x(0x0105); code.sta_zp(RAM::ZP_PanParkedX);
+	for (int i{ 0 }; i < 9; ++i) code.pla();
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	code.label("@reject");
+	code.pla(); code.pla(); code.pla(); code.pla();
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
 // main orchestrator - injects the script routines specified by users through the configuration xml
 // and extends the scripting language itself
 std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -6879,6 +7067,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			break;
 		case HackLib::AtlasDevMsgWaitDismiss:
 			cpu_addr = apply_AtlasDevMsgWaitDismiss(p_config, p_rom, cpu_addr);
+			break;
+		case HackLib::AtlasDevPanCamera:
+			cpu_addr = apply_AtlasDevPanCamera(p_config, p_rom, cpu_addr);
+			break;
+		case HackLib::AtlasDevPanCameraEx:
+			cpu_addr = apply_AtlasDevPanCameraEx(p_config, p_rom, cpu_addr);
 			break;
 
 		case HackLib::Count:
