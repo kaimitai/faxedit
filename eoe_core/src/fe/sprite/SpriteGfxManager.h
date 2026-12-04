@@ -129,6 +129,8 @@ namespace fe {
 		std::size_t get_sprite_chr_bank_size(std::size_t p_sprite_id) const;
 		std::pair<std::size_t, std::size_t> get_chr_tile_count_range(std::size_t p_coll_id, std::size_t p_bank_id) const;
 		klib::NES_tile get_sprite_0_hit_tile(void) const;
+
+		void add_npc_animation_frames(void);
 	};
 
 }

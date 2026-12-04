@@ -1185,3 +1185,15 @@ klib::NES_tile fe::SpriteGfxManager::get_sprite_0_hit_tile(void) const {
 	std::vector<byte> ZERO_HIT_CHR_BYTES(std::begin(c::SPRITE_0_HIT_CHR), std::end(c::SPRITE_0_HIT_CHR));
 	return klib::NES_tile(ZERO_HIT_CHR_BYTES);
 }
+
+void fe::SpriteGfxManager::add_npc_animation_frames(void) {
+	const std::vector<byte> EMPTY_FRAME{ 0x00, 0x00, 0x00, 0x04, 0xff };
+	const std::size_t PPU_BANK_IDX{ npc_start_frames.size() };
+
+	while (c_npcs.frames.size() < 256) {
+		c_npcs.frames.push_back(fe::SpriteFrame{
+			.frame = fe::SpriteAnimationFrame(EMPTY_FRAME, 0),
+			.chrbanks = { PPU_BANK_IDX }
+			});
+	}
+}

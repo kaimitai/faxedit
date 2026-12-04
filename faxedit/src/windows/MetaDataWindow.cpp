@@ -932,7 +932,7 @@ void fe::MainWindow::draw_sprite_metadata_tab(void) {
 	ui::imgui_slider_with_arrows("###smdiiw", "Width (px)", sprmd.m_interaction_box.w, 0, 255);
 	ui::imgui_slider_with_arrows("###smdiih", "Height (px)", sprmd.m_interaction_box.h, 0, 255);
 
-	ImGui::SeparatorText("Sprite Graphics Metadata (highly advanced)");
+	ImGui::SeparatorText("Sprite Graphics Metadata");
 
 	auto& sprite_gfx_man{ m_game->m_sprite_gfx_manager };
 	const byte l_handler_id{ static_cast<byte>(sprite_gfx_man.sprite_id_to_handler_id.at(ls_sel_sprite)) };
@@ -940,13 +940,21 @@ void fe::MainWindow::draw_sprite_metadata_tab(void) {
 	const auto& linmap{ m_config.bmap(fe::c::ID_FRAME_IDX_TRANSLATIONS) };
 	const auto iter{ linmap.find(l_handler_id) };
 
-	imgui_text(std::format("Update Handler: {}\nAnimation Frame Count: {}\nCHR Tiles: {}\nTranslation: {}",
+	imgui_text(std::format("Start Frame: {}\nUpdate Handler: {}\nAnimation Frame Count: {}\nCHR Tiles: {}\nTranslation: {}",
+		sprite_gfx_man.npc_start_frames.at(ls_sel_sprite),
 		get_description(l_handler_id, m_cache.m_labels_sprite_handlers),
 		sprite_gfx_man.npc_frame_counts.at(ls_sel_sprite),
 		sprite_gfx_man.npc_using_common_gfx.contains(ls_sel_sprite) ? "Common" : "Dedicated",
 		iter == end(linmap) ? "$0" : iter->second));
 
+	ImGui::SeparatorText("New Sprite Graphics Metadata (highly advanced)");
+
 	ImGui::Separator();
 
-	imgui_text(std::format("Start Frame: {}", sprite_gfx_man.npc_start_frames.at(ls_sel_sprite)));
+	if (ui::imgui_button("Add Frames", 2, "Adds empty sprite animation frames up to a maximum of 256",
+		sprite_gfx_man.c_npcs.frames.size() >= 256)) {
+		const std::size_t added_frames{ 256 - sprite_gfx_man.c_npcs.frames.size() };
+		sprite_gfx_man.add_npc_animation_frames();
+		add_message(std::format("Added {} empty sprite animation frames", added_frames));
+	}
 }
