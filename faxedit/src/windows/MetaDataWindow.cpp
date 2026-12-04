@@ -901,10 +901,27 @@ bool fe::MainWindow::draw_sprite_slider(const std::string& p_id, std::size_t& p_
 }
 
 void fe::MainWindow::draw_sprite_metadata_tab(void) {
-	static std::size_t ls_sel_sprite{ 0 };
+	auto& sprite_gfx_man{ m_game->m_sprite_gfx_manager };
+
+	const auto get_handler_info = [&](std::size_t handler_id, bool p_show_id) -> std::string {
+		return std::format(
+			"Handler: {} | Frames: {} | CHR: {} | Delta: ${:02X}",
+			get_description(static_cast<byte>(handler_id), m_cache.m_labels_sprite_handlers, p_show_id),
+			sprite_gfx_man.get_handler_frame_count(m_config, handler_id),
+			sprite_gfx_man.is_handler_common_chr(m_config, handler_id) ? "Common" : "Dedicated",
+			sprite_gfx_man.get_handler_linear_delta(m_config, handler_id));
+		};
+
+	static std::size_t ls_sel_sprite{ 0 },
+		ls_sel_handler{ sprite_gfx_man.sprite_id_to_handler_id.at(0) },
+		ls_sel_frame{ sprite_gfx_man.npc_start_frames.at(0) };
 
 	ImGui::SeparatorText(std::format("Metadata for sprite {}:", ls_sel_sprite).c_str());
-	draw_sprite_slider("###sprmd", ls_sel_sprite);
+
+	if (draw_sprite_slider("###sprmd", ls_sel_sprite)) {
+		ls_sel_handler = sprite_gfx_man.sprite_id_to_handler_id.at(ls_sel_sprite);
+		ls_sel_frame = sprite_gfx_man.npc_start_frames.at(ls_sel_sprite);
+	}
 
 	auto& sprmd{ m_game->m_sprite_meta.m_sprite_meta.at(ls_sel_sprite) };
 	const auto& collmd{ m_game->m_sprite_meta.m_collision_boxes };
@@ -934,27 +951,39 @@ void fe::MainWindow::draw_sprite_metadata_tab(void) {
 
 	ImGui::SeparatorText("Sprite Graphics Metadata");
 
-	auto& sprite_gfx_man{ m_game->m_sprite_gfx_manager };
 	const byte l_handler_id{ static_cast<byte>(sprite_gfx_man.sprite_id_to_handler_id.at(ls_sel_sprite)) };
 
-	const auto& linmap{ m_config.bmap(fe::c::ID_FRAME_IDX_TRANSLATIONS) };
-	const auto iter{ linmap.find(l_handler_id) };
-
-	imgui_text(std::format("Start Frame: {}\nUpdate Handler: {}\nAnimation Frame Count: {}\nCHR Tiles: {}\nTranslation: {}",
+	imgui_text(std::format("Start Frame: {}\n{}",
 		sprite_gfx_man.npc_start_frames.at(ls_sel_sprite),
-		get_description(l_handler_id, m_cache.m_labels_sprite_handlers),
-		sprite_gfx_man.npc_frame_counts.at(ls_sel_sprite),
-		sprite_gfx_man.npc_using_common_gfx.contains(ls_sel_sprite) ? "Common" : "Dedicated",
-		iter == end(linmap) ? "$0" : iter->second));
+		get_handler_info(l_handler_id, true)));
 
 	ImGui::SeparatorText("New Sprite Graphics Metadata (highly advanced)");
 
-	ImGui::Separator();
+	ui::imgui_slider_with_arrows("###newsprhandler", get_handler_info(ls_sel_handler, false),
+		ls_sel_handler, 0, m_config.bmap(c::ID_SPRITE_UPDATE_HANDLER_CPU_ADDR).size() - 1, "", false, true);
 
-	if (ui::imgui_button("Add Frames", 2, "Adds empty sprite animation frames up to a maximum of 256",
-		sprite_gfx_man.c_npcs.frames.size() >= 256)) {
-		const std::size_t added_frames{ 256 - sprite_gfx_man.c_npcs.frames.size() };
-		sprite_gfx_man.add_npc_animation_frames();
-		add_message(std::format("Added {} empty sprite animation frames", added_frames));
+	ui::imgui_slider_with_arrows("###newsprsf", "Start Frame", ls_sel_frame, 0,
+		sprite_gfx_man.c_npcs.frames.size() - 1, "", false, true);
+
+	if (ui::imgui_button("Apply", 2, "Use the selected handler and start frame for this sprite's graphics")) try {
+		sprite_gfx_man.set_sprite_gfx_metadata(m_config, ls_sel_sprite, ls_sel_handler, ls_sel_frame,
+			!ImGui::IsKeyDown(ImGuiMod_Shift));
+		add_message(std::format("Updated sprite {} to use handler {} and start frame {}", ls_sel_sprite, ls_sel_handler, ls_sel_frame),
+			fe::MsgType::Success);
 	}
+	catch (const std::exception& ex) {
+		add_message(ex.what(), fe::MsgType::Error);
+	}
+
+	if (sprite_gfx_man.c_npcs.frames.size() < 256) {
+		ImGui::Separator();
+
+		if (ui::imgui_button("Add Frames", 2, "Adds empty sprite animation frames up to a maximum of 256")) {
+			const std::size_t added_frames{ 256 - sprite_gfx_man.c_npcs.frames.size() };
+			sprite_gfx_man.add_npc_animation_frames();
+			add_message(std::format("Added {} empty sprite animation frames", added_frames),
+				fe::MsgType::Success);
+		}
+	}
+
 }

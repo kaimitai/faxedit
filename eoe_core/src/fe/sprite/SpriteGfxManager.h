@@ -119,6 +119,10 @@ namespace fe {
 		std::map<std::size_t, byte> query_npc_frame_translate(const fe::Config& p_config) const;
 		std::set<std::size_t> query_npcs_using_handler(std::size_t p_handler_id) const;
 
+		bool is_handler_common_chr(const fe::Config& p_config, std::size_t p_handler_id) const;
+		std::size_t get_handler_frame_count(const fe::Config& p_config, std::size_t p_handler_id) const;
+		byte get_handler_linear_delta(const fe::Config& p_config, std::size_t p_handler_id) const;
+
 	public:
 		SpriteGfxManager(void) = default;
 
@@ -131,6 +135,9 @@ namespace fe {
 		klib::NES_tile get_sprite_0_hit_tile(void) const;
 
 		void add_npc_animation_frames(void);
+		void refresh_sprite_handler_metadata(const fe::Config& p_config);
+		void set_sprite_gfx_metadata(const fe::Config& p_config, std::size_t p_sprite_id,
+			std::size_t p_handler_id, std::size_t p_start_frame, bool p_strict = true);
 	};
 
 }

@@ -319,7 +319,7 @@ void fe::SpriteGfxManager::calculate_npc_chr_bank_mappings(void) {
 
 	for (std::size_t i{ 0 }; i < frames.size(); ++i)
 		if (bank_maps[i].empty())
-			frames[i].chrbanks.push_back(PPU_BANK_IDX);
+			frames[i].chrbanks = { PPU_BANK_IDX };
 		else
 			frames[i].chrbanks = std::vector<std::size_t>(begin(bank_maps[i]), end(bank_maps[i]));
 }
@@ -1196,4 +1196,73 @@ void fe::SpriteGfxManager::add_npc_animation_frames(void) {
 			.chrbanks = { PPU_BANK_IDX }
 			});
 	}
+}
+
+void fe::SpriteGfxManager::refresh_sprite_handler_metadata(const fe::Config& p_config) {
+	npc_frame_counts = query_npc_frame_counts(p_config);
+
+	const auto common{ query_npc_using_common_gfx(p_config) };
+	npc_using_common_gfx.clear();
+	npc_using_common_gfx.insert(begin(common), end(common));
+
+	calculate_npc_chr_bank_mappings();
+}
+
+void fe::SpriteGfxManager::set_sprite_gfx_metadata(const fe::Config& p_config, std::size_t p_sprite_id,
+	std::size_t p_handler_id, std::size_t p_start_frame, bool p_strict) {
+	std::size_t frame_count{ get_handler_frame_count(p_config, p_handler_id) };
+
+	std::size_t end_frame{ p_start_frame + frame_count };
+	if (end_frame > c_npcs.frames.size())
+		throw std::runtime_error(std::format("Sprite handler {} uses {} frames, and start frame {} would lead to out-of-bounds",
+			p_handler_id, frame_count, p_start_frame));
+
+	const byte new_delta{ get_handler_linear_delta(p_config, p_handler_id) };
+
+	// validate overlaps with other sprites
+	for (std::size_t i{ 0 }; i < npc_start_frames.size(); ++i) {
+		if (i == p_sprite_id)
+			continue;
+
+		const std::size_t other_start{ npc_start_frames.at(i) };
+		const std::size_t other_end{ other_start + npc_frame_counts.at(i) };
+
+		// no overlap
+		if (p_start_frame >= other_end || other_start >= end_frame)
+			continue;
+
+		// shared frames must always use the same linear delta
+		const byte other_delta{ get_handler_linear_delta(p_config, sprite_id_to_handler_id.at(i)) };
+
+		if (new_delta != other_delta)
+			throw std::runtime_error(std::format(
+				"Animation frames overlap with sprite {}, which uses a different linear delta", i));
+
+		// strict mode only allows perfect overlaps
+		if (p_strict && (p_start_frame != other_start || end_frame != other_end))
+			throw std::runtime_error(std::format(
+				"Animation frame range partially overlaps with sprite {}", i));
+	}
+
+	// after validation, refresh the sprite-centrict containers
+	sprite_id_to_handler_id.at(p_sprite_id) = p_handler_id;
+	npc_start_frames.at(p_sprite_id) = p_start_frame;
+	refresh_sprite_handler_metadata(p_config);
+}
+
+bool fe::SpriteGfxManager::is_handler_common_chr(const fe::Config& p_config, std::size_t p_handler_id) const {
+	const auto PPU_COMMON_HANDLERS{ p_config.vset_as_set(c::ID_COMMON_GFX_HANDLER_IDXS) };
+	return PPU_COMMON_HANDLERS.contains(static_cast<byte>(p_handler_id));
+}
+
+std::size_t fe::SpriteGfxManager::get_handler_frame_count(const fe::Config& p_config, std::size_t p_handler_id) const {
+	const auto HANDLER_FRAME_COUNTS{ p_config.bmap_numeric(c::ID_SPRITE_UPDATE_HANDLER_FRAME_COUNTS) };
+	const auto iter{ HANDLER_FRAME_COUNTS.find(static_cast<byte>(p_handler_id)) };
+	return iter == end(HANDLER_FRAME_COUNTS) ? 1 : iter->second;
+}
+
+byte fe::SpriteGfxManager::get_handler_linear_delta(const fe::Config& p_config, std::size_t p_handler_id) const {
+	const auto TRANSLATIONS{ p_config.bmap_numeric(c::ID_FRAME_IDX_TRANSLATIONS) };
+	const auto iter{ TRANSLATIONS.find(static_cast<byte>(p_handler_id)) };
+	return static_cast<byte>(iter == end(TRANSLATIONS) ? 0 : iter->second);
 }
