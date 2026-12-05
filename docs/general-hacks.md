@@ -46,6 +46,7 @@ This document describes the hacks in the current library and their parameters. I
   - [ConditionalScript](#conditionalscript)
   - [ItemScripts](#itemscripts)
     - [Item List](#item-list)
+  - [ItemPickupScripts](#itempickupscripts)
   - [EnemyScripts](#enemyscripts)
   - [PermaDoors](#permadoors)
   - [FlagDoorRequirements](#flagdoorrequirements)
@@ -237,6 +238,7 @@ Every hack in the library, grouped by what it changes.
 | [FlexibleItems](#flexibleitems) | use items indoors, and sell any item in shops |
 | [WeaponIndoors](#weaponindoors) | use weapons indoors |
 | [ItemScripts](#itemscripts) | items that run an iScript when used |
+| [ItemPickupScripts](#itempickupscripts) | items run an iScript when picked up |
 | [PoisonPickup](#poisonpickup) | poison gives an item instead of hurting |
 | [QuestFlagItemDrops](#questflagitemdrops) | the mattock and Wing Boots drops can be earned again |
 | [BossLockedItems](#bosslockeditems) | any boss can guard any locked item |
@@ -774,6 +776,34 @@ This will not update the selected item graphic in the UI automatically however.
 | `0x16`-`0x1f` | Glitched      | Not valid normal items                 |
 
 Items from index 0x16 and up can be stored and displayed in the inventory, but has no effect in the vanilla game. They can be given a purpose with a hack that adds or overrides item-use behavior.
+
+---
+
+### ItemPickupScripts
+
+Makes item sprites execute assigned iScripts when picked up.
+
+When the player touches an item sprite with an assigned iScript, that script is executed instead of the item's normal pickup logic.
+
+This can be used to override the pickup behavior of vanilla items or implement entirely new collectible items using custom sprites.
+
+| parameter | default | meaning |
+| --------- | ------- | ------- |
+| `sram` | `false` | Add SRAM backing |
+
+```text
+ItemPickupScripts
+```
+
+The hack does not assign scripts to sprites. It uses the script IDs already configured for them. (assign these in the Echoes of Eolis GUI)
+
+If no script is assigned to an item sprite, the game's vanilla pickup logic is used. If the sprite ID is not recognized by the vanilla pickup handler, the item simply disappears without any effect.
+
+Pickup scripts are assigned per sprite instance, meaning that multiple items with the same sprite ID can have different pickup behaviors.
+
+Combined with the sprite metadata and sprite graphics editors, this hack allows modders to create entirely new collectible items with custom graphics and pickup logic.
+
+Scripts execute before the collected sprite is removed from the screen. The game will remove the sprite as usual after the script returns. Scripts that change live sprite data should be used with care.
 
 ---
 

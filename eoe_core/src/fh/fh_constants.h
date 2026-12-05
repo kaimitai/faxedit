@@ -56,6 +56,7 @@ namespace fh {
 		constexpr word PendantBugBNE{ 0x8879 };
 		constexpr word HitEnemyWithWeapon_JMP_BossDeath{ 0x88c0 };
 		constexpr word HitEnemyWithWeapon_JMP_EnemyDeath{ 0x88c3 };
+		constexpr word Player_HandleTouchItem_JSR_Player_PickUp{ 0x88fe };
 		constexpr word Player_CheckHandlePressUpOnNPC_STA_CurrentSprite_Value{ 0x8988 };
 		constexpr word Player_HandleTouchTrigger_STA_CurrentSprite_Value{ 0x89f2 };
 		constexpr word SPRITE_GETBOUNDS_MASKMAN{ 0x8a75 };
@@ -102,6 +103,7 @@ namespace fh {
 		constexpr word Player_PickUpBattleSuit_WeaponsCountBug{ 0xc6f8 };
 		constexpr word Player_PickUpDragonSlayer_ArmoursCountBug{ 0xc738 };
 		constexpr word Player_PickUpMattockWithQuest{ 0xc74a };
+		constexpr word Player_PickUp{ 0xc764 };
 		constexpr word Player_PickUpPoison{ 0xc83c };
 		constexpr word Player_PickUpPoison_DamageSoundIndex{ 0xc845 };
 		constexpr word Player_PickUpPoison_ReduceHP{ 0xc85d };

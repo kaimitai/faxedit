@@ -36,6 +36,7 @@ namespace {
 	{ 15, {
 		fh::GeneralHackLib::KillSwitch,	fh::GeneralHackLib::SameWorldTransPal2Mus,
 		fh::GeneralHackLib::FogRules, fh::GeneralHackLib::DynamicTilesets,
+		fh::GeneralHackLib::ItemPickupScripts,
 		fh::GeneralHackLib::PoisonPickup, fh::GeneralHackLib::TextSpeed,
 		fh::GeneralHackLib::SRAM, fh::GeneralHackLib::BugFixes, fh::GeneralHackLib::ItemScripts,
 		fh::GeneralHackLib::PermaDoors, fh::GeneralHackLib::FlagDoorRequirements,
@@ -90,6 +91,7 @@ namespace {
 		{ fh::GeneralHackLib::SameWorldTransPal2Mus, { "sram" }},
 		{ fh::GeneralHackLib::OtherWorldTransPal2Mus, { "sram" }},
 		{ fh::GeneralHackLib::FogRules, { "rules", "sram" }},
+		{ fh::GeneralHackLib::ItemPickupScripts, { "sram" }},
 		{ fh::GeneralHackLib::PoisonPickup, { "item", "sound", "script" }},
 		{ fh::GeneralHackLib::TextSpeed, { "mask", "sram" }},
 		{ fh::GeneralHackLib::BuildingScreenConfig, { "spawns", "right", "end_screen", "sram" }},

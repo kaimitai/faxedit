@@ -15,7 +15,7 @@ namespace fh {
 
 	enum class GeneralHackLib {
 		FlexibleItems, DynamicTilesets, StageDoorDirection,
-		KillSwitch, SameWorldTransPal2Mus, FogRules, PoisonPickup, TextSpeed,
+		KillSwitch, SameWorldTransPal2Mus, FogRules, ItemPickupScripts, PoisonPickup, TextSpeed,
 		SRAM, BugFixes, ItemScripts, PermaDoors, OintmentFix, FlagDoorRequirements,
 		BuildingScreenConfig, OtherWorldTransPal2Mus, BankedStrings, Misc,
 		PushBlockScript, ExtraTitleScreenChr, EnemyScripts, WeaponIndoors,

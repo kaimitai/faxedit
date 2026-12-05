@@ -818,6 +818,50 @@ word fh::HackManager::install_FogRules(const fe::Config& p_config, std::vector<b
 	return next_cpu_addr;
 }
 
+word fh::HackManager::install_ItemPickupScripts(const fe::Config& p_config, std::vector<byte>& p_rom,
+	word cpu_addr, const fh::GeneralHack& p_hack) {
+	const bool sram{ p_hack.bool_or("sram", false) };
+
+	klib::Asm6502 code;
+
+	code.lda_abs_x(RAM::EntityScriptRoot);
+	code.cmp_imm(0xff);
+	code.bne("@script");
+
+	// no script assigned; vanilla pickup
+	code.lda_abs_x(RAM::EntitySlotActive);
+	code.jmp(ROM::Player_PickUp);
+
+	code.label("@script");
+
+	// preserve current sprite slot
+	code.lda_abs(RAM::CurrentEntitySlot);
+	code.pha();
+
+	code.lda_abs_x(RAM::EntityScriptRoot);
+	code.jsr(cfg_word(p_config, c::ID_ROM_VANILLA_FAR_CALL));
+	code.db(12);
+	code.dw(ROM::IScripts_Begin - 1);
+
+	code.pla();
+	code.sta_abs(RAM::CurrentEntitySlot);
+	code.rts();
+
+	word hack_addr{ cpu_addr };
+	word next_cpu_addr{ cpu_addr };
+
+	if (sram)
+		hack_addr = install_sram_hack(p_rom, code);
+	else
+		next_cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 15, cpu_addr);
+
+	// hook
+	code.jsr(hack_addr);
+	code.apply_hack_and_clear(p_rom, 14, ROM::Player_HandleTouchItem_JSR_Player_PickUp);
+
+	return next_cpu_addr;
+}
+
 // adds a configurable item to the inventory when touching poison instead of taking damage
 // can be used in conjunction with "use item" override hacks
 void fh::HackManager::install_PoisonPickup(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -1471,6 +1515,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 			break;
 		case fh::GeneralHackLib::DynamicTilesets:
 			cpu_addr = install_DynamicTilesets(p_config, patched_rom, p_bank, cpu_addr, hack, p_game);
+			break;
+		case fh::GeneralHackLib::ItemPickupScripts:
+			cpu_addr = install_ItemPickupScripts(p_config, patched_rom, cpu_addr, hack);
 			break;
 		case fh::GeneralHackLib::PoisonPickup:
 			install_PoisonPickup(p_config, patched_rom, hack);
