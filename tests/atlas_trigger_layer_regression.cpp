@@ -16,8 +16,8 @@
 // event dispatcher: the lines it takes and refuses, the event table, the
 // handler and the bank 9 body. a refusal must leave the rom alone
 namespace {
-	constexpr word ORG{ 0xfcce };
-	constexpr std::size_t ROM_SIZE{ 0x40010 };
+	constexpr word ORG{ 0xfcce }, SRAM_CODE{ 0x6806 };
+	constexpr std::size_t ROM_SIZE{ 0x40010 }, EXPANDED_ROM_SIZE{ 0x80010 }, HANDLER_SIZE{ 35 }, TRAMPOLINE{ 9 };
 	const std::string SCHEDULER{ "AtlasDevFrameScheduler\n" };
 	const std::string LINE{ "AtlasDevTriggerLayer world=0 screen=1 script=2" };
 
@@ -47,6 +47,13 @@ namespace {
 		return rom;
 	}
 
+	// the editor's expansion appends banks 16 to 31 and declares 32 banks
+	std::vector<byte> expanded(std::vector<byte> rom) {
+		rom.resize(EXPANDED_ROM_SIZE, 0xff);
+		rom[4] = 32;
+		return rom;
+	}
+
 	fe::Config config(const std::vector<byte>& rom, const std::string& region) {
 		fe::Config result;
 		result.load_definitions(EOE_TEST_CONFIG_PATH, "");
@@ -55,20 +62,23 @@ namespace {
 		return result;
 	}
 
-	void install(std::vector<byte>& rom, const std::string& spec, const std::string& region = "us",
-		const fe::Game* game = nullptr) {
+	// sram starts the sram code area, as the SRAM hack or an sram rom does
+	fh::GeneralHackUsage install(std::vector<byte>& rom, const std::string& spec, const std::string& region = "us",
+		const fe::Game* game = nullptr, bool sram = false) {
 		const auto all{ fh::parse_general_hacks(spec) };
+		const auto cfg{ config(rom, region) };
 		fh::HackManager manager;
 		manager.set_project_hacks(all);
-		manager.install_general_hacks(config(rom, region), rom, 15, ORG, 0xffe0,
-			fh::filter_general_hacks(15, all), game);
+		if (sram)
+			manager.init_sram_state(cfg);
+		return manager.install_general_hacks(cfg, rom, 15, ORG, 0xffe0, fh::filter_general_hacks(15, all), game);
 	}
 
 	void refused(std::vector<byte> rom, const std::string& spec, const std::string& why,
-		const std::string& region = "us", const fe::Game* game = nullptr) {
+		const std::string& region = "us", const fe::Game* game = nullptr, bool sram = false) {
 		const auto before{ rom };
 		std::string message;
-		try { install(rom, spec, region, game); } catch (const std::exception& e) { message = e.what(); }
+		try { install(rom, spec, region, game, sram); } catch (const std::exception& e) { message = e.what(); }
 		require(message.starts_with("AtlasDevTriggerLayer: "), "must refuse: " + why + " (got '" + message + "')");
 		require(rom == before, "refusal must not write: " + why);
 	}
@@ -248,10 +258,10 @@ int main() {
 			refused(rom, SCHEDULER + LINE, "a dispatcher that is not vanilla");
 		}
 
-		// slot3_and_slot4_coexist
-		{
+		// slot3_and_slot4_coexist, also with the handler in sram
+		for (const bool sram : { false, true }) {
 			auto rom{ vanilla_rom() };
-			install(rom, SCHEDULER + LINE);
+			install(rom, SCHEDULER + LINE + (sram ? " sram=true" : ""), "us", nullptr, sram);
 			const word ours{ table(rom)[4] };
 			fh::TilemapChanges changes;
 			changes.add_flag(0, 1, 0);
@@ -360,13 +370,57 @@ int main() {
 		}
 
 		// refuses_other_regions
-		refused(vanilla_rom(), SCHEDULER + LINE, "an expanded rom configuration", "us-512");
-		auto expanded{ vanilla_rom() };
-		expanded[4] = 32;
-		refused(expanded, SCHEDULER + LINE, "a header with 32 prg banks");
+		refused(expanded(vanilla_rom()), SCHEDULER + LINE, "the en-transl configuration", "en-transl");
+		refused(expanded(vanilla_rom()), SCHEDULER + LINE, "a 512 KiB rom in a 256 KiB region");
+		auto banks32{ vanilla_rom() };
+		banks32[4] = 32;
+		refused(banks32, SCHEDULER + LINE, "a 256 KiB rom with 32 prg banks");
+		auto banks16{ expanded(vanilla_rom()) };
+		banks16[4] = 16;
+		refused(banks16, SCHEDULER + LINE, "a 512 KiB rom with 16 prg banks", "us-512");
 		for (const std::string region : { "us-rev-a", "eu", "jp" }) {
 			auto rom{ vanilla_rom() };
 			install(rom, SCHEDULER + LINE, region);
+		}
+
+		// expanded_regions: a 512 KiB rom gets the bytes a 256 KiB one gets
+		{
+			auto plain{ vanilla_rom() };
+			install(plain, SCHEDULER + LINE);
+			for (const std::string region : { "us-512", "us-rev-a-512", "eu-512", "jp-512" }) {
+				auto rom{ expanded(vanilla_rom()) };
+				install(rom, SCHEDULER + LINE, region);
+				require(rom == expanded(plain), "the 512 KiB install differs from the 256 KiB one: " + region);
+			}
+		}
+
+		// sram_handler: the handler goes to the sram code area through its backing
+		// bank, and bank 15 keeps the table and the rts
+		struct Layout { std::string region; bool expand; byte bank; word addr; };
+		for (const Layout& layout : { Layout{ "us", false, 9, 0xa700 }, Layout{ "us-512", true, 27, 0x8000 } }) {
+			const auto& region{ layout.region };
+			const auto base{ layout.expand ? expanded(vanilla_rom()) : vanilla_rom() };
+			auto plain{ base }, rom{ base };
+			const auto bank15{ install(plain, SCHEDULER + LINE, region).bank_used };
+			const auto usage{ install(rom, SCHEDULER + LINE + " sram=true", region, nullptr, true) };
+			require(usage.sram_used == HANDLER_SIZE && usage.bank_used + HANDLER_SIZE == bank15 + TRAMPOLINE,
+				"the handler did not move from bank 15 to sram: " + region);
+			require(table(rom)[4] == SRAM_CODE - 1, "slot 4 does not enter the sram code area: " + region);
+			const auto backing{ klib::Asm6502::get_file_offset(layout.bank, layout.addr) };
+			require(std::vector<byte>(rom.begin() + backing, rom.begin() + backing + HANDLER_SIZE) ==
+				bytes_at(plain, static_cast<word>(table(plain)[4] + 1), HANDLER_SIZE), "the sram copy is not the handler: " + region);
+		}
+
+		// refuses_sram: without sram support, and on two lines
+		refused(vanilla_rom(), SCHEDULER + LINE + " sram=true", "sram=true without sram support");
+		refused(vanilla_rom(), SCHEDULER + LINE + " sram=true\nAtlasDevTriggerLayer world=0 screen=2 script=3 sram=false",
+			"sram on two lines", "us", nullptr, true);
+
+		// sram_line: sram goes on any one line, or a line of its own
+		for (const auto& spec : { SCHEDULER + "AtlasDevTriggerLayer sram=true\n" + LINE,
+			SCHEDULER + LINE + "\nAtlasDevTriggerLayer world=0 screen=2 script=3 sram=true" }) {
+			auto rom{ vanilla_rom() };
+			require(install(rom, spec, "us", nullptr, true).sram_used == HANDLER_SIZE, "sram=true was not taken: " + spec);
 		}
 	}
 	catch (const std::exception& e) {

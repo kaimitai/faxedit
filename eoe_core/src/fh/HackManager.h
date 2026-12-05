@@ -524,7 +524,7 @@ namespace fh {
 		word install_AtlasDevLargeGolds(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack);
 		word install_AtlasDevTriggerLayer(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
-			const fh::GeneralHack& p_hack, const fe::Game* p_game) const;
+			const fh::GeneralHack& p_hack, const fe::Game* p_game);
 		// bank 12 general hacks
 		word install_AtlasDevStatusWard(const fe::Config&, std::vector<byte>&, word, const fh::GeneralHack&) const;
 		word install_FlexibleItems(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,

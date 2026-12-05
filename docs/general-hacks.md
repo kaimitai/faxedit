@@ -3794,7 +3794,7 @@ the script runs without a window.
 
 | | |
 | --- | --- |
-| space | 46 bytes of bank 15; 485 bytes of bank 9 (487 after another POST role), plus 8 per trigger and 4 per ram or flag test; `flag` adds 7 |
+| space | 46 bytes of bank 15; 485 bytes of bank 9 (487 after another POST role), plus 8 per trigger and 4 per ram or flag test; `flag` adds 7; with `sram=true`, 35 of the 46 bytes in SRAM |
 | ram | $04F8-$04FD |
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n` |
@@ -3819,6 +3819,7 @@ the script runs without a window.
 | `ifflag` | | extended flag 0 to 247 is set |
 | `ifnotflag` | | extended flag 0 to 247 is clear |
 | `flag` | none | extended flag 0 to 247 that switches every trigger; on one line only |
+| `sram` | `false` | Add SRAM backing; on one line only |
 
 A line takes one of `test`, `ifflag` and `ifnotflag`, or none: then being on
 the screen is the condition. `test` takes one comparison.

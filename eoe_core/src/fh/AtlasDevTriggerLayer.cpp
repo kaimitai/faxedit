@@ -3,6 +3,8 @@
 #include "fh_constants.h"
 #include "fe/Config.h"
 #include "fe/Game.h"
+#include "fe/fe_constants.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 #include "common/klib/Kstring.h"
 
@@ -41,7 +43,7 @@ namespace {
 
 	// hold in 4-frame ticks; cond is repeat<<7 | op<<4
 	struct Trigger { byte world, screen, hold, script, cond; word addr; byte param; };
-	struct Layer { std::vector<Trigger> triggers; std::optional<byte> flag; };
+	struct Layer { std::vector<Trigger> triggers; std::optional<byte> flag; std::optional<fh::GeneralHack> sram_line; };
 
 	const std::map<std::string, word> NAMES{
 		{ "x", 0x009e }, { "y", 0x00a1 }, { "hp", 0x0431 }, { "mp", 0x039a }, { "items", 0x03c6 },
@@ -51,7 +53,7 @@ namespace {
 	const std::map<std::string, Op> COMPARISONS{
 		{ "below", BELOW }, { "atleast", ATLEAST }, { "any", ANY }, { "none", NONE }, { "not", NOT } };
 	const std::vector<std::string> PARAMS{ "world", "screen", "script", "hold", "repeat", "test", "below",
-		"atleast", "any", "none", "not", "atmost", "odds", "ifflag", "ifnotflag", "flag" };
+		"atleast", "any", "none", "not", "atmost", "odds", "ifflag", "ifnotflag", "flag", "sram" };
 
 	[[noreturn]] void fail(const std::string& p_why) { throw std::runtime_error(NAME + ": " + p_why); }
 
@@ -71,11 +73,12 @@ namespace {
 		});
 	}
 
-	// a line with nothing but flag= switches the layer and adds no trigger
-	bool flag_only(const fh::GeneralHack& p_hack) {
-		return p_hack.has_param("flag") && std::ranges::none_of(PARAMS, [&](const std::string& id) {
-			return id != "flag" && p_hack.has_param(id);
-		});
+	// a line with nothing but flag= or sram= sets up the layer and adds no trigger
+	bool layer_only(const fh::GeneralHack& p_hack) {
+		const auto layer = [](const std::string& id) { return id == "flag" || id == "sram"; };
+		return std::ranges::none_of(PARAMS, [&](const std::string& id) {
+			return !layer(id) && p_hack.has_param(id);
+		}) && (p_hack.has_param("flag") || p_hack.has_param("sram"));
 	}
 
 	Trigger read_trigger(const fh::GeneralHack& p_hack) {
@@ -162,7 +165,12 @@ namespace {
 					fail("flag goes on one line only");
 				layer.flag = static_cast<byte>(number(hack, "flag", MAX_FLAG));
 			}
-			if (!flag_only(hack))
+			if (hack.has_param("sram")) {
+				if (layer.sram_line.has_value())
+					fail("sram goes on one line only");
+				layer.sram_line = hack;
+			}
+			if (!layer_only(hack))
 				layer.triggers.push_back(read_trigger(hack));
 		}
 		if (layer.triggers.empty())
@@ -574,17 +582,25 @@ namespace {
 }
 
 word fh::HackManager::install_AtlasDevTriggerLayer(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
-	const fh::GeneralHack& p_hack, const fe::Game* p_game) const {
+	const fh::GeneralHack& p_hack, const fe::Game* p_game) {
 	using namespace fh::afs;
 	if (!first_line(m_project_hacks, p_hack))
 		return cpu_addr;
 	const auto layer{ read_layer(m_project_hacks) };
-	const auto region{ p_config.get_region() };
+	// an expanded region keeps the code of the region it was expanded from
+	auto region{ p_config.get_region() };
+	if (region.ends_with("-512")) region.resize(region.size() - 4);
 	if (region != "us" && region != "us-rev-a" && region != "eu" && region != "jp")
 		fail(std::format("the {} configuration is not supported", region));
-	if (p_rom.size() != 0x40010 || p_rom[0] != 'N' || p_rom[1] != 'E' || p_rom[2] != 'S' || p_rom[3] != 0x1a ||
-		p_rom[4] != 16 || p_rom[5] != 0 || (p_rom[6] & 0xf4) != 0x10 || (p_rom[7] & 0xf0) != 0)
-		fail("requires an unexpanded MMC1 cartridge without a trainer");
+	const bool expanded{ p_rom.size() == fe::nc::EXPANDED_ROM_SIZE };
+	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
+	if ((!expanded && p_rom.size() != fe::nc::VANILLA_ROM_SIZE) || p_rom[0] != 'N' || p_rom[1] != 'E' ||
+		p_rom[2] != 'S' || p_rom[3] != 0x1a || p_rom[4] != banks || p_rom[5] != 0 ||
+		(p_rom[6] & 0xf4) != 0x10 || (p_rom[7] & 0xf0) != 0)
+		fail("requires a 256 KiB or editor-expanded 512 KiB MMC1 cartridge without a trainer");
+	// bank 31 is the fixed bank whenever a bank above 15 is switched in
+	if (expanded && !p_config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
+		fail("a 512 KiB rom needs a region that copies bank 15 into bank 31");
 	const word base{ find_base(p_rom) };
 	if (base == 0)
 		fail("requires AtlasDevFrameScheduler earlier in the list");
@@ -608,10 +624,12 @@ word fh::HackManager::install_AtlasDevTriggerLayer(const fe::Config& p_config, s
 	emit_watcher(watcher, layer, chain.chained, chain.target, static_cast<word>(org + sizing.label_position("@table")));
 	klib::Asm6502 handler;
 	emit_handler(handler, cfg_word(p_config, fh::c::ID_ROM_MMC1_UPDATEROMBANK));
+	// sram=true moves only the handler: the tilemap change subsystem reads the table from bank 15
+	const auto place{ place_hack(p_config, p_rom, layer.sram_line.value_or(p_hack), NAME, cpu_addr, handler.size(), 0) };
 
 	watcher.apply_hack_and_clear(p_rom, 9, org);
 	p_rom[scheduler + OFF_POST] = org & 0xff;
 	p_rom[scheduler + OFF_POST + 1] = org >> 8;
 	p_rom[scheduler + OFF_POSTARMED] = 0x01;
-	return install_lane(p_rom, handler.apply_hack_and_clear_get_next_cpu_addr(p_rom, 15, cpu_addr), cpu_addr, entries);
+	return install_lane(p_rom, install_placed(p_rom, handler, place, cpu_addr, NAME), place.addr, entries);
 }
