@@ -59,6 +59,7 @@ namespace fh {
 		AtlasDevItemBonus,
 		AtlasDevFlickerShare,
 		AtlasDevLargeGolds,
+		AtlasDevTriggerLayer,
 		FastStart, QuestFlagItemDrops, BossLockedItems, ConditionalScript
 	};
 

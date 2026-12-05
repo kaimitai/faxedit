@@ -1296,6 +1296,8 @@ When the ```[tilemap_changes]```-section is present, we are adding a new handler
 
 If several flags are defined for a screen, the tilemap changes associated with set flags are applied in declaration order. If multiple changes affect the same metatile, the last applicable change ultimately takes precedence.
 
+The general hack AtlasDevTriggerLayer adds handler ```4```, which runs its pending script. Do not assign it to a screen.
+
 <hr>
 
 #### Typical Workflow
@@ -1496,6 +1498,7 @@ Runtime extensions also reserve some RAM locations.
 | Composed dialogue | $0185 | Nonzero while an AtlasDevSayText / AtlasDevSayWord message is open. Cleared when a script begins and by AtlasDevMsgWaitDismiss | hack_script_composed_line_ram_addr |
 | Stage Door Hack | $07fe-$07ff | Stores the pending destination stage during cross-stage door transitions | - |
 | AtlasDevJumpControl | $04df | Jump buffer countdown in the low nibble and air jumps left in the high nibble | - |
+| AtlasDevTriggerLayer | $04f8-$04fd | The pending script, the last world and screen, the two live triggers and their countdowns | - |
 
 The extended flags are cleared on game initialization (reset and power cycles), but will not be stored in mantras. They will only persist across sessions if stored in SRAM.
 

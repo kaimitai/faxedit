@@ -108,6 +108,7 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevItemBonus](#atlasdevitembonus)
   - [AtlasDevFlickerShare](#atlasdevflickershare)
   - [AtlasDevLargeGolds](#atlasdevlargegolds)
+  - [AtlasDevTriggerLayer](#atlasdevtriggerlayer)
 
 <hr>
 
@@ -314,6 +315,7 @@ Every hack in the library, grouped by what it changes.
 | [EnemyScripts](#enemyscripts) | iScripts can be invoked when an enemy or boss is killed |
 | [PushBlockScript](#pushblockscript) | pushing a block runs an iScript |
 | [AtlasDevPreventTextbox](#atlasdevpreventtextbox) | scripts that run without a textbox |
+| [AtlasDevTriggerLayer](#atlasdevtriggerlayer) | scripts that run when a condition holds on a screen |
 | [BankedStrings](#bankedstrings) | message text in several banks |
 | [TextSpeed](#textspeed) | text speed |
 | [AtlasDevWindowFrame](#atlasdevwindowframe) | the frame around dialogue boxes, shops and menus |
@@ -331,7 +333,7 @@ Every hack in the library, grouped by what it changes.
 | hack | what it does |
 | --- | --- |
 | [AtlasDevFaxOptions](#atlasdevfaxoptions) | a pause menu that switches hacks on and off |
-| [AtlasDevFrameScheduler](#atlasdevframescheduler) | the shared frame tick DayNightCycle, InfectedTint, TimeOfDay and StatusWard run on |
+| [AtlasDevFrameScheduler](#atlasdevframescheduler) | the shared frame tick DayNightCycle, InfectedTint, TimeOfDay, StatusWard and TriggerLayer run on |
 | [BugFixes](#bugfixes) | fixes for known bugs of the original game |
 | [OintmentFix](#ointmentfix) | the Ointment makes the hero fully invincible |
 | [AtlasDevLargeGolds](#atlasdevlargegolds) | payments and rewards of 32,768 gold or more |
@@ -1208,7 +1210,7 @@ A neutral frame scheduler other hacks build on: an NMI tick with three role slot
 | ram | $04D8-$04DE |
 | roms | US, US rev A, EU, JP |
 | switch | none |
-| order | before its roles: DayNightCycle, InfectedTint, TimeOfDay, StatusWard, and JumpControl, FallControl or RunControl when they use the scheduler |
+| order | before its roles: DayNightCycle, InfectedTint, TimeOfDay, StatusWard, TriggerLayer, and JumpControl, FallControl or RunControl when they use the scheduler |
 | refused with | EnemyHud |
 
 The three slots are RAM, so scripts can switch roles on and off at runtime with the AtlasDevArmRole and AtlasDevDayNight opcodes. At build time, a boot slot is unclaimed only when its arm byte is zero and its PRE vector still points to the scheduler's default stub. A role installer reuses only a compatible existing kind or claims the first unclaimed slot, refusing without modifying the ROM when none is available. The first POST role requires marker 0 and the default stub. A later compatible role takes the vector and ends with `JMP` to the previous bank 9 handler, so both run in order. Before chaining, the installer checks for marker 1 and an occupied address in bank 9. Those checks catch malformed lane state; each role still has to be compatible with the handler it follows.
@@ -1233,7 +1235,7 @@ A day and night cycle: the three background palette rows dim from the engine's o
 | ram | $04E2-$04E6 |
 | roms | US, US rev A, EU, JP |
 | switch | AtlasDevArmRole 2 |
-| order | after FrameScheduler; before InfectedTint, TimeOfDay, StatusWard and FaxOptions |
+| order | after FrameScheduler; before InfectedTint, TimeOfDay, StatusWard, TriggerLayer and FaxOptions |
 | refused with | EnemyHud, VerticalScroll |
 
 | parameter | default | meaning |
@@ -3465,7 +3467,7 @@ during the slide.
 | ram | $04E2-$04EC, zero page $9C |
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n`, `mode=vanilla` installs nothing |
-| order | before ScreenTransition |
+| order | before ScreenTransition and TriggerLayer |
 | refused with | DayNightCycle, InfectedTint, TimeOfDay, StatusWard, EnemyHud, LandingTuck |
 
 | parameter | default | meaning |
@@ -3781,3 +3783,96 @@ At least one of `spend` and `add` must be enabled.
 AtlasDevLargeGolds
 AtlasDevLargeGolds add=false flag=40
 ```
+
+<hr>
+
+### AtlasDevTriggerLayer
+
+Runs a script when a condition holds on a screen, with no npc, door or sign.
+One line per trigger, up to 15. With `.textbox $7f` and AtlasDevPreventTextbox
+the script runs without a window.
+
+| | |
+| --- | --- |
+| space | 46 bytes of bank 15; 485 bytes of bank 9 (487 after another POST role), plus 8 per trigger and 4 per ram or flag test; `flag` adds 7 |
+| ram | $04F8-$04FD |
+| roms | US, US rev A, EU, JP |
+| switch | `flag=n` |
+| order | after FrameScheduler, DayNightCycle and VerticalScroll |
+| refused with | EnemyHud |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `world` | | world 0 to 254 |
+| `screen` | | screen 0 to 254, or `any` for every screen of the world |
+| `script` | | the `.entrypoint` to run, 1 to 255 |
+| `hold` | `0` | frames the condition must hold, a multiple of 4 up to 988 |
+| `repeat` | `false` | run again each time the condition holds for another `hold` |
+| `test` | | a name from the table below, an address `$0000` to `$07FF`, `entities` or `chance` |
+| `below` | | the byte is below n |
+| `atleast` | | the byte is n or more |
+| `any` | | the byte has any of the bits of n |
+| `none` | | the byte has none of the bits of n |
+| `not` | | the byte is not n |
+| `atmost` | | with `test=entities`: at most n entity slots in use |
+| `odds` | | with `test=chance`: n in 256, every 4 frames |
+| `ifflag` | | extended flag 0 to 247 is set |
+| `ifnotflag` | | extended flag 0 to 247 is clear |
+| `flag` | none | extended flag 0 to 247 that switches every trigger; on one line only |
+
+A line takes one of `test`, `ifflag` and `ifnotflag`, or none: then being on
+the screen is the condition. `test` takes one comparison.
+
+```
+AtlasDevTriggerLayer world=0 screen=1 script=152 hold=240
+AtlasDevTriggerLayer world=0 screen=3 script=153 test=hp below=20
+AtlasDevTriggerLayer world=0 screen=4 script=154 test=entities atmost=1
+AtlasDevTriggerLayer world=0 screen=any script=155 test=buttons any=$04
+AtlasDevTriggerLayer world=0 screen=5 script=156 ifnotflag=106
+AtlasDevTriggerLayer world=2 screen=any script=157 test=chance odds=3 repeat=true flag=30
+```
+
+```
+.entrypoint 156
+.textbox $7f
+    SetFlag 106
+    End
+```
+
+| name | address | holds |
+| --- | --- | --- |
+| `x` | `$009E` | the hero's x on the screen, in pixels |
+| `y` | `$00A1` | the hero's y, in pixels from the top |
+| `hp` | `$0431` | hit points |
+| `mp` | `$039A` | magic points |
+| `items` | `$03C6` | items carried, up to 8 |
+| `buttons` | `$0016` | buttons held: A `$80`, B `$40`, Select `$20`, Start `$10`, Up `$08`, Down `$04`, Left `$02`, Right `$01` |
+| `invincible` | `$00AD` | the hurt countdown, nonzero for a while after a hit |
+| `quest` | `$042D` | quest bits |
+| `specials` | `$042C` | special item bits |
+| `ointment` | `$0427` | Ointment counter |
+| `glove` | `$0428` | Glove counter |
+| `wingboots` | `$0429` | Wing Boots counter |
+| `hourglass` | `$042A` | Hour Glass counter |
+| `weapon` | `$03C8` | equipped weapon |
+
+A trigger runs once per visit to its screen, and again after leaving and
+coming back. A `screen=any` trigger arms again on every screen.
+
+Each screen takes one trigger, and each world one `screen=any` trigger; the
+two can run on the same screen. Two triggers due together run one after the
+other.
+
+Counting starts about half a second after a screen appears, and stops while
+the screen changes and while hp is 0, on the title screen and as the hero
+dies. Paused frames count.
+
+`test=entities` counts every occupied slot, so a town screen with a resident
+never reaches 0. `test=chance` is meant for `hold=0` and `repeat=true`.
+
+The script runs from the main loop, like an npc's. A trigger that comes due as
+the hero goes through a door runs on the other side. The scripts are assembled
+after the general hacks, so the build cannot check that an entrypoint exists.
+
+The layer takes screen event 4, so a screen or npc bundle with event 4 is
+refused.
