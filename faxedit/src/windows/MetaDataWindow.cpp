@@ -494,7 +494,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 				// GAME - FOG - END
 
 				if (ImGui::BeginTabItem("Sprites")) {
-					draw_sprite_metadata_tab();
+					draw_sprite_metadata_tab(p_rnd);
 					ImGui::EndTabItem();
 				}
 
@@ -900,7 +900,7 @@ bool fe::MainWindow::draw_sprite_slider(const std::string& p_id, std::size_t& p_
 		0, m_cache.m_sprite_count - 1, "", false, true);
 }
 
-void fe::MainWindow::draw_sprite_metadata_tab(void) {
+void fe::MainWindow::draw_sprite_metadata_tab(SDL_Renderer* p_rnd) {
 	auto& sprite_gfx_man{ m_game->m_sprite_gfx_manager };
 
 	const auto get_handler_info = [&](std::size_t handler_id, bool p_show_id) -> std::string {
@@ -975,8 +975,14 @@ void fe::MainWindow::draw_sprite_metadata_tab(void) {
 		add_message(ex.what(), fe::MsgType::Error);
 	}
 
+	ImGui::SeparatorText("GUI");
+	if (ui::imgui_button("Regenerate GUI sprites", 4, "Regenerate the sprite graphics seen in the editor UI")) {
+		generate_editor_sprite_gfx(p_rnd);
+		add_message("GUI sprite textures regenerated", fe::MsgType::Success);
+	}
+
 	if (sprite_gfx_man.c_npcs.frames.size() < 256) {
-		ImGui::Separator();
+		ImGui::SeparatorText("Create New Sprite Animation Frames");
 
 		if (ui::imgui_button("Add Frames", 2, "Adds empty sprite animation frames up to a maximum of 256")) {
 			const std::size_t added_frames{ 256 - sprite_gfx_man.c_npcs.frames.size() };

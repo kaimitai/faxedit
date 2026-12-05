@@ -32,6 +32,7 @@ The data we can edit forms a data hierarchy, from the top-level game metadata do
   - [Palette to Music map](#palette-to-music-map)
   - [Fog metadata](#fog-metadata)
   - [Sprite metadata](#sprite-metadata)
+    - [Animation Metadata](#changing-sprite-update-handlers-and-animation-frames)
 - [World Metadata](#world-metadata)
   - [Metatile Definitions](#metatile-definitions)
   - [Scenes](#scenes)
@@ -319,6 +320,207 @@ Controls the rectangle used when the game checks for direct interaction between 
 - **Height** - Interaction box height in pixels
 
 Changes to these values can significantly affect gameplay behavior. Large interaction boxes may cause sprites to be triggered from farther away, while smaller boxes may make them difficult or impossible to interact with.
+
+<hr>
+
+### Changing sprite update handlers and animation frames
+
+The controls at the bottom of the sprite metadata window allow you to
+change the update handler and animation start frame of a sprite. In
+combination with the behavior script and sprite graphics editors, this
+makes it possible to repurpose existing or unused sprite IDs to create
+entirely new sprites.
+
+This is one of the most advanced features of the editor. Using it
+effectively requires an understanding of how the game handles sprite
+graphics, animation frames, update handlers and behavior scripts.
+
+It is strongly recommended that you familiarize yourself with the
+[sprite graphics editor](#sprite-graphics) and [behavior scripts](./scripting-guide.md#bscripts) before using these controls.
+
+#### Update handlers and behavior scripts
+
+An update handler is a low-level game engine routine responsible for
+various aspects of updating a sprite, including how its animation
+frames are selected and cycled through.
+
+The behavior of a sprite is defined separately by its behavior script.
+Changing the update handler does not change the sprite's behavior script.
+
+For the purposes of graphics editing, each update handler has three
+important properties:
+
+- The number of consecutive animation frames it uses.
+- Whether it uses common or dedicated CHR.
+- Whether it applies a linear tile index translation to its
+  animation frames.
+
+These properties determine the graphics and animation requirements
+of sprites assigned to the handler.
+
+#### Common and dedicated CHR
+
+The game uses two types of sprite CHR:
+
+- **Common CHR**: Sprite tiles that are always loaded into PPU memory,
+  starting at tile index `$40`. These are typically used by sprites
+  that can spawn on the screen during gameplay, such as item drops
+  and magic projectiles.
+- **Dedicated CHR**: A per-sprite CHR bank, loaded into PPU memory
+  starting at tile index `$90`. These banks are typically used by
+  enemies, bosses, NPCs and items.
+
+#### Controls
+
+- **Update Handler**: Selects the low-level update routine used by
+  the sprite. The animation frame count, CHR source and linear tile
+  index translation of the selected handler are displayed.
+- **Start Frame**: Selects the first animation frame used by the
+  sprite. The number of consecutive frames used is determined by
+  the selected update handler.
+- **Apply**: Validates and applies both settings together, rebuilding
+  the associations between animation frames and CHR banks.
+- **Regenerate GUI sprites**: Regenerates the sprite previews
+  used throughout the editor based on the current sprite graphics
+  and animation frame assignments. This does not modify any game data.
+  This functionality is also available under `Sprite Gfx > Settings`.
+- **Add Frames**: Expands the NPC animation frame collection to its
+  maximum capacity of 256 frames, providing additional space for
+  custom animations.
+
+Changing the selected handler or start frame does not modify the
+sprite until you click Apply.
+
+#### Creating new sprites
+
+A typical workflow for repurposing an unused sprite ID is:
+
+1. Select an unused sprite ID in the sprite metadata window.
+2. Select a suitable update handler, taking note of its animation
+   frame count and CHR requirements.
+3. Find a suitable range of unused animation frames. If necessary,
+   use Add Frames to expand the animation frame collection.
+   Alternatively, share an existing animation frame range as
+   described below.
+4. Select the start frame and apply the changes.
+5. Use the sprite graphics editor to create the animation frames
+   and associated CHR graphics.
+6. Configure the sprite type, collision box, weapon hitbox and
+   interaction box as appropriate.
+7. Update the sprite's behavior script to define its behavior
+   in the game.
+8. Click **Regenerate GUI sprites** to update the sprite's
+   appearance in the GUI.
+9. Place the sprite in the game and test its behavior and animations.
+
+Assigning an update handler does not automatically copy the graphics,
+animation frames, behavior script or other metadata of sprites using
+that handler.
+
+#### Sharing animation frames
+
+Animation frames are a limited resource. Rather than allocating a
+new range of frames for every sprite, multiple sprites can share the
+same animation frames.
+
+An animation frame describes how a sprite is assembled from CHR
+tiles, rather than containing the actual graphics. This means that
+sprites with different dedicated CHR banks can share animation
+frames while having entirely different appearances.
+
+To share animation frames with an existing dedicated-CHR sprite,
+take note of its animation frame count and start frame. For example,
+if a sprite uses four animation frames starting at frame 120, select
+an update handler that also uses four frames and set the start frame
+to 120.
+
+The two sprites will then share frames 120 through 123, while
+retaining their individual dedicated CHR banks.
+
+The sprites do not need to use the same update handler or behavior
+script in order to share animation frames.
+
+#### Creating different graphics for shared animation frames
+
+When multiple sprites with dedicated CHR banks share animation
+frames, their CHR banks must be arranged so that the same animation
+frame definitions produce the intended appearance for each sprite.
+
+A recommended workflow is:
+
+1. Create the graphics for the first sprite using BMP import and
+   animation frame generation in the sprite graphics editor,
+   before assigning other sprites with different CHR graphics
+   to the same animation frames.
+2. Export its CHR bank and use it as a reference when designing
+   the graphics for the other sprites.
+3. Arrange the tiles in each subsequent sprite's CHR bank so that
+   they correspond to the tile indexes referenced by the shared
+   animation frames.
+4. Import the subsequent CHR banks using CHR import rather than
+   BMP import with animation frame generation.
+
+For example, if tile `$04` represents the upper-left part of the
+first sprite's head, tile `$04` in the second sprite's CHR bank
+should contain the corresponding part of the second sprite's head.
+
+The sprites can have completely different graphics, provided that
+their tile layouts are compatible with the shared animation frames.
+
+Keep in mind that editing a shared animation frame affects every
+sprite using that frame. Generating new animation frames for one
+sprite may therefore break the appearance of other sprites sharing
+those frames.
+
+This is why the editor refuses BMP import when the target CHR bank
+is associated with animation frames that are also used by other
+CHR banks with different contents.
+
+BMP import generates both CHR tiles and animation frame definitions,
+whereas CHR import only replaces the contents of a CHR bank without
+modifying the animation frames.
+
+CHR import therefore allows you to give sprites sharing animation
+frames different appearances without affecting the graphics of
+the other sprites, provided that the imported tiles are arranged
+to match the existing animation frame definitions.
+
+#### Validation rules
+
+The editor enforces the following rules when assigning animation
+frame ranges:
+
+- The entire animation frame range must fit within the available
+  animation frame collection.
+- Sprites using common CHR may freely share animation frames,
+  including partially overlapping animation ranges.
+- Sprites using dedicated CHR may share animation frames, provided
+  their animation frame ranges match exactly.
+- Sprites using common CHR cannot share animation frames with
+  sprites using dedicated CHR, as they use different tile index
+  ranges.
+- Sprites sharing animation frames must use the same linear tile
+  index translation.
+
+Holding Shift while clicking Apply allows partially overlapping
+animation frame ranges between sprites using dedicated CHR.
+All other validation rules remain in effect.
+
+Use this override with caution, as partially overlapping animation
+ranges can introduce complex dependencies between animation frames
+and dedicated CHR banks.
+
+#### Changing CHR source
+
+It is possible to switch between update handlers using common and
+dedicated CHR.
+
+When switching from common to dedicated CHR, you may need to
+populate the sprite's dedicated CHR bank with new graphics.
+
+When switching from dedicated to common CHR, the sprite's dedicated
+CHR bank is no longer used. Its graphics may not be recoverable
+when reimporting an exported ROM.
 
 <hr>
 

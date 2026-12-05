@@ -200,7 +200,7 @@ namespace fe {
 		void draw_scripting_window(void);
 
 		bool draw_sprite_slider(const std::string& p_id, std::size_t& sprite_no);
-		void draw_sprite_metadata_tab(void);
+		void draw_sprite_metadata_tab(SDL_Renderer* p_rnd);
 
 		void show_output_messages(void) const;
 

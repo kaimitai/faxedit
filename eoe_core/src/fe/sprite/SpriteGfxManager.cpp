@@ -1125,6 +1125,7 @@ std::vector<std::vector<byte>> fe::SpriteGfxManager::get_sprite_chr_banks_as_byt
 	std::size_t p_sprite_id_end, const std::set<byte>& p_ignore_sprite_idxs) const {
 	std::vector<std::vector<byte>> result;
 
+	// TODO: this should probably emit empty banks when i is element of p_ignore_sprite_idxs
 	for (std::size_t i{ p_sprite_id_start }; i < p_sprite_id_end; ++i)
 		result.push_back(flatten_chr_bank(c_npcs.banks.at(i)));
 
@@ -1218,28 +1219,38 @@ void fe::SpriteGfxManager::set_sprite_gfx_metadata(const fe::Config& p_config, s
 			p_handler_id, frame_count, p_start_frame));
 
 	const byte new_delta{ get_handler_linear_delta(p_config, p_handler_id) };
+	const bool new_common{ is_handler_common_chr(p_config, p_handler_id) };
 
 	// validate overlaps with other sprites
 	for (std::size_t i{ 0 }; i < npc_start_frames.size(); ++i) {
 		if (i == p_sprite_id)
 			continue;
 
+		const std::size_t other_handler{ sprite_id_to_handler_id.at(i) };
 		const std::size_t other_start{ npc_start_frames.at(i) };
-		const std::size_t other_end{ other_start + npc_frame_counts.at(i) };
+		const std::size_t other_end{ other_start + get_handler_frame_count(p_config, other_handler) };
 
 		// no overlap
 		if (p_start_frame >= other_end || other_start >= end_frame)
 			continue;
 
 		// shared frames must always use the same linear delta
-		const byte other_delta{ get_handler_linear_delta(p_config, sprite_id_to_handler_id.at(i)) };
+		const byte other_delta{ get_handler_linear_delta(p_config, other_handler) };
 
 		if (new_delta != other_delta)
 			throw std::runtime_error(std::format(
 				"Animation frames overlap with sprite {}, which uses a different linear delta", i));
 
-		// strict mode only allows perfect overlaps
-		if (p_strict && (p_start_frame != other_start || end_frame != other_end))
+		const bool other_common{ is_handler_common_chr(p_config, other_handler) };
+
+		// shared frames must use the same CHR source type
+		if (new_common != other_common)
+			throw std::runtime_error(std::format(
+				"Animation frames overlap with sprite {}, which uses a different CHR source", i));
+
+		// strict mode requires perfect overlaps between dedicated CHR banks
+		if (p_strict && !new_common &&
+			(p_start_frame != other_start || end_frame != other_end))
 			throw std::runtime_error(std::format(
 				"Animation frame range partially overlaps with sprite {}", i));
 	}
