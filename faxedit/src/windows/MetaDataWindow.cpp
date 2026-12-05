@@ -688,7 +688,7 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 					if (waschanged)
 						mt_no_to_regen = m_sel_metatile;
 				}
-				else if (hovered && ImGui::IsKeyDown(ImGuiKey_LeftCtrl) && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+				else if (hovered && ImGui::IsKeyDown(ImGuiMod_Ctrl) && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
 					ls_sel_nes_tile = l_mt_def.m_tilemap.at(quadrant / 2).at(quadrant % 2);
 				}
 
