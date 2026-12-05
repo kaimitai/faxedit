@@ -177,6 +177,7 @@
     <ClCompile Include="src\fh\AtlasDevQueueLess.cpp" />
     <ClCompile Include="src\fh\AtlasDevSpriteSpeed.cpp" />
     <ClCompile Include="src\fh\BankedStringsHack.cpp" />
+    <ClCompile Include="src\fh\DynamicTilemapChanges.cpp" />
     <ClCompile Include="src\fh\DynamicTilesetsHack.cpp" />
     <ClCompile Include="src\fh\ExtraTitleScreenChrHack.cpp" />
     <ClCompile Include="src\fh\FlagDoorRequirements.cpp" />

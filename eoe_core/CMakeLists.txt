@@ -149,6 +149,7 @@ add_library(eoe_core STATIC
     src/fh/BankedStringsHack.cpp
     src/fh/StageDoorDirectionHack.cpp
     src/fh/ExtraTitleScreenChrHack.cpp
+    src/fh/DynamicTilemapChanges.cpp
 
     # fv
     src/fv/MiscWriter.cpp
