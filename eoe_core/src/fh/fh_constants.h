@@ -110,6 +110,10 @@ namespace fh {
 		constexpr word Game_Init_JSR_Game_InitScreenAndMusic{ Game_Init_JSR_Game_InitMMCAndBank + 3 };
 		constexpr word WaitForNextFrame{ 0xca25 };
 		constexpr word WaitForInterrupt{ 0xca2e };
+		// player x per pan direction while the full-width pan runs
+		constexpr word PanParkedXTable{ 0xd1e7 };
+		// advances the armed horizontal pan by one pixel
+		constexpr word Screen_StepPan{ 0xd2e7 };
 		constexpr word Game_InitScreenAndMusic{ 0xca78 };
 		constexpr word PPU_WaitUntilFlushed{ 0xcaf7 };
 		constexpr word Screen_ResetForGamePlay{ 0xcb17 };
@@ -289,6 +293,8 @@ namespace fh {
 		constexpr byte ZP_PPU_ScrollX{ 0x0c };
 		// Horizontal nametable page; bit 0 selects $23c0/$27c0 attributes.
 		constexpr byte ZP_CameraNametableParity{ 0x0d };
+		constexpr byte ZP_PanLoadCounter{ 0x45 };
+		constexpr byte ZP_PanParkedX{ 0xb2 };
 		constexpr byte ZP_Game_InterruptHandlersEnabled{ 0x13 };
 		constexpr byte ZP_PauseInterruptCounter{ 0x14 };
 		constexpr byte ZP_Joy1_ButtonMask{ 0x16 };
@@ -469,6 +475,7 @@ namespace fh {
 		constexpr word QuestFlags{ 0x042d };
 		constexpr word CurrentScreen_SpecialEventID{ 0x042e };
 		constexpr word CurrentStage{ 0x0435 };
+		constexpr word SmoothPanEnabled{ 0x042f };
 		constexpr word PlayerIsDead{ 0x0438 };
 		constexpr word PlayerSpawn{ 0x0439 };
 		constexpr word ScreenBuffer{ 0x0600 };

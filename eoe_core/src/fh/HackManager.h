@@ -82,6 +82,7 @@ namespace fh {
 		AtlasDevShowInventoryMenu,
 		AtlasDevShowMessageTimed,
 		AtlasDevSayText, AtlasDevSayWord, AtlasDevMsgWaitDismiss,
+		AtlasDevPanCamera, AtlasDevPanCameraEx,
 		// Keep Count last.
 		Count
 	};
@@ -325,6 +326,8 @@ namespace fh {
 		word apply_AtlasDevSayWord(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word stream_text_helper_addr) const;
 		word apply_AtlasDevMsgWaitDismiss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_helper_StreamText(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_AtlasDevPanCamera(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_AtlasDevPanCameraEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevCastSpell(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevIfMagicActive(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevClearVisibleMagic(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
