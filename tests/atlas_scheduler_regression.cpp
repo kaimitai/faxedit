@@ -1,5 +1,6 @@
 #include "common/klib/Asm6502.h"
 #include "fe/Config.h"
+#include "fe/nes_constants.h"
 #include "fh/AtlasDevFrameScheduler.h"
 #include "fh/GeneralHack.h"
 #include "fh/HackManager.h"
@@ -30,12 +31,20 @@ namespace {
 
 	std::vector<byte> vanilla_rom() {
 		std::vector<byte> rom(ROM_SIZE, 0xff);
+		rom[4] = fe::nc::VANILLA_BANK_COUNT;
 		const auto hook1{ klib::Asm6502::get_file_offset(15, 0xc9af) };
 		const auto hook2{ klib::Asm6502::get_file_offset(15, 0xc9de) };
 		for (std::size_t i{ 0 }; i < HOOK1_ORIG.size(); ++i) {
 			rom[hook1 + i] = HOOK1_ORIG[i];
 			rom[hook2 + i] = HOOK2_ORIG[i];
 		}
+		return rom;
+	}
+
+	std::vector<byte> expanded_rom() {
+		auto rom{ vanilla_rom() };
+		rom.resize(fe::nc::EXPANDED_ROM_SIZE, 0xff);
+		rom[4] = fe::nc::EXPANDED_BANK_COUNT;
 		return rom;
 	}
 
@@ -888,8 +897,8 @@ namespace {
 
 	template<typename Mutator>
 	void require_ward_refusal(const std::string& expected, Mutator mutate,
-		const std::string& params = {}) {
-		auto rom{ vanilla_rom() }; install_scheduler(rom);
+		const std::string& params = {}, std::vector<byte> rom = vanilla_rom()) {
+		install_scheduler(rom);
 		mutate(rom, scheduler_file_offset(rom));
 		const auto before{ rom };
 		std::string error;
@@ -921,14 +930,14 @@ namespace {
 		const auto [first, last]{ changed_bank9_span(before, measured) };
 		const auto size{ last - first + 1 };
 		const auto bank9{ klib::Asm6502::get_file_offset(9, 0x8000) };
-		auto exact{ before };
+		auto exact{ expanded_rom() }; install_scheduler(exact);
 		std::fill_n(exact.begin() + bank9, BANK9_SIZE - size, byte{0});
 		install_status_ward(exact);
 		require(read_word(exact, scheduler_file_offset(exact) + fh::afs::OFF_POST)
 			== 0xc000 - size, "StatusWard missed exact-fit bank-9 window");
 		require_ward_refusal("no free bank 9 window", [=](auto& rom, auto) {
 			std::fill_n(rom.begin() + bank9, BANK9_SIZE - size + 1, byte{0});
-		});
+		}, {}, expanded_rom());
 		require_ward_refusal("bank 15 space", [](auto& rom, auto) {
 			install_status_ward(rom, "fieldfx=true");
 		}, "fieldfx=true");
@@ -1087,7 +1096,7 @@ namespace {
 			const std::size_t size{ last - first + 1 };
 			require(size > 0 && size < BANK9_SIZE, "role body size is outside bank 9");
 
-			auto exact{ vanilla_rom() };
+			auto exact{ expanded_rom() };
 			install_scheduler(exact);
 			const auto bank9{ klib::Asm6502::get_file_offset(9, 0x8000) };
 			for (std::size_t i{ 0 }; i < BANK9_SIZE - size; ++i)
@@ -1098,7 +1107,7 @@ namespace {
 				== static_cast<word>(0xc000 - size),
 				std::string(role_hack_name(role)) + " missed the exact-fit final bank-9 window");
 
-			auto short_rom{ vanilla_rom() };
+			auto short_rom{ expanded_rom() };
 			install_scheduler(short_rom);
 			for (std::size_t i{ 0 }; i <= BANK9_SIZE - size; ++i)
 				short_rom[bank9 + i] = 0x00;
@@ -1148,6 +1157,48 @@ namespace {
 			&& rom[scheduler + fh::afs::OFF_ARM0 + 2] == 4,
 			"three-role chain does not own the three expected arm slots");
 	}
+
+	// bank 9 roles stop at $a000 on a 16 bank rom and use the whole bank on
+	// an expanded one
+	void test_post_bodies_stay_below_the_shared_bank9_area() {
+		constexpr std::size_t SHARED{ 0x2000 };
+		const auto bank9{ klib::Asm6502::get_file_offset(9, 0x8000) };
+		for (const std::string name : { "AtlasDevInfectedTint", "AtlasDevTimeOfDay", "AtlasDevStatusWard" }) {
+			const auto install = [&](std::vector<byte>& rom) {
+				fh::HackManager{}.install_general_hacks(fe::Config{}, rom, 15,
+					SCHEDULER_ORG + fh::afs::CORE_SIZE, 0xfff0, hacks(name), nullptr);
+			};
+			auto measured{ vanilla_rom() };
+			install_scheduler(measured);
+			const auto before{ measured };
+			install(measured);
+			const auto [first, last]{ changed_bank9_span(before, measured) };
+			const std::size_t size{ last - first + 1 };
+			for (const bool expanded : { false, true }) {
+				const auto filled = [&](std::size_t p_used) {
+					auto rom{ expanded ? expanded_rom() : vanilla_rom() };
+					install_scheduler(rom);
+					std::fill_n(rom.begin() + bank9, p_used, byte{ 0 });
+					return rom;
+				};
+				auto exact{ filled(SHARED - size) };
+				install(exact);
+				require(read_word(exact, scheduler_file_offset(exact) + fh::afs::OFF_POST)
+					== static_cast<word>(0x8000 + SHARED - size), name + " missed the fit just below $a000");
+				auto past{ filled(SHARED - size + 1) };
+				const auto before_past{ past };
+				std::string error;
+				try { install(past); }
+				catch (const std::runtime_error& e) { error = e.what(); }
+				if (!expanded)
+					require(error.find("no free bank 9 window") != std::string::npos && past == before_past,
+						name + " crossed $a000 on a 16 bank rom");
+				else
+					require(error.empty() && read_word(past, scheduler_file_offset(past) + fh::afs::OFF_POST)
+						== static_cast<word>(0x8000 + SHARED - size + 1), name + " kept out of $a000 on an expanded rom");
+			}
+		}
+	}
 }
 
 int main() {
@@ -1187,6 +1238,7 @@ int main() {
 		test_tint_refuses_invalid_pulse_domain_atomically();
 		test_post_roles_accept_exact_fit_and_refuse_one_byte_short();
 		test_valid_three_role_post_chain_is_ordered();
+		test_post_bodies_stay_below_the_shared_bank9_area();
 		std::cout << "atlas scheduler regressions: ok\n";
 		return 0;
 	}

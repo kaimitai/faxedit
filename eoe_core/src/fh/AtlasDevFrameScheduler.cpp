@@ -1,6 +1,7 @@
 #include "AtlasDevFrameScheduler.h"
 #include "HackManager.h"
 #include "fe/Config.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 #include <format>
 #include <stdexcept>
@@ -14,6 +15,9 @@
 namespace {
 	constexpr byte HOOK1_ORIG[5]{ 0xa9, 0x07, 0x8d, 0x14, 0x40 };
 	constexpr byte HOOK2_ORIG[5]{ 0x8d, 0x01, 0x20, 0xa5, 0x5a };
+	// on a 16 bank rom bank 9 holds the tilemap change subsystem from $a000
+	// and the sram code backing from $a700, both written without a free check
+	constexpr word SHARED_BANK9_ADDR{ 0xa000 };
 
 	void emit_core(klib::Asm6502& code) {
 		using namespace fh::afs;
@@ -207,12 +211,13 @@ std::optional<std::size_t> fh::afs::select_post_arm_site(
 word fh::afs::find_pristine_post_bank9_org(const std::vector<byte>& p_rom,
 	std::size_t p_size) {
 	constexpr std::size_t bank_size{ 0x4000 };
-	if (p_size == 0 || p_size > bank_size)
-		return 0;
 	const auto bank9{ klib::Asm6502::get_file_offset(9, 0x8000) };
 	if (p_rom.size() < bank9 + bank_size)
 		return 0;
-	for (std::size_t off{ 0 }; off <= bank_size - p_size; ++off) {
+	const std::size_t window{ p_rom[4] == fe::nc::VANILLA_BANK_COUNT ? SHARED_BANK9_ADDR - 0x8000u : bank_size };
+	if (p_size == 0 || p_size > window)
+		return 0;
+	for (std::size_t off{ 0 }; off <= window - p_size; ++off) {
 		bool pristine{ true };
 		for (std::size_t i{ 0 }; i < p_size; ++i)
 			if (p_rom[bank9 + off + i] != 0xff) {

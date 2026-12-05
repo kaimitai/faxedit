@@ -124,27 +124,6 @@ namespace {
 		throw std::runtime_error(
 			"AtlasDevStatusWard: scheduler arm table has no unclaimed slot");
 	}
-
-	word find_pristine_bank9_org(const std::vector<byte>& p_rom,
-		std::size_t p_size) {
-		constexpr std::size_t bank_size{ 0x4000 };
-		if (p_size == 0 || p_size > bank_size)
-			return 0;
-		const auto bank9{ klib::Asm6502::get_file_offset(9, 0x8000) };
-		if (p_rom.size() < bank9 + bank_size)
-			return 0;
-		for (std::size_t off{ 0 }; off <= bank_size - p_size; ++off) {
-			bool pristine{ true };
-			for (std::size_t i{ 0 }; i < p_size; ++i)
-				if (p_rom[bank9 + off + i] != 0xff) {
-					pristine = false;
-					break;
-				}
-			if (pristine)
-				return static_cast<word>(0x8000 + off);
-		}
-		return 0;
-	}
 }
 
 word fh::HackManager::install_AtlasDevStatusWard(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
@@ -436,7 +415,7 @@ word fh::HackManager::install_AtlasDevStatusWard(const fe::Config&, std::vector<
 	else
 		code.rts();
 
-	const word org{ find_pristine_bank9_org(p_rom, code.size()) };
+	const word org{ find_pristine_post_bank9_org(p_rom, code.size()) };
 	if (org == 0)
 		throw std::runtime_error("AtlasDevStatusWard: no free bank 9 window");
 

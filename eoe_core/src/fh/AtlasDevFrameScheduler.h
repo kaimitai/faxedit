@@ -81,7 +81,8 @@ namespace fh::afs {
 		byte p_kind, bool p_arm_at_boot, const char* p_role_name);
 
 	// first bank 9 span filled with $ff, including an exact fit at the
-	// end of the bank. zero means there is no room.
+	// end of the bank, or at $a000 on a 16 bank rom. zero means there
+	// is no room.
 	word find_pristine_post_bank9_org(const std::vector<byte>& p_rom, std::size_t p_size);
 }
 
