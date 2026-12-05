@@ -1292,7 +1292,9 @@ Screen Event Handlers in the original game are as follows:
 | 1 | Final Spring Opening (call the drop-ladder to Mascon routine if the corresponding quest flag has been set) |
 | 2 | End-Game Room (end-game routine is called once all sprites have been removed from the screen) |
 
-When the ```[tilemap_changes]```-section is present, we are adding a new handler with ID ```3``` which looks up the dynamic tilemap change data, and if there is a match - and the corresponding flag has been set - performs the tilemap update when players enter that screen.
+When the ```[tilemap_changes]```-section is present, we are adding a new handler with ID ```3``` which looks up the dynamic tilemap change data, and if there is a match - and a corresponding flag has been set - performs the tilemap update when players enter that screen.
+
+If several flags are defined for a screen, the tilemap changes associated with set flags are applied in declaration order. If multiple changes affect the same metatile, the last applicable change ultimately takes precedence.
 
 <hr>
 
@@ -1458,9 +1460,8 @@ The tilemap change subsystem will be installed in the bank given by config item 
 
 Currently the dynamic tilemap changes have these limitations:
 
-- At most 63 screens can have tilemap changes on any world
-- At most 127 metatile changes for any screen
-- Each screen can only be associated with one flag and one set of metatile changes
+- At most 63 screen/flag tilemap change combinations per world
+- At most 127 metatile changes per screen/flag combination
 
 <hr>
 

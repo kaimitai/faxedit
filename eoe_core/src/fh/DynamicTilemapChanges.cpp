@@ -19,7 +19,7 @@ std::size_t fh::HackManager::apply_tilemap_change_subsystem(const fe::Config& p_
 	const word tilemap_changer_addr{ install_hack_tm_flag_helper(p_rom, data_bank, flag_helper_addr, bitmask_table_addr) };
 	const word descriptor_handler_addr{ install_hack_tm_tilemap_changer(p_config, p_rom, data_bank, tilemap_changer_addr) };
 	const word tm_lookup_addr{ install_hack_tm_descriptor_handler(p_rom, data_bank, descriptor_handler_addr,
-		flag_helper_addr, tilemap_changer_addr) };
+		flag_helper_addr, tilemap_changer_addr, tm_changes.has_multi_flag_screens()) };
 	const word tm_subsystem_end{ install_hack_tm_lookup(p_rom, data_bank, tm_lookup_addr, descriptor_handler_addr,
 			static_cast<word>(data_table_addr + fh::TilemapChanges::EOE_TILEMAP_CHANGE_HEADER.size())) };
 
@@ -115,7 +115,7 @@ word fh::HackManager::install_hack_tm_lookup(std::vector<byte>& p_rom, byte p_ba
 }
 
 word fh::HackManager::install_hack_tm_descriptor_handler(std::vector<byte>& p_rom, byte p_bank, word p_cpu_addr,
-	word flag_helper_cpu_addr, word tm_changer_cpu_addr) const {
+	word flag_helper_cpu_addr, word tm_changer_cpu_addr, bool p_multi_flags) const {
 	klib::Asm6502 code;
 
 	code.ldy_imm(0x00);
@@ -126,6 +126,10 @@ word fh::HackManager::install_hack_tm_descriptor_handler(std::vector<byte>& p_ro
 
 	code.cmp_zp(RAM::ZP_CurrentScreen);
 	code.beq("@found_screen");
+
+	// descriptors are sorted by screen index
+	if (p_multi_flags)
+		code.bcs("@done");
 
 	code.iny();
 
@@ -152,7 +156,22 @@ word fh::HackManager::install_hack_tm_descriptor_handler(std::vector<byte>& p_ro
 	code.lda_ind_y(RAM::ZP_e4);
 	code.sta_zp(RAM::ZP_e3);
 
-	code.jmp(tm_changer_cpu_addr);
+	if (p_multi_flags) {
+		// preserve the descriptor cursor across the tilemap change
+		code.tya();
+		code.pha();
+
+		code.jsr(tm_changer_cpu_addr);
+
+		code.pla();
+		code.tay();
+
+		// advance to the next descriptor
+		code.iny();
+		code.bne("@loop");
+	}
+	else
+		code.jmp(tm_changer_cpu_addr);
 
 	code.label("@done");
 	code.lda_imm(0x00);

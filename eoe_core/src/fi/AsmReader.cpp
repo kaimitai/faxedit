@@ -203,7 +203,7 @@ void fi::AsmReader::parse_section_tilemap_changes() {
 		};
 
 	const auto& lines = m_sections.at(SectionType::TilemapChanges);
-	std::optional<byte> current_world, current_screen;
+	std::optional<byte> current_world, current_screen, current_flag;
 
 	for (const auto& line : lines) {
 		auto tokens = klib::str::split_whitespace(line);
@@ -217,6 +217,7 @@ void fi::AsmReader::parse_section_tilemap_changes() {
 
 			current_world = static_cast<byte>(resolve_token(tokens[1]));
 			current_screen.reset();
+			current_flag.reset();
 
 			continue;
 		}
@@ -225,6 +226,7 @@ void fi::AsmReader::parse_section_tilemap_changes() {
 				throw_invalid_line(line);
 
 			current_screen = static_cast<byte>(resolve_token(tokens[1]));
+			current_flag.reset();
 
 			continue;
 		}
@@ -237,7 +239,8 @@ void fi::AsmReader::parse_section_tilemap_changes() {
 			throw_missing_value(line, current_world, current_screen);
 
 			try {
-				m_tilemap_changes.add_screen(current_world.value(), current_screen.value(), l_flag);
+				m_tilemap_changes.add_flag(current_world.value(), current_screen.value(), l_flag);
+				current_flag = l_flag;
 			}
 			catch (const std::runtime_error& ex) {
 				throw std::runtime_error(std::format("Error on line: '{}': {}", line, ex.what()));
@@ -252,12 +255,18 @@ void fi::AsmReader::parse_section_tilemap_changes() {
 
 			throw_missing_value(line, current_world, current_screen);
 
+			if (!current_flag)
+				throw std::runtime_error(std::format(
+					"Flag for screen {} in world {} not known when parsing line: '{}'",
+					*current_screen, *current_world, line));
+
 			byte l_x{ static_cast<byte>(resolve_token(klib::str::trim(tiletokens[0]))) };
 			byte l_y{ static_cast<byte>(resolve_token(klib::str::trim(tiletokens[1]))) };
 			byte l_id{ static_cast<byte>(resolve_token(klib::str::trim(tiletokens[2]))) };
 
 			try {
-				m_tilemap_changes.add_change(current_world.value(), current_screen.value(), l_x, l_y, l_id);
+				m_tilemap_changes.add_change(current_world.value(), current_screen.value(),
+					current_flag.value(), l_x, l_y, l_id);
 			}
 			catch (const std::runtime_error& ex) {
 				throw std::runtime_error(std::format("Error on line: '{}': {}", line, ex.what()));

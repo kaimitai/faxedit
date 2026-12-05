@@ -361,7 +361,7 @@ namespace fh {
 			word p_table_addr) const;
 		word install_hack_tm_tilemap_changer(const fe::Config& p_config, std::vector<byte>& p_rom, byte p_bank, word p_cpu_addr) const;
 		word install_hack_tm_descriptor_handler(std::vector<byte>& p_rom, byte p_bank, word p_cpu_addr,
-			word flag_helper_cpu_addr, word tm_changer_cpu_addr) const;
+			word flag_helper_cpu_addr, word tm_changer_cpu_addr, bool p_multi_flags) const;
 		word install_hack_tm_lookup(std::vector<byte>& p_rom, byte p_bank, word p_cpu_addr,
 			word descriptor_handler_cpu_addr, word data_table_start_cpu_addr) const;
 
