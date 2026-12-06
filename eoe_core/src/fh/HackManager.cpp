@@ -484,6 +484,28 @@ word fh::HackManager::apply_RunScreenHandler(const fe::Config& p_config, std::ve
 	return get_next_cpu_addr(cpu_addr, code.apply_hack_and_clear(p_rom, 12, cpu_addr));
 }
 
+// runs the custom tilemap changes for a given flag whether or not that flag is set, and whether or not
+// the screen event handler is enabled for the current screen at all
+word fh::HackManager::apply_ApplyTilemapChanges(const fe::Config& p_config, std::vector<byte>& p_rom,
+	word cpu_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_VANILLA_FAR_CALL));
+	code.db(cfg_byte(p_config, c::ID_TM_CHANGE_BANK));
+
+	code.label("@addr");
+	code.dw(0xffff);
+
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	// store the location of the far call destination and patch it later
+	m_tm_lookup_patch_addr = code.label_addr("@addr", cpu_addr);
+
+	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+}
+
 word fh::HackManager::apply_GetXP(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
 	klib::Asm6502 code;
 
@@ -6436,6 +6458,10 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			cpu_addr = apply_RunScreenHandler(p_config, p_rom, cpu_addr);
 			break;
 		}
+		case HackLib::ApplyTilemapChanges: {
+			cpu_addr = apply_ApplyTilemapChanges(p_config, p_rom, cpu_addr);
+			break;
+		}
 		case HackLib::GetXP: {
 			cpu_addr = apply_GetXP(p_config, p_rom, cpu_addr);
 			break;
@@ -7482,4 +7508,8 @@ void fh::HackManager::install_hack_surom_expansion(const fe::Config& p_config, s
 
 	// update iNES header
 	p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
+}
+
+std::optional<word> fh::HackManager::get_tm_lookup_patch_addr(void) const {
+	return m_tm_lookup_patch_addr;
 }

@@ -207,6 +207,7 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | IfDoorYX | Byte, Label | Jumps if the currently selected door has the specified packed YX coordinate | IfDoorYX $a4 @door_4_10 ; jumps to @door_4_10 if current door position is (x=4, y=10) |
 | ForceDoor | None | Overrides a failed door requirement, allowing the current door transition to proceed | ForceDoor ; lets the refused door transition through |
 | RunScreenHandler | None | Executes the custom screen event handler (used by the tilemap change subsystem) | RunScreenHandler ; applies this screen's tile changes now |
+| ApplyTilemapChanges | Byte | Applies tilemap changes for the given flag whether it is set or not | ApplyTilemapChanges 120 ; applies this screen's tile changes associated with flag 120 now |
 | GetXP | Short (0-65,535) | Gives player xp; note that "next rank" can only increase by 1 each time XP is given | GetXP 100 ; player gets 100xp |
 | Die | None | Kills the player when the script ends | Die ; the player dies once the script finishes |
 | IfAddrEquals | Short, Byte, Label | Jumps to label if value at cpu-address equals the byte | IfAddrEquals $03d1 5 @music_no_is_5 |
@@ -1246,6 +1247,8 @@ If ```Defensive Return-Statements``` is turned on, the generated asm will includ
 The tilemap change subsystem allows individual metatiles to be modified dynamically at runtime. Unlike permanent ROM edits, tilemap changes are conditional and are evaluated each time a screen is entered. They can also be forced via a direct call to the screen event handler code in assembly, or via the script engine with opcode ```RunScreenHandler```.
 
 The primary use case is creating persistent world changes, such as opened passages, collapsed walls, destroyed obstacles, new doors and ladders, or other environmental changes controlled by extended flags.
+
+Alternatively, the custom script opcode `ApplyTilemapChanges` takes a flag number as an argument and applies the corresponding tilemap changes for the current world and screen, regardless of the flag's state or the screen's event handler configuration. In this context, the flag number serves purely as an identifier for the tilemap change set. The opcode does not modify the flag itself and has no effect if no matching change set exists.
 
 ### How it Works
 

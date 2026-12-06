@@ -3,9 +3,76 @@
 #include "common/klib/Asm6502.h"
 #include <stdexcept>
 
+namespace {
+
+	// alternative implementation which runs changes for one given flag only, whether or not it is set
+	word install_hack_tm_flag_lookup(std::vector<byte>& p_rom, byte p_bank, word p_cpu_addr,
+		word tm_changer_cpu_addr, word data_table_start_cpu_addr) {
+
+		klib::Asm6502 code;
+
+		// A = requested flag number
+		code.sta_zp(fh::RAM::ZP_Temp08);
+
+		// resolve the descriptor table for the current world
+		code.lda_zp(fh::RAM::ZP_CurrentWorld);
+		code.asl_a();
+		code.tax();
+		code.lda_abs_x(data_table_start_cpu_addr);
+		code.sta_zp(fh::RAM::ZP_e4);
+		code.lda_abs_x(data_table_start_cpu_addr + 1);
+		code.sta_zp(fh::RAM::ZP_e5);
+
+		code.ldy_imm(0x00);
+
+		code.label("@loop");
+		code.lda_ind_y(fh::RAM::ZP_e4);
+		code.cmp_imm(0xff);
+		code.beq("@done");
+
+		code.cmp_zp(fh::RAM::ZP_CurrentScreen);
+		code.beq("@found_screen");
+
+		// descriptors are sorted by screen index
+		code.bcs("@done");
+
+		code.iny();
+
+		code.label("@skip");
+		code.iny();
+		code.iny();
+		code.iny();
+		code.bne("@loop");
+
+		code.label("@found_screen");
+		code.iny(); // y -> flag
+		code.lda_ind_y(fh::RAM::ZP_e4);
+		code.cmp_zp(fh::RAM::ZP_Temp08);
+		code.bne("@skip");
+
+		// matching screen and flag - resolve the tile change block pointer
+		code.iny(); // y -> ptr lo
+		code.lda_ind_y(fh::RAM::ZP_e4);
+		code.sta_zp(fh::RAM::ZP_e2);
+
+		code.iny(); // y -> ptr hi
+		code.lda_ind_y(fh::RAM::ZP_e4);
+		code.sta_zp(fh::RAM::ZP_e3);
+
+		// apply changes unconditionally
+		code.jmp(tm_changer_cpu_addr);
+
+		code.label("@done");
+		code.rts();
+
+		return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, p_bank, p_cpu_addr);
+	}
+
+}
+
 // tilemap change subsystem
 std::size_t fh::HackManager::apply_tilemap_change_subsystem(const fe::Config& p_config, std::vector<byte>& p_rom,
-	const fh::TilemapChanges& tm_changes) const {
+	const fh::TilemapChanges& tm_changes, std::optional<word> p_flag_lookup_patch_addr) const {
 
 	static const std::vector<byte> BITMASK_TABLE_DATA{ 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
 	const word cpu_addr{ cfg_word(p_config, c::ID_TM_CHANGE_CPU_ADDR) };
@@ -20,12 +87,25 @@ std::size_t fh::HackManager::apply_tilemap_change_subsystem(const fe::Config& p_
 	const word descriptor_handler_addr{ install_hack_tm_tilemap_changer(p_config, p_rom, data_bank, tilemap_changer_addr) };
 	const word tm_lookup_addr{ install_hack_tm_descriptor_handler(p_rom, data_bank, descriptor_handler_addr,
 		flag_helper_addr, tilemap_changer_addr, tm_changes.has_multi_flag_screens()) };
-	const word tm_subsystem_end{ install_hack_tm_lookup(p_rom, data_bank, tm_lookup_addr, descriptor_handler_addr,
+	word tm_subsystem_end{ install_hack_tm_lookup(p_rom, data_bank, tm_lookup_addr, descriptor_handler_addr,
 			static_cast<word>(data_table_addr + fh::TilemapChanges::EOE_TILEMAP_CHANGE_HEADER.size())) };
 
 	// install screen event handler
 	const word tm_event_handler_end{ install_hack_tm_event_handler(p_config, p_rom,
 		data_bank, tm_lookup_addr) };
+
+	// install an alternative handler when needed
+	if (p_flag_lookup_patch_addr) {
+		const word flag_lookup_addr{ tm_subsystem_end };
+
+		tm_subsystem_end = install_hack_tm_flag_lookup(p_rom, data_bank, flag_lookup_addr, tilemap_changer_addr,
+			static_cast<word>(data_table_addr + fh::TilemapChanges::EOE_TILEMAP_CHANGE_HEADER.size()));
+
+		// resolve the far-call destination in the iScript opcode
+		klib::Asm6502 code;
+		code.dw(flag_lookup_addr - 1);
+		code.apply_hack_and_clear(p_rom, 12, *p_flag_lookup_patch_addr);
+	}
 
 	return static_cast<std::size_t>(tm_subsystem_end - cpu_addr);
 }

@@ -25,7 +25,7 @@ namespace fh {
 	enum class HackLib {
 		SetFlag, ClearFlag, IfFlag, SelectFlag, SetSelectedFlag, IfSelectedFlag, ClearSelectedFlag,
 		SetQuestFlag, ClearQuestFlag, IfQuestFlag,
-		RunScreenHandler, GetXP, IfWorld, IfScreen, IfWorldAndScreen, IfStage, Die,
+		RunScreenHandler, ApplyTilemapChanges, GetXP, IfWorld, IfScreen, IfWorldAndScreen, IfStage, Die,
 		JSR, Return, ForceDoor, IfYX, IfDoorYX,
 		IfAddrEquals, IfAddrBetween, SetAddr,
 		Respawn, MsgEx, MsgNoskipEx, MsgPromptEx, IfMsgPromptEx,
@@ -116,6 +116,8 @@ namespace fh {
 		std::optional<SramState> sram_state;
 		word install_sram_hack(std::vector<byte>& p_rom, klib::Asm6502& p_code);
 		word sram_hack_addr(void) const;
+		// internal state needed for script opcodes and dynamic tilemap changes to communicate
+		mutable std::optional<word> m_tm_lookup_patch_addr;
 
 		// the project's whole general hack list, every bank group
 		std::vector<GeneralHack> m_project_hacks;
@@ -141,6 +143,8 @@ namespace fh {
 		word apply_IfQuestFlag(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr, word quest_flag_decode_helper_addr, word bitmask_table_addr) const;
 		word apply_RunScreenHandler(const fe::Config& p_config, std::vector<byte>& p_rom,
+			word cpu_addr) const;
+		word apply_ApplyTilemapChanges(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr) const;
 		word apply_GetXP(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_IfWorld(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const;
@@ -563,13 +567,16 @@ namespace fh {
 		static void install_hack_expanded_intro_outro_chr(const fe::Config& p_config, std::vector<byte>& p_rom);
 		static void install_hack_expanded_palettes(const fe::Config& p_config, std::vector<byte>& p_rom);
 		std::size_t apply_tilemap_change_subsystem(const fe::Config& p_config, std::vector<byte>& p_rom,
-			const fh::TilemapChanges& tm_changes) const;
+			const fh::TilemapChanges& tm_changes, std::optional<word> p_flag_lookup_patch_addr) const;
 		std::size_t apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
 			std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) const;
 		fh::GeneralHackUsage install_general_hacks(const fe::Config& p_config, std::vector<byte>& p_rom, byte p_bank,
 			std::size_t p_cpu_addr_start, std::size_t p_cpu_addr_end, const std::vector<GeneralHack>& p_hacks,
 			const fe::Game* p_game = nullptr);
 		static void install_hack_surom_expansion(const fe::Config& p_config, std::vector<byte>& p_rom);
+
+		// general state helpers
+		std::optional<word> get_tm_lookup_patch_addr(void) const;
 
 		// util
 		static word cfg_word(const fe::Config& p_config, const std::string& p_id);

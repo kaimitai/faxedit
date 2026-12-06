@@ -23,6 +23,8 @@
 #include "common/klib/Kfile.h"
 #include "common/klib/Kstring.h"
 
+using word = uint16_t;
+
 // analyzers
 std::unordered_map<byte, fe::script::ScriptSemanticInfo> fe::script::extract_script_semantics(
 	const fe::Config& p_config, const std::vector<byte>& p_rom,
@@ -184,6 +186,7 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 	const std::vector<std::string>& p_asm, const fi::ScriptOpcodeInfo& p_opcode_info,
 	bool p_strict, const MessageCallback& p_message) {
 	auto rom{ p_rom };
+	std::optional<word> l_tm_lookup_patch_addr;
 
 	if (p_strict)
 		send_message(p_message, { "Using strict mode - Only original ROM data region will be used" });
@@ -214,6 +217,8 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 
 		send_message(p_message, { std::format("Installed new script library routines ({} bytes)",
 			l_iscript_rg2_start - old_rg2_start), fe::MsgType::Success });
+
+		l_tm_lookup_patch_addr = hack_mgr.get_tm_lookup_patch_addr();
 	}
 
 	reader.read_asm(p_config, p_asm, l_iscript_rg2_start);
@@ -270,8 +275,11 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 	// add tilemap change subsystem if a [tilemap_changes] section was present in the asm
 	if (!tmchanges.empty()) {
 		fh::HackManager hack_mgr;
-		std::size_t tmsub_size{ hack_mgr.apply_tilemap_change_subsystem(p_config, rom, tmchanges) };
+		std::size_t tmsub_size{ hack_mgr.apply_tilemap_change_subsystem(p_config, rom, tmchanges, l_tm_lookup_patch_addr) };
 		send_message(p_message, { std::format("Installed tilemap change subsystem ({} bytes)", tmsub_size), fe::MsgType::Success });
+	}
+	else if (l_tm_lookup_patch_addr) {
+		throw std::runtime_error("An opcode requires the dynamic tilemap change subsystem to be installed");
 	}
 
 	// duplicate bank 15 if needed
