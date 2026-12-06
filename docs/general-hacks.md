@@ -1907,7 +1907,7 @@ to fit fifteen characters.
 
 | | |
 | --- | --- |
-| space | 95 bytes of bank 15, about 3,186 bytes of bank 9 |
+| space | 95 bytes of bank 15 and 3,187 of bank 9 (1,577 with `names=false`); with `sram=true`, 3,279 bytes of SRAM (1,669 with `names=false`); `visibility=always` saves 5 |
 | ram | $04EF-$04F5 |
 | roms | US, US rev A, EU, JP |
 | switch | `mode=vanilla` installs nothing |
@@ -1919,6 +1919,7 @@ to fit fifteen characters.
 | `names` | `true` | Show enemy names. Set to `false` for just the bar and a smaller ROM footprint. |
 | `visibility` | `timed` | Hide after 180 game-loop passes. Use `always` to keep the last living target visible. |
 | `mode` | active | Set to `vanilla` to disable the hack. |
+| `sram` | `false` | Add SRAM backing |
 
 With `always`, you still need to hit an enemy first. The display clears when
 the enemy dies, its slot is reused, you change rooms, or you die. In the
@@ -1931,13 +1932,10 @@ AtlasDevEnemyHud
 AtlasDevEnemyHud names=false visibility=always
 ```
 
-Uses 3187 bytes in bank 9 at $8000 with names, or 1577 without names, plus
-95 bytes in bank 15 and 15 bytes for hooks. `visibility=always` saves another
-five bytes. Uses the existing
-graphics and does not change combat stats.
+Uses the existing graphics and does not change combat stats.
 
-Names are English in all versions. Translations, randomizers and
-expanded ROMs are not supported. The configuration must enable
+Names are English in all versions. Translations and randomizers are
+not supported. The configuration must enable
 `hack_enemy_hud_enabled`; required game code and free space are checked
 before applying the hack.
 

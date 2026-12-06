@@ -2,6 +2,8 @@
 #include "AtlasDevVerticalScroll.h"
 #include "HackManager.h"
 #include "fe/Config.h"
+#include "fe/fe_constants.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 
 #include <array>
@@ -14,7 +16,7 @@ namespace {
 	constexpr word TTL{ 0x04ef }, SLOT{ 0x04f0 }, TYPE{ 0x04f1 };
 	constexpr word SCREEN{ 0x04f2 }, AREA{ 0x04f3 }, VISIBLE{ 0x04f4 }, HP{ 0x04f5 };
 	constexpr byte COUNT{ 101 }, TIMEOUT{ 180 };
-	// Community names, shortened to fit the HUD.
+	// community names, shortened to fit the hud
 	const std::map<byte, std::string> NAMES{
 		{3,"UNKNOWN ENEMY"},{4,"RAIDEN"},{5,"NECRON AIDES"},{6,"ZOMBIE"},{7,"HORNET"},
 		{8,"BIHORUDA"},{9,"LILITH"},{11,"YUINARU"},{12,"SNOWMAN"},{13,"NASH"},
@@ -49,6 +51,7 @@ namespace {
 
 	klib::Asm6502 renderer(const std::array<byte, COUNT>& maxima, bool names, bool persistent, word queue) {
 		klib::Asm6502 a;
+		a.label("render");
 		const byte width{ static_cast<byte>(names ? 29 : 13) };
 		a.lda_abs(TTL); a.bne("active"); a.jmp("inactive");
 		a.label("active"); a.lda_abs(0x0438); a.bne("invalid");
@@ -84,7 +87,7 @@ namespace {
 			a.lda_imm(0); a.jsr(queue);
 			for (int col{0}; col < 15; ++col) { a.lda_abs_y("name_"+std::to_string(col)); a.jsr(queue); }
 		}
-		// Update the queue cursor last so NMI cannot read a partial update.
+		// update the queue cursor last so nmi cannot read a partial update
 		a.label("publish"); a.stx_zp(0x20); a.rts();
 		a.label("supported"); for (byte i{0}; i < COUNT; ++i) a.db(NAMES.contains(i) ? 1 : 0);
 		a.label("maximum"); for (byte hp : maxima) a.db(hp);
@@ -105,21 +108,31 @@ namespace {
 }
 
 word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::vector<byte>& rom,
-	word cpu_addr, const fh::GeneralHack& hack) const {
+	word cpu_addr, const fh::GeneralHack& hack) {
 	const bool names{ hack.bool_or("names", true) };
+	const bool sram{ hack.bool_or("sram", false) };
 	const auto visibility{ hack.string_or("visibility", "timed") };
 	if (visibility != "timed" && visibility != "always") fail("visibility must be timed or always");
 	if (hack.has_param("mode") && hack.get_string("mode") != "vanilla") fail("mode must be vanilla");
 	if (hack.string_or("mode", "") == "vanilla") return cpu_addr;
-	const auto region{ config.get_region() };
+	// an expanded region keeps the code of the region it was expanded from
+	auto region{ config.get_region() };
+	if (region.ends_with("-512")) region.resize(region.size() - 4);
 	if ((region != "us" && region != "us-rev-a" && region != "eu" && region != "jp") ||
 		!config.has_constant("hack_enemy_hud_enabled") || config.constant("hack_enemy_hud_enabled") != 1)
 		fail("hack_enemy_hud_enabled is unavailable for this configuration region");
 	const word queue{ static_cast<word>(config.constant("rom_ppu_queue_payload")) };
 	const word far_call{ static_cast<word>(config.constant("rom_vanilla_far_call")) };
-	if (rom.size() != 0x40010 || rom[0] != 'N' || rom[1] != 'E' || rom[2] != 'S' || rom[3] != 0x1a ||
-		rom[4] != 16 || rom[5] != 0 || (rom[6] & 0xf4) != 0x10 || (rom[7] & 0xf0) != 0)
-		fail("requires an unexpanded MMC1 cartridge without a trainer");
+	// banks 9, 14 and 15 keep their file offsets when the editor expands the rom
+	// to 512 KiB
+	const bool expanded{ rom.size() == fe::nc::EXPANDED_ROM_SIZE };
+	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
+	if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E' || rom[2] != 'S' ||
+		rom[3] != 0x1a || rom[4] != banks || rom[5] != 0 || (rom[6] & 0xf4) != 0x10 || (rom[7] & 0xf0) != 0)
+		fail("requires a 256 KiB or editor-expanded 512 KiB MMC1 cartridge without a trainer");
+	// bank 31 is the fixed bank whenever a bank above 15 is switched in
+	if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
+		fail("a 512 KiB rom needs a region that copies bank 15 into bank 31");
 	if (fh::vertical_scroll_installed(rom)) fail("is not supported with AtlasDevVerticalScroll");
 	site(rom,14,0x8897,{0x9d,0x44,0x03}); site(rom,14,0x8203,{0x9d,0x44,0x03});
 	site(rom,15,0xc134,{0x9d,0xcc,0x02}); site(rom,15,0xc238,{0x9d,0x44,0x03});
@@ -134,12 +147,14 @@ word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::ve
 	std::array<byte,COUNT> maxima{};
 	for (std::size_t i{0}; i < COUNT; ++i) maxima[i] = rom.at(off(14,0xb5a9)+i);
 	auto body{ renderer(maxima,names,visibility=="always",queue) };
-	// first free bank 9 window, as the scheduler role bodies take, so the rest of the
-	// bank stays free for later placements
-	const word body_at{ fh::afs::find_pristine_post_bank9_org(rom,body.size()) };
-	if (body_at == 0) fail("required code space is already occupied");
-	klib::Asm6502 f;
-	// Check the damage carry before changing flags; preserve registers and flags.
+	// without sram, the first free bank 9 window, as the scheduler role bodies take, so
+	// the rest of the bank stays free for later placements
+	const word body_at{ sram ? word{ 0 } : fh::afs::find_pristine_post_bank9_org(rom,body.size()) };
+	if (!sram && body_at == 0) fail("required code space is already occupied");
+	// with sram the frontend follows the renderer into the sram code area and calls it there
+	klib::Asm6502 fixed;
+	klib::Asm6502& f{ sram ? body : fixed };
+	// check the damage carry before changing flags; preserve registers and flags
 	f.label("hit"); f.sta_abs_x(0x0344); f.db(0x08); f.pha(); f.bcc("clear");
 	f.lda_abs_x(0x02cc); f.sta_abs(TYPE); abs(f,0x8e,SLOT);
 	f.lda_zp(0x63); f.sta_abs(SCREEN); f.lda_zp(0x24); f.sta_abs(AREA);
@@ -150,15 +165,18 @@ word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::ve
 	f.label("spawn"); f.db(0x08); f.pha(); abs(f,0xec,SLOT); f.bne("spawn_store");
 	f.lda_imm(0); f.sta_abs(TTL); f.label("spawn_store"); f.pla(); f.db(0x28); f.sta_abs_x(0x0344); f.rts();
 	f.label("main"); f.jsr(0xe016); f.db(0x08); f.pha(); f.txa(); f.pha(); f.tya(); f.pha();
-	f.jsr(far_call); raw(f,{9,static_cast<byte>(body_at-1),static_cast<byte>((body_at-1)>>8)});
+	if (sram) f.jsr("render"); else { f.jsr(far_call); raw(f,{9,static_cast<byte>(body_at-1),static_cast<byte>((body_at-1)>>8)}); }
 	f.pla(); f.tay(); f.pla(); f.tax(); f.pla(); f.db(0x28); f.rts();
-	space(rom,15,cpu_addr,f.size());
+	if (!sram) space(rom,15,cpu_addr,f.size());
+	const auto place{ sram ? place_hack(config,rom,hack,"AtlasDevEnemyHud",cpu_addr,body.size(),0) : HackPlacement{} };
+	const word front{ sram ? place.addr : cpu_addr };
 	struct Hook { byte bank; word at; const char* label; };
 	for (const Hook hook : {Hook{14,0x8897,"hit"},Hook{14,0x8203,"hit"},Hook{15,0xc134,"reset"},
 		Hook{15,0xc238,"spawn"},Hook{15,0xdb6e,"main"}}) {
-		klib::Asm6502 code; code.jsr(static_cast<word>(cpu_addr+f.label_position(hook.label)));
+		klib::Asm6502 code; code.jsr(static_cast<word>(front+f.label_position(hook.label)));
 		code.apply_hack_and_clear(rom,hook.bank,hook.at);
 	}
+	if (sram) return install_placed(rom,body,place,cpu_addr,"AtlasDevEnemyHud");
 	body.apply_hack_and_clear(rom,9,body_at);
 	return f.apply_hack_and_clear_get_next_cpu_addr(rom,15,cpu_addr);
 }

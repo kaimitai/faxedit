@@ -454,7 +454,7 @@ namespace fh {
 		word install_AtlasDevSmartKeys(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack) const;
 		word install_AtlasDevEnemyHud(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
-			const fh::GeneralHack& p_hack) const;
+			const fh::GeneralHack& p_hack);
 		word install_AtlasDevEnemyStats(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack) const;
 		word install_AtlasDevCombatFeel(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,

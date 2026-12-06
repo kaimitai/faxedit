@@ -3,12 +3,15 @@
 #include "fe/ROM_Manager.h"
 #include "fh/GeneralHack.h"
 #include "fh/HackManager.h"
+#include "fh/fh_constants.h"
 
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -33,6 +36,16 @@ namespace {
 		for (int i{0};i<101;++i) rom[off(14,0xb5a9)+i]=17;
 		return rom;
 	}
+	// the editor's expansion appends banks 16 to 31 and declares 32 banks
+	std::vector<byte> expanded(std::vector<byte> rom) { rom.resize(0x80010,0xff); rom[4]=0x20; return rom; }
+	std::vector<byte> regional(const std::string& region) {
+		auto rom{fixture()};
+		if(region=="jp") {
+			put(rom,15,0xf90d,{0x9d,0,5,0xe8,0x60});
+			put(rom,15,0xf921,{0x85,0xde,0x86,0xdf,0x84,0xe0,0x68,0x85,0xec});
+		} else if(region!="us") put(rom,15,0xf859,{0x85,0xe2,0x86,0xe3,0x84,0xe4,0x68,0x85,0xec});
+		return rom;
+	}
 	fe::Config config(const std::vector<byte>& rom,const std::string& region="us") {
 		fe::Config cfg; cfg.load_definitions(EOE_TEST_CONFIG_PATH,""); cfg.set_region(region);
 		cfg.load_config_data(EOE_TEST_CONFIG_PATH,"",rom); return cfg;
@@ -49,6 +62,53 @@ namespace {
 		require(threw,"expected refusal: "+spec+" / "+region);
 		require(rom==before,"refused install changed ROM");
 	}
+	// sram=true puts the renderer and then the frontend in the sram code area.
+	// the backing copy is the plain build's bank 9 renderer and bank 15 frontend
+	// with every address inside them moved to sram, and the far call replaced by
+	// a call to the renderer. the rom changes only at the hooks, the shared
+	// 9-byte trampoline, its call at game init and the backing bank.
+	void require_sram_backing(const std::string& spec,std::size_t body) {
+		constexpr word SRAM_CODE{0x6806};
+		constexpr std::size_t FRONT{95}, CALL{82}, TRAMPOLINE{9};
+		const word init{fh::ROM::Game_Init_JSR_Game_InitScreenAndMusic};
+		const std::initializer_list<std::pair<byte,word>> hooks{{14,0x8897},{14,0x8203},{15,0xc134},{15,0xc238},{15,0xdb6e}};
+		struct Layout { std::string region; bool expand; byte bank; word addr; };
+		for(const Layout& layout : {Layout{"us",false,9,0xa700},Layout{"us-512",true,27,0x8000}}) {
+			auto plain{fixture()}; install(plain,spec);
+			const auto source{layout.expand?expanded(fixture()):fixture()};
+			auto rom{source}; const auto cfg{config(rom,layout.region)};
+			fh::HackManager manager; manager.init_sram_state(cfg);
+			const auto usage{manager.install_general_hacks(cfg,rom,15,ORG,0xffe0,
+				fh::filter_general_hacks(15,fh::parse_general_hacks(spec+" sram=true")),nullptr)};
+			const std::string what{layout.region+": "+spec};
+			require(usage.sram_used==body+FRONT-3,"sram size differs: "+what);
+			require(usage.bank_used==TRAMPOLINE,"sram install kept code in bank 15: "+what);
+			const word front{static_cast<word>(SRAM_CODE+body)};
+			const auto at=[](const std::vector<byte>& r,std::size_t o){return static_cast<word>(r[o]|(r[o+1]<<8));};
+			const auto same=[&](std::size_t from,std::size_t to,std::size_t n,word lo,std::size_t size,word moved) {
+				for(std::size_t i{0};i<n;++i) if(plain[from+i]!=rom[to+i]) {
+					const word a{at(plain,from+i)};
+					require(i+1<n && a>=lo && a<lo+size && at(rom,to+i)==a-lo+moved,"sram copy differs outside a moved address: "+what);
+					++i;
+				}
+			};
+			const auto backing{off(layout.bank,layout.addr)};
+			same(off(9,0x8000),backing,body,0x8000,body,SRAM_CODE);
+			same(off(15,ORG),backing+body,CALL,ORG,FRONT,front);
+			require(rom[backing+body+CALL]==0x20 && at(rom,backing+body+CALL+1)==SRAM_CODE,"frontend does not call the renderer: "+what);
+			same(off(15,ORG)+CALL+6,backing+body+CALL+3,FRONT-CALL-6,ORG,FRONT,front);
+			for(const auto& [bank,cpu] : hooks)
+				require(rom[off(bank,cpu)]==0x20 && at(rom,off(bank,cpu)+1)==at(plain,off(bank,cpu)+1)-ORG+front,
+					"hook does not enter the sram frontend: "+what);
+			for(std::size_t i{0};i<rom.size();++i) if(rom[i]!=source[i]) {
+				bool owned{i>=backing && i<off(layout.bank,0x8000)+0x4000};
+				owned=owned || (i>=off(15,ORG) && i<off(15,ORG)+TRAMPOLINE) || (i>=off(15,init) && i<off(15,init)+3);
+				for(const auto& [bank,cpu] : hooks) owned=owned || (i>=off(bank,cpu) && i<off(bank,cpu)+3);
+				require(owned,"sram install wrote outside its ranges: "+what);
+			}
+		}
+		refused(fixture(),spec+" sram=true");
+	}
 }
 
 int main() {
@@ -57,9 +117,9 @@ int main() {
 		for(bool names : {false,true}) for(bool persistent : {false,true}) {
 			const std::string spec{std::string{"AtlasDevEnemyHud names="}+(names?"true":"false")+
 				" visibility="+(persistent?"always":"timed")};
+			const std::size_t size{static_cast<std::size_t>((names?3187:1577)-(persistent?5:0))};
 			for(word org : {ORG,word{0xfd40}}) {
 				auto rom{source}; require(install(rom,spec,org)==95,"fixed allocation changed");
-				const std::size_t size{static_cast<std::size_t>((names?3187:1577)-(persistent?5:0))};
 				require(rom[off(9,0x8000)+size]==0xff,"body exceeded expected size");
 				require(rom[off(15,org)+95]==0xff,"fixed code exceeded expected size");
 				require(rom[off(14,0x8897)]==0x20,"sword observer absent");
@@ -74,6 +134,7 @@ int main() {
 				}
 				refused(rom,spec,org);
 			}
+			require_sram_backing(spec,size);
 		}
 		for(const auto& spec : {"AtlasDevEnemyHud names=maybe","AtlasDevEnemyHud visibility=nearest",
 			"AtlasDevEnemyHud mode=unknown","AtlasDevEnemyHud typo=1",
@@ -113,15 +174,22 @@ int main() {
 		}
 		for(const auto& region : {"randum","en-transl","512"}) refused(source,"AtlasDevEnemyHud",ORG,0xffe0,region);
 		for(const std::string region : {"us-rev-a","eu","jp"}) {
-			auto regional{source};
-			if(region=="jp") {
-				put(regional,15,0xf90d,{0x9d,0,5,0xe8,0x60});
-				put(regional,15,0xf921,{0x85,0xde,0x86,0xdf,0x84,0xe0,0x68,0x85,0xec});
-			} else put(regional,15,0xf859,{0x85,0xe2,0x86,0xe3,0x84,0xe4,0x68,0x85,0xec});
 			for(const auto& spec : {"AtlasDevEnemyHud", "AtlasDevEnemyHud names=false",
 				"AtlasDevEnemyHud visibility=always", "AtlasDevEnemyHud names=false visibility=always"}) {
-				auto rom{regional};require(install(rom,spec,0xfdb2,0xffe0,region)==95,"regional allocation");
+				auto rom{regional(region)};require(install(rom,spec,0xfdb2,0xffe0,region)==95,"regional allocation");
 			}
+		}
+		// an expanded rom gets in banks 0 to 15 what the unexpanded one gets
+		for(const std::string region : {"us","us-rev-a","eu","jp"}) {
+			auto plain{regional(region)}; install(plain,"AtlasDevEnemyHud",ORG,0xffe0,region);
+			auto rom{expanded(regional(region))};
+			require(install(rom,"AtlasDevEnemyHud",ORG,0xffe0,region+"-512")==95,"expanded allocation");
+			plain[4]=0x20;
+			require(std::equal(plain.begin(),plain.end(),rom.begin()),"expanded install differs in banks 0 to 15: "+region);
+			require(std::all_of(rom.begin()+plain.size(),rom.end(),[](byte b){return b==0xff;}),
+				"expanded install wrote above bank 15: "+region);
+			auto sixteen{expanded(regional(region))}; sixteen[4]=16;
+			refused(sixteen,"AtlasDevEnemyHud",ORG,0xffe0,region+"-512");
 		}
 		for(auto at : {off(14,0x8897),off(14,0x8203),off(15,0xc134),off(15,0xc238),
 			off(15,0xdb6e),off(15,0xf845),off(15,0xf859),off(15,0xe016),

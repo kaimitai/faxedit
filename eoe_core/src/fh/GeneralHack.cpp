@@ -111,7 +111,7 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevLadderCrown, { "mode", "downhold", "align", "roompolicy", "rooms", "flush", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevSmartKeys, { "mode", "flag" } },
 		{ fh::GeneralHackLib::AtlasDevEnemyStats, { "profile", "hp", "damage", "xp", "gold", "stagger" } },
-		{ fh::GeneralHackLib::AtlasDevEnemyHud, { "names", "visibility", "mode" } },
+		{ fh::GeneralHackLib::AtlasDevEnemyHud, { "names", "visibility", "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevCombatFeel, { "profile", "walk", "walkmax", "ramp", "iframes", "knockbackframes", "knockback", "attack", "moveattack", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevRunControl, { "speed", "accel", "window", "mode", "tap", "walk_cycle", "kind", "boot", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevSmartMattock, { "mode", "push", "flag", "sram" } },
