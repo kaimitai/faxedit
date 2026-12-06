@@ -64,18 +64,69 @@ namespace {
 		require(threw, "incompatible install accepted: " + spec);
 		require(rom == before, "rejected install changed the rom");
 	}
+	fe::Config config(const std::vector<byte>& rom, const std::string& region) {
+		fe::Config cfg;
+		cfg.load_definitions(EOE_TEST_CONFIG_PATH, "");
+		cfg.set_region(region);
+		cfg.load_config_data(EOE_TEST_CONFIG_PATH, "", rom);
+		return cfg;
+	}
+	// the editor's expansion appends banks 16 to 31 and declares 32 banks
+	std::vector<byte> expanded(std::vector<byte> rom) {
+		rom.resize(0x80010, 0xff);
+		rom[4] = 32;
+		return rom;
+	}
+	// an expanded rom gets the same bank 15, in a region that copies it into
+	// bank 31. its serial write may be the expansion's call
+	void test_expanded() {
+		const std::string call{ "20cdfceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" };
+		for (const auto& mode : { "clear", "draw", "both" }) for (const bool expansion : { false, true }) {
+			const std::string spec{ std::string{ "AtlasDevSpriteSpeed mode=" } + mode };
+			auto plain{ fixture() };
+			const auto used{ install(plain, spec) };
+			auto rom{ expanded(fixture()) };
+			if (expansion) { put(plain, 0xcc21, call); put(rom, 0xcc21, call); }
+			const auto before{ rom };
+			require(fh::HackManager{}.install_general_hacks(config(rom, "us-512"), rom, 15, 0xfcce, 0xffe0,
+				fh::filter_general_hacks(15, fh::parse_general_hacks(spec)), nullptr).bank_used == used,
+				"expanded: space used differs: " + spec);
+			require(std::equal(plain.begin() + 16, plain.end(), rom.begin() + 16), "expanded: bank 0 to 15 differ: " + spec);
+			require(std::equal(rom.begin() + 0x40010, rom.end(), before.begin() + 0x40010),
+				"expanded: banks 16 to 31 were written: " + spec);
+		}
+		auto plain_call{ fixture() }; put(plain_call, 0xcc21, call);
+		reject(plain_call, "AtlasDevSpriteSpeed mode=draw");
+		auto broken{ expanded(fixture()) }; put(broken, 0xcc21, call);
+		broken[Asm::get_file_offset(15, 0xcc34)] = 0xeb;
+		const auto unchanged{ broken };
+		bool threw{ false };
+		try {
+			fh::HackManager{}.install_general_hacks(config(broken, "us-512"), broken, 15, 0xfcce, 0xffe0,
+				fh::parse_general_hacks("AtlasDevSpriteSpeed mode=draw"), nullptr);
+		} catch (const std::runtime_error&) { threw = true; }
+		require(threw && broken == unchanged, "expanded: accepted a changed expansion call");
+		reject(expanded(fixture()));
+		auto sixteen{ expanded(fixture()) };
+		sixteen[4] = 16;
+		const auto sixteen_before{ sixteen };
+		threw = false;
+		try {
+			fh::HackManager{}.install_general_hacks(config(sixteen, "us-512"), sixteen, 15, 0xfcce, 0xffe0,
+				fh::parse_general_hacks("AtlasDevSpriteSpeed"), nullptr);
+		} catch (const std::runtime_error&) { threw = true; }
+		require(threw && sixteen == sixteen_before, "expanded: accepted a 512 KiB rom declaring 16 banks");
+	}
 	// sram=true: the clear helper goes to the sram code area, the draw spans stay
 	void test_sram() {
-		constexpr word SRAM_CODE{ 0x6806 }, BACKING{ 0xa700 };
-		for (const auto& mode : { "clear", "draw", "both" }) {
+		constexpr word SRAM_CODE{ 0x6806 };
+		struct Layout { std::string region; bool expand; byte bank; word backing; };
+		for (const Layout& layout : { Layout{ "us", false, 9, 0xa700 }, Layout{ "us-512", true, 27, 0x8000 } }) for (const auto& mode : { "clear", "draw", "both" }) {
 			const bool clear{ std::string{ mode } != "draw" };
 			const std::string spec{ std::string{ "AtlasDevSpriteSpeed mode=" } + mode };
 			auto plain{ fixture() }; install(plain, spec);
-			auto rom{ fixture() };
-			fe::Config cfg;
-			cfg.load_definitions(EOE_TEST_CONFIG_PATH, "");
-			cfg.set_region("us");
-			cfg.load_config_data(EOE_TEST_CONFIG_PATH, "", rom);
+			auto rom{ layout.expand ? expanded(fixture()) : fixture() };
+			const auto cfg{ config(rom, layout.region) };
 			fh::HackManager manager;
 			manager.init_sram_state(cfg);
 			const auto usage{ manager.install_general_hacks(cfg, rom, 15, 0xfcce, 0xffe0,
@@ -91,7 +142,7 @@ namespace {
 			require(rom[hook] == 0x4c && rom[hook + 1] == (SRAM_CODE & 0xff) && rom[hook + 2] == SRAM_CODE / 256,
 				"sram=true: the hook does not enter sram");
 			const auto helper{ plain.begin() + Asm::get_file_offset(15, 0xfcce) };
-			require(std::equal(helper, helper + 204, rom.begin() + Asm::get_file_offset(9, BACKING)),
+			require(std::equal(helper, helper + 204, rom.begin() + Asm::get_file_offset(layout.bank, layout.backing)),
 				"sram=true: helper bytes");
 			// bank 15 only pays for the shared sram loader
 			require(usage.bank_used == 9, "sram=true: bank 15 bytes");
@@ -160,7 +211,6 @@ namespace {
 			auto rom{ fixture() }; rom[Asm::get_file_offset(15, addr)] ^= 1; reject(rom);
 		}
 		auto too_short{ fixture() }; too_short.resize(10); reject(too_short);
-		auto expanded{ fixture() }; expanded.resize(0x80010, 0xff); expanded[4] = 32; reject(expanded);
 		for (const auto [offset, value] : std::vector<std::pair<unsigned, byte>>{
 			{ 0, 0 }, { 4, 8 }, { 5, 1 }, { 6, 0x15 }, { 6, 0x21 }, { 7, 0x10 }, { 7, 4 } }) {
 			auto rom{ fixture() }; rom[offset] = value; reject(rom);
@@ -288,7 +338,7 @@ namespace {
 int main(int argc, char** argv) {
 	try {
 		require(argc <= 3, "usage: atlas_sprite_speed_regression [source.nes [region]]");
-		test_modes_and_relocation(); test_sram(); test_refusals(); test_header_variants_and_composition();
+		test_modes_and_relocation(); test_expanded(); test_sram(); test_refusals(); test_header_variants_and_composition();
 		test_occupied_scheduler_roles();
 		if (argc >= 2) test_real_rom(argv[1], argc == 3 ? argv[2] : "us");
 		std::cout << "atlas_sprite_speed_regression: modes, bytes, relocation, ownership, rollback, headers, scheduler: ok\n";

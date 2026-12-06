@@ -2406,7 +2406,8 @@ Use `mode=draw` with default Crown, `AtlasDevLadderCrown mode=floor` with
 that changes the checked sprite instructions cannot be combined with the
 affected mode.
 
-The supported layout is unexpanded MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery support and header padding are not compatibility tests.
 Instruction checks determine whether the sprite code is compatible; tested in
 play on US revision 0 only.
@@ -2457,7 +2458,8 @@ With `sram=true` the helper runs from the SRAM code area and takes nothing from
 bank 15. It still sits on one page: it is padded up to the next page only when
 it would otherwise cross one.
 
-The supported layout is unexpanded MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery bits and header padding may vary. Instruction checks determine
 source compatibility; runtime coverage is currently US revision 0 only.
 
@@ -2476,7 +2478,7 @@ keeps its normal upload because it also loads a companion graphics set.
 
 | | |
 | --- | --- |
-| space | 32 bytes of bank 15 |
+| space | 32 bytes of bank 15; with `sram=true`, the same in SRAM |
 | ram | none |
 | roms | US, US rev A, EU, JP |
 | switch | none |
@@ -2490,10 +2492,10 @@ AtlasDevQueueLess
 | parameter | default | meaning |
 | --- | --- | --- |
 | `dedup` | `1` | Reuse duplicate room-entry sprite uploads; `0` installs nothing |
+| `sram` | `false` | Add SRAM backing |
 
-Uses 32 bytes from the normal bank 15 allocation cursor and replaces the
-three-byte upload call at `$c2a6`. No extra RAM, scheduler vectors or NMI work
-are needed. Hook, uploader and allocation checks reject altered
+Replaces the three-byte upload call at `$c2a6`. No extra RAM, scheduler vectors
+or NMI work are needed. Hook, uploader and allocation checks reject altered
 or occupied inputs without changing the ROM. Rebuild from a clean project
 source; installing this hook twice is rejected.
 
@@ -2502,7 +2504,8 @@ text-canvas clearing, cache graphics between rooms, speed up AI or remove
 sprite flicker. Rooms with unique entity IDs do not benefit. Shared CHR tiles
 must not be edited independently by per-instance custom graphics code.
 
-The supported layout is unexpanded MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery bits and header padding may vary. Instruction checks determine
 compatibility; tested in play on US revision 0 only.
 

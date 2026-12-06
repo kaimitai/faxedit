@@ -99,7 +99,7 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevFrameScheduler, {} },
 		{ fh::GeneralHackLib::AtlasDevSpriteSpeed, { "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevPpuDrainUnroll, { "budget", "sram" } },
-		{ fh::GeneralHackLib::AtlasDevQueueLess, { "dedup" } },
+		{ fh::GeneralHackLib::AtlasDevQueueLess, { "dedup", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevPreventTextbox, { "textbox", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevDayNightCycle, { "length" } },
 		{ fh::GeneralHackLib::AtlasDevInfectedTint, { "colors", "pulse", "armed" } },

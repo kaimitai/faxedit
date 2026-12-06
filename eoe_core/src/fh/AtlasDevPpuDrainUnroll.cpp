@@ -1,4 +1,6 @@
 #include "HackManager.h"
+#include "fe/fe_constants.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 #include <algorithm>
 #include <format>
@@ -42,12 +44,21 @@ word fh::HackManager::install_AtlasDevPpuDrainUnroll(const fe::Config& config, s
 	const byte budget{ hack.byte_or("budget", 48) };
 	if (budget < 1 || budget > 64)
 		throw std::runtime_error("AtlasDevPpuDrainUnroll: budget must be 1..64");
-	if (rom.size() != 0x40010 || rom[0] != 'N' || rom[1] != 'E'
-		|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != 16 || rom[5] != 0
+	// everything is in bank 15, which keeps its file offset in a rom the
+	// editor expanded to 512 KiB
+	const bool expanded{ rom.size() == fe::nc::EXPANDED_ROM_SIZE };
+	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
+	if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E'
+		|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != banks || rom[5] != 0
 		|| (rom[6] & 0xfc) != 0x10 || (rom[7] & 0xf0) != 0
 		|| ((rom[7] & 0x0c) != 0 && (rom[7] & 0x0c) != 8)
 		|| ((rom[7] & 0x0c) == 8 && (rom[8] != 0 || rom[9] != 0)))
-		throw std::runtime_error("AtlasDevPpuDrainUnroll: requires unexpanded MMC1 PRG with CHR RAM and no trainer");
+		throw std::runtime_error(
+			"AtlasDevPpuDrainUnroll: requires 256 KiB or editor-expanded 512 KiB MMC1 PRG with CHR RAM and no trainer");
+	// bank 31 is the fixed bank whenever a bank above 15 is switched in
+	if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
+		throw std::runtime_error(
+			"AtlasDevPpuDrainUnroll: a 512 KiB rom needs a region that copies bank 15 into bank 31");
 	require_site(rom, 0xcf5b, "a9d08522a9068521");
 	require_site(rom, 0xcf63,
 		"a61fe420f04aa50a29fba8bd00051006297fc8c8c8c88c0020bd0005297f"

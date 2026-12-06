@@ -1,4 +1,6 @@
 #include "HackManager.h"
+#include "fe/fe_constants.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 #include <algorithm>
 #include <format>
@@ -18,20 +20,28 @@ namespace {
 		if (off > rom.size() || hex.size() / 2 > rom.size() - off)
 			throw std::runtime_error("AtlasDevSpriteSpeed: truncated sprite code");
 		for (std::size_t i{ 0 }; i < hex.size() / 2; ++i)
-			if (rom[off + i] != (nibble(hex[2 * i]) * 16 + nibble(hex[2 * i + 1])))
+			if (hex[2 * i] != '?' && rom[off + i] != (nibble(hex[2 * i]) * 16 + nibble(hex[2 * i + 1])))
 				throw std::runtime_error(std::format(
 					"AtlasDevSpriteSpeed: incompatible sprite code at ${:04x}", addr + i));
 	}
 
-	void require_layout(const std::vector<byte>& rom) {
+	void require_layout(const fe::Config& config, const std::vector<byte>& rom) {
 		// bank 15 must be the fixed bank. mirroring, battery and header padding
-		// do not select the renderer; its instruction checks do.
-		if (rom.size() != 0x40010 || rom[0] != 'N' || rom[1] != 'E'
-			|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != 16 || rom[5] != 0
+		// do not select the renderer; its instruction checks do. bank 15 keeps
+		// its file offset in a rom the editor expanded to 512 KiB
+		const bool expanded{ rom.size() == fe::nc::EXPANDED_ROM_SIZE };
+		const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
+		if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E'
+			|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != banks || rom[5] != 0
 			|| (rom[6] & 0xfc) != 0x10 || (rom[7] & 0xf0) != 0
 			|| ((rom[7] & 0x0c) != 0 && (rom[7] & 0x0c) != 8)
 			|| ((rom[7] & 0x0c) == 8 && (rom[8] != 0 || rom[9] != 0)))
-			throw std::runtime_error("AtlasDevSpriteSpeed: requires unexpanded MMC1 PRG with CHR RAM and no trainer");
+			throw std::runtime_error(
+				"AtlasDevSpriteSpeed: requires 256 KiB or editor-expanded 512 KiB MMC1 PRG with CHR RAM and no trainer");
+		// bank 31 is the fixed bank whenever a bank above 15 is switched in
+		if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
+			throw std::runtime_error(
+				"AtlasDevSpriteSpeed: a 512 KiB rom needs a region that copies bank 15 into bank 31");
 	}
 
 	void require_clear(const std::vector<byte>& rom) {
@@ -58,7 +68,12 @@ namespace {
 		// resets carry, and the bank restore defines it again on return.
 		require_site(rom, 0xf161, "c8c8e642c640108f688540e643c64130034cf1f068aa201acca9008533852660");
 		require_site(rom, 0xf215, "c8c8c6421091e643c64110874c75f101020201a525492085252920d00ae625a525c9209002e63960");
-		require_site(rom, 0xcc1a, "8e0001a90185128a8dffff4a8dffff4a8dffff4a8dffff4a8dffffa512c901f047");
+		// the editor's 512 KiB expansion calls its own serial write from $cc21.
+		// the compare after it still defines carry
+		if (rom.size() == fe::nc::EXPANDED_ROM_SIZE && rom[Asm::get_file_offset(15, 0xcc21)] == 0x20)
+			require_site(rom, 0xcc1a, "8e0001a901851220????eaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaa512c901f047");
+		else
+			require_site(rom, 0xcc1a, "8e0001a90185128a8dffff4a8dffff4a8dffff4a8dffff4a8dffffa512c901f047");
 		require_site(rom, 0xcc7f, "4c1dccc61260");
 	}
 
@@ -105,7 +120,7 @@ word fh::HackManager::install_AtlasDevSpriteSpeed(const fe::Config& config, std:
 	const bool sram{ hack.bool_or("sram", false) };
 	if (sram && !sram_state)
 		throw std::runtime_error(name + ": sram=true requires a rom with sram support, or the SRAM hack");
-	require_layout(rom);
+	require_layout(config, rom);
 	if (clear) require_clear(rom);
 	if (draw) require_draw(rom);
 	if (clear) {

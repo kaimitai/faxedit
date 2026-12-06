@@ -93,29 +93,59 @@ namespace {
 		require(pc == 0xcfa1 && writes == count && reads == count && y == 0
 			&& x == byte(start + count), "copier continuation mismatch");
 	}
-	fe::Config config(const std::vector<byte>& rom) {
+	fe::Config config(const std::vector<byte>& rom, const std::string& region = "us") {
 		fe::Config result;
 		result.load_definitions(EOE_TEST_CONFIG_PATH, "");
-		result.set_region("us");
+		result.set_region(region);
 		result.load_config_data(EOE_TEST_CONFIG_PATH, "", rom);
 		return result;
 	}
+	// the editor's expansion appends banks 16 to 31 and declares 32 banks
+	std::vector<byte> expanded(std::vector<byte> rom) {
+		rom.resize(0x80010, 0xff);
+		rom[4] = 32;
+		return rom;
+	}
+	// an expanded rom gets the same bank 15, in a region that copies it into bank 31
+	void test_expanded() {
+		auto plain{ fixture() };
+		const auto used{ install(plain) };
+		auto rom{ expanded(fixture()) };
+		const auto before{ rom };
+		const auto install_512 = [](std::vector<byte>& r) {
+			return fh::HackManager{}.install_general_hacks(config(r, "us-512"), r, 15, 0xfcce, 0xffe0,
+				fh::parse_general_hacks("AtlasDevPpuDrainUnroll"), nullptr).bank_used;
+		};
+		require(install_512(rom) == used, "expanded: space used differs");
+		require(std::equal(plain.begin() + 16, plain.end(), rom.begin() + 16), "expanded: bank 0 to 15 differ");
+		require(std::equal(rom.begin() + 0x40010, rom.end(), before.begin() + 0x40010),
+			"expanded: banks 16 to 31 were written");
+		reject(expanded(fixture()));
+		auto sixteen{ expanded(fixture()) };
+		sixteen[4] = 16;
+		const auto unchanged{ sixteen };
+		bool threw{ false };
+		try { install_512(sixteen); }
+		catch (const std::exception&) { threw = true; }
+		require(threw && sixteen == unchanged, "expanded: accepted a 512 KiB rom declaring 16 banks");
+	}
 	// sram=true: the same 131 bytes in the sram code area, on one page
 	void test_sram() {
-		constexpr word SRAM_CODE{ 0x6806 }, BACKING{ 0xa700 };
+		constexpr word SRAM_CODE{ 0x6806 };
 		auto plain{ fixture() }; install(plain, "AtlasDevPpuDrainUnroll", 0xfd00);
 		const auto helper{ plain.begin() + Asm::get_file_offset(15, 0xfd00) };
+		struct Layout { std::string region; bool expand; byte bank; word backing; };
 		// alone it fits the first page. after the 204 byte sprite clear helper
 		// it would cross one, so it starts at the next
-		for (const bool crowded : { false, true }) {
-			auto rom{ fixture() };
+		for (const Layout& layout : { Layout{ "us", false, 9, 0xa700 }, Layout{ "us-512", true, 27, 0x8000 } }) for (const bool crowded : { false, true }) {
+			auto rom{ layout.expand ? expanded(fixture()) : fixture() };
 			std::string spec{ "AtlasDevPpuDrainUnroll sram=true budget=64" };
 			if (crowded) {
 				put(rom, 0xcb47, "a900855a855bf004a9ff855aa0008433843484358438843784398425a55a301be625a8"
 					"b996cb8d0007a97f8d0107a9238d0207b998cb8d0307a004a9f0990007c8c8c8c8d0f7a51c29804980851c60");
 				spec = "AtlasDevSpriteSpeed mode=clear sram=true\n" + spec;
 			}
-			const auto cfg{ config(rom) };
+			const auto cfg{ config(rom, layout.region) };
 			fh::HackManager manager;
 			manager.init_sram_state(cfg);
 			const auto usage{ manager.install_general_hacks(cfg, rom, 15, 0xfcce, 0xffe0,
@@ -127,7 +157,7 @@ namespace {
 			const auto hook{ Asm::get_file_offset(15, 0xcf97) };
 			require(rom[hook] == 0x4c && rom[hook + 1] == (entry & 0xff) && rom[hook + 2] == entry / 256,
 				"sram=true: the hook does not enter sram");
-			const auto image{ rom.begin() + Asm::get_file_offset(9, static_cast<word>(BACKING + before)) };
+			const auto image{ rom.begin() + Asm::get_file_offset(layout.bank, static_cast<word>(layout.backing + before)) };
 			require(std::all_of(image, image + pad, [](byte value) { return value == 0xea; }), "sram=true: padding");
 			require(std::equal(helper, helper + 131, image + pad), "sram=true: helper bytes");
 			require(rom[Asm::get_file_offset(15, 0xcf5c)] == byte(0 - 64), "sram=true: threshold");
@@ -180,7 +210,7 @@ namespace {
 
 int main() {
 	try {
-		test(); test_sram();
+		test(); test_expanded(); test_sram();
 		std::cout << "ppu drain regression passed\n";
 		return 0;
 	} catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }

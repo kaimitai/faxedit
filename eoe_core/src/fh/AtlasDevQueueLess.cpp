@@ -1,4 +1,6 @@
 #include "HackManager.h"
+#include "fe/fe_constants.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 #include <algorithm>
 #include <format>
@@ -31,17 +33,27 @@ namespace {
 	}
 }
 
-word fh::HackManager::install_AtlasDevQueueLess(const fe::Config&, std::vector<byte>& rom,
-	word cpu_addr, const fh::GeneralHack& hack) const {
+word fh::HackManager::install_AtlasDevQueueLess(const fe::Config& config, std::vector<byte>& rom,
+	word cpu_addr, const fh::GeneralHack& hack) {
+	const std::string name{ "AtlasDevQueueLess" };
 	const byte dedup{ hack.byte_or("dedup", 1) };
 	if (dedup > 1) throw std::runtime_error("AtlasDevQueueLess: dedup must be 0 or 1");
 	if (!dedup) return cpu_addr;
-	if (rom.size() != 0x40010 || rom[0] != 'N' || rom[1] != 'E'
-		|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != 16 || rom[5] != 0
+	// everything is in bank 15, which keeps its file offset in a rom the
+	// editor expanded to 512 KiB
+	const bool expanded{ rom.size() == fe::nc::EXPANDED_ROM_SIZE };
+	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
+	if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E'
+		|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != banks || rom[5] != 0
 		|| (rom[6] & 0xfc) != 0x10 || (rom[7] & 0xf0) != 0
 		|| ((rom[7] & 0x0c) != 0 && (rom[7] & 0x0c) != 8)
 		|| ((rom[7] & 0x0c) == 8 && (rom[8] != 0 || rom[9] != 0)))
-		throw std::runtime_error("AtlasDevQueueLess: requires unexpanded MMC1 PRG with CHR RAM and no trainer");
+		throw std::runtime_error(
+			"AtlasDevQueueLess: requires 256 KiB or editor-expanded 512 KiB MMC1 PRG with CHR RAM and no trainer");
+	// bank 31 is the fixed bank whenever a bank above 15 is switched in
+	if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
+		throw std::runtime_error(
+			"AtlasDevQueueLess: a 512 KiB rom needs a region that copies bank 15 into bank 31");
 	require_site(rom, 0xc27c, "a000ad8b03c9??9001c8b959c28d860360");
 	require_site(rom, 0xc28d,
 		"ad780348206fcda2078e7803bdcc02c9fff03c8d8b03207cc220b5cdad8b03c930"
@@ -65,13 +77,24 @@ word fh::HackManager::install_AtlasDevQueueLess(const fe::Config&, std::vector<b
 		"201acca59985e9a59885e8a91020dccfa000b1969d0005e8c8c01090f5862068aa201acc"
 		"a5961869108596a59769008597a5981869108598a59969008599c69bd0b760");
 	auto code{ dedup_code() };
-	if (code.size() != 32 || std::size_t{ cpu_addr } + code.size() > 0xfffa)
+	const bool sram{ hack.bool_or("sram", false) };
+	word entry{ cpu_addr };
+	if (code.size() != 32 || (!sram && std::size_t{ cpu_addr } + code.size() > 0xfffa))
 		throw std::runtime_error("AtlasDevQueueLess: helper reaches interrupt vectors");
-	const auto off{ Asm::get_file_offset(15, cpu_addr) };
-	if (!std::all_of(rom.begin() + off, rom.begin() + off + code.size(),
-		[](byte value) { return value == 0xff; }))
-		throw std::runtime_error("AtlasDevQueueLess: allocated helper range is occupied");
-	code.apply_hack_noclear(rom, 15, cpu_addr);
-	Asm hook; hook.jsr(cpu_addr); hook.apply_hack_noclear(rom, 15, 0xc2a6);
-	return static_cast<word>(cpu_addr + code.size());
+	if (sram) {
+		// one call in, out by rts or a jump to the uploader, so the helper runs from sram as it is
+		const auto place{ place_hack(config, rom, hack, name, cpu_addr, code.size(), 0) };
+		install_placed(rom, code, place, cpu_addr, name);
+		entry = place.addr;
+	}
+	else {
+		const auto off{ Asm::get_file_offset(15, cpu_addr) };
+		if (!std::all_of(rom.begin() + off, rom.begin() + off + code.size(),
+			[](byte value) { return value == 0xff; }))
+			throw std::runtime_error("AtlasDevQueueLess: allocated helper range is occupied");
+		code.apply_hack_noclear(rom, 15, cpu_addr);
+		cpu_addr = static_cast<word>(cpu_addr + code.size());
+	}
+	Asm hook; hook.jsr(entry); hook.apply_hack_noclear(rom, 15, 0xc2a6);
+	return cpu_addr;
 }

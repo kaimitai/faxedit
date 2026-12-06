@@ -80,6 +80,67 @@ namespace {
 		require(ram[0x9a] == (reuse ? byte(match * 17) : byte(0xab)), "wrong tile base");
 		ram[0x9a] = before[0x9a]; require(ram == before, "modified non-output RAM");
 	}
+	fe::Config config(const std::vector<byte>& rom, const std::string& region) {
+		fe::Config cfg;
+		cfg.load_definitions(EOE_TEST_CONFIG_PATH, "");
+		cfg.set_region(region);
+		cfg.load_config_data(EOE_TEST_CONFIG_PATH, "", rom);
+		return cfg;
+	}
+	// the editor's expansion appends banks 16 to 31 and declares 32 banks
+	std::vector<byte> expanded(std::vector<byte> rom) {
+		rom.resize(0x80010, 0xff);
+		rom[4] = 32;
+		return rom;
+	}
+	// an expanded rom gets the same bank 15, in a region that copies it into bank 31
+	void test_expanded() {
+		auto plain{ fixture() };
+		const auto used{ install(plain) };
+		auto rom{ expanded(fixture()) };
+		const auto before{ rom };
+		const auto install_512 = [](std::vector<byte>& r) {
+			return fh::HackManager{}.install_general_hacks(config(r, "us-512"), r, 15, 0xfcce, 0xffe0,
+				fh::parse_general_hacks("AtlasDevQueueLess"), nullptr).bank_used;
+		};
+		require(install_512(rom) == used, "expanded: space used differs");
+		require(std::equal(plain.begin() + 16, plain.end(), rom.begin() + 16), "expanded: bank 0 to 15 differ");
+		require(std::equal(rom.begin() + 0x40010, rom.end(), before.begin() + 0x40010),
+			"expanded: banks 16 to 31 were written");
+		reject(expanded(fixture()));
+		auto sixteen{ expanded(fixture()) };
+		sixteen[4] = 16;
+		const auto unchanged{ sixteen };
+		bool threw{ false };
+		try { install_512(sixteen); }
+		catch (const std::exception&) { threw = true; }
+		require(threw && sixteen == unchanged, "expanded: accepted a 512 KiB rom declaring 16 banks");
+	}
+	// sram=true: the same 32 bytes in the sram code area, called from $c2a6.
+	// bank 15 keeps only the shared 9-byte loader
+	void test_sram() {
+		constexpr word SRAM_CODE{ 0x6806 };
+		auto plain{ fixture() }; install(plain);
+		const auto helper{ plain.begin() + Asm::get_file_offset(15, 0xfcce) };
+		struct Layout { std::string region; bool expand; byte bank; word backing; };
+		for (const Layout& layout : { Layout{ "us", false, 9, 0xa700 }, Layout{ "us-512", true, 27, 0x8000 } }) {
+			auto rom{ layout.expand ? expanded(fixture()) : fixture() };
+			const auto cfg{ config(rom, layout.region) };
+			fh::HackManager manager;
+			manager.init_sram_state(cfg);
+			const auto usage{ manager.install_general_hacks(cfg, rom, 15, 0xfcce, 0xffe0,
+				fh::filter_general_hacks(15, fh::parse_general_hacks("AtlasDevQueueLess sram=true")), nullptr) };
+			require(usage.sram_used == 32u && usage.bank_used == 9, "sram=true: sram or bank 15 bytes");
+			const auto hook{ Asm::get_file_offset(15, 0xc2a6) }, after{ Asm::get_file_offset(15, 0xfcce + 9) };
+			require(rom[hook] == 0x20 && rom[hook + 1] == (SRAM_CODE & 0xff) && rom[hook + 2] == SRAM_CODE / 256,
+				"sram=true: the hook does not call sram");
+			require(std::all_of(rom.begin() + after, rom.begin() + after + 23, [](byte value) { return value == 0xff; }),
+				"sram=true: the helper is also in bank 15");
+			require(std::equal(helper, helper + 32, rom.begin() + Asm::get_file_offset(layout.bank, layout.backing)),
+				"sram=true: helper bytes");
+		}
+		reject(fixture(), "AtlasDevQueueLess sram=true");
+	}
 	void test() {
 		for (const word origin : { 0xc100, 0xfcce, 0xfeff }) {
 			auto rom{ fixture() }; const auto before{ rom };
@@ -126,7 +187,7 @@ namespace {
 
 int main(int argc, char** argv) {
 	try {
-		test();
+		test(); test_expanded(); test_sram();
 		// with a rom, also check that the three hacks fit together in every order
 		if (argc == 2) {
 			std::ifstream input(argv[1], std::ios::binary); require(bool(input), "cannot open ROM");

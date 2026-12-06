@@ -141,6 +141,7 @@ add_test(NAME atlas_ppu_drain_regression COMMAND atlas_ppu_drain_regression)
 
 add_executable(atlas_queue_less_regression atlas_queue_less_regression.cpp)
 target_link_libraries(atlas_queue_less_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_queue_less_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_queue_less_regression COMMAND atlas_queue_less_regression)
 
 add_executable(atlas_prevent_textbox_regression atlas_prevent_textbox_regression.cpp)
