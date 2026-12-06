@@ -567,7 +567,7 @@ namespace fh {
 		static void install_hack_expanded_intro_outro_chr(const fe::Config& p_config, std::vector<byte>& p_rom);
 		static void install_hack_expanded_palettes(const fe::Config& p_config, std::vector<byte>& p_rom);
 		std::size_t apply_tilemap_change_subsystem(const fe::Config& p_config, std::vector<byte>& p_rom,
-			const fh::TilemapChanges& tm_changes, std::optional<word> p_flag_lookup_patch_addr) const;
+			const fh::TilemapChanges& tm_changes, std::optional<word> p_flag_lookup_patch_addr = std::nullopt) const;
 		std::size_t apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
 			std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) const;
 		fh::GeneralHackUsage install_general_hacks(const fe::Config& p_config, std::vector<byte>& p_rom, byte p_bank,
