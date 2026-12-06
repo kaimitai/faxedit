@@ -1211,7 +1211,7 @@ A neutral frame scheduler other hacks build on: an NMI tick with three role slot
 | roms | US, US rev A, EU, JP |
 | switch | none |
 | order | before its roles: DayNightCycle, InfectedTint, TimeOfDay, StatusWard, TriggerLayer, and JumpControl, FallControl or RunControl when they use the scheduler |
-| refused with | EnemyHud |
+| refused with | none |
 
 The three slots are RAM, so scripts can switch roles on and off at runtime with the AtlasDevArmRole and AtlasDevDayNight opcodes. At build time, a boot slot is unclaimed only when its arm byte is zero and its PRE vector still points to the scheduler's default stub. A role installer reuses only a compatible existing kind or claims the first unclaimed slot, refusing without modifying the ROM when none is available. The first POST role requires marker 0 and the default stub. A later compatible role takes the vector and ends with `JMP` to the previous bank 9 handler, so both run in order. Before chaining, the installer checks for marker 1 and an occupied address in bank 9. Those checks catch malformed lane state; each role still has to be compatible with the handler it follows. On a 256 KiB ROM the bank 9 handlers stay below $A000, where tilemap changes and the SRAM code backing are written.
 
@@ -1235,8 +1235,8 @@ A day and night cycle: the three background palette rows dim from the engine's o
 | ram | $04E2-$04E6 |
 | roms | US, US rev A, EU, JP |
 | switch | AtlasDevArmRole 2 |
-| order | after FrameScheduler; before InfectedTint, TimeOfDay, StatusWard, TriggerLayer and FaxOptions |
-| refused with | EnemyHud, VerticalScroll |
+| order | after FrameScheduler; before InfectedTint, TimeOfDay, StatusWard, TriggerLayer, EnemyHud and FaxOptions |
+| refused with | VerticalScroll |
 
 | parameter | default | meaning |
 | --- | --- | --- |
@@ -1261,7 +1261,7 @@ engine's shadow.
 | roms | US, US rev A, EU, JP |
 | switch | AtlasDevArmRole 3 |
 | order | after FrameScheduler and DayNightCycle; before StatusWard |
-| refused with | EnemyHud, VerticalScroll |
+| refused with | VerticalScroll |
 
 | parameter | default | meaning |
 | --- | --- | --- |
@@ -1291,7 +1291,7 @@ clock, so re-arming starts the day at the start hour again.
 | roms | US, US rev A, EU, JP |
 | switch | AtlasDevArmRole 4 |
 | order | after FrameScheduler and DayNightCycle; before StatusWard |
-| refused with | EnemyHud, VerticalScroll |
+| refused with | VerticalScroll |
 
 | parameter | default | meaning |
 | --- | --- | --- |
@@ -1321,7 +1321,7 @@ with AtlasDevArmRole 5.
 | roms | US, US rev A, EU, JP; settings over about 370 bytes are refused on JP |
 | switch | AtlasDevArmRole 5 |
 | order | after FrameScheduler, DayNightCycle, InfectedTint and TimeOfDay; before PpuDrainUnroll |
-| refused with | EnemyHud, VerticalScroll |
+| refused with | VerticalScroll |
 
 The role body uses no additional RAM and joins the existing POST chain. If
 all three scheduler kinds are occupied, it installs dormant without
@@ -1906,11 +1906,11 @@ to fit fifteen characters.
 | | |
 | --- | --- |
 | space | 95 bytes of bank 15, about 3,186 bytes of bank 9 |
-| ram | $04E3-$04E9 |
+| ram | $04EF-$04F5 |
 | roms | US, US rev A, EU, JP |
 | switch | `mode=vanilla` installs nothing |
-| order | after EnemyStats; before Misc and FaxOptions |
-| refused with | FrameScheduler and its roles, VerticalScroll |
+| order | after EnemyStats and DayNightCycle; before Misc and FaxOptions |
+| refused with | VerticalScroll |
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -3799,7 +3799,7 @@ the script runs without a window.
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n` |
 | order | after FrameScheduler, DayNightCycle and VerticalScroll |
-| refused with | EnemyHud |
+| refused with | none |
 
 | parameter | default | meaning |
 | --- | --- | --- |

@@ -1,3 +1,4 @@
+#include "AtlasDevFrameScheduler.h"
 #include "AtlasDevVerticalScroll.h"
 #include "HackManager.h"
 #include "fe/Config.h"
@@ -10,8 +11,8 @@
 #include <vector>
 
 namespace {
-	constexpr word BODY{ 0x8000 }, TTL{ 0x04e3 }, SLOT{ 0x04e4 }, TYPE{ 0x04e5 };
-	constexpr word SCREEN{ 0x04e6 }, AREA{ 0x04e7 }, VISIBLE{ 0x04e8 }, HP{ 0x04e9 };
+	constexpr word TTL{ 0x04ef }, SLOT{ 0x04f0 }, TYPE{ 0x04f1 };
+	constexpr word SCREEN{ 0x04f2 }, AREA{ 0x04f3 }, VISIBLE{ 0x04f4 }, HP{ 0x04f5 };
 	constexpr byte COUNT{ 101 }, TIMEOUT{ 180 };
 	// Community names, shortened to fit the HUD.
 	const std::map<byte, std::string> NAMES{
@@ -119,11 +120,10 @@ word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::ve
 	if (rom.size() != 0x40010 || rom[0] != 'N' || rom[1] != 'E' || rom[2] != 'S' || rom[3] != 0x1a ||
 		rom[4] != 16 || rom[5] != 0 || (rom[6] & 0xf4) != 0x10 || (rom[7] & 0xf0) != 0)
 		fail("requires an unexpanded MMC1 cartridge without a trainer");
-	if (fh::vertical_scroll_installed(rom)) fail("shares ram $04e3-$04e9 with AtlasDevVerticalScroll");
+	if (fh::vertical_scroll_installed(rom)) fail("is not supported with AtlasDevVerticalScroll");
 	site(rom,14,0x8897,{0x9d,0x44,0x03}); site(rom,14,0x8203,{0x9d,0x44,0x03});
 	site(rom,15,0xc134,{0x9d,0xcc,0x02}); site(rom,15,0xc238,{0x9d,0x44,0x03});
 	site(rom,15,0xdb6e,{0x20,0x16,0xe0});
-	site(rom,15,0xc9af,{0xa9,0x07,0x8d,0x14,0x40});
 	site(rom,15,queue,{0x9d,0x00,0x05,0xe8,0x60});
 	if (region == "us-rev-a" || region == "eu")
 		site(rom,15,far_call,{0x85,0xe2,0x86,0xe3,0x84,0xe4,0x68,0x85,0xec});
@@ -134,6 +134,10 @@ word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::ve
 	std::array<byte,COUNT> maxima{};
 	for (std::size_t i{0}; i < COUNT; ++i) maxima[i] = rom.at(off(14,0xb5a9)+i);
 	auto body{ renderer(maxima,names,visibility=="always",queue) };
+	// first free bank 9 window, as the scheduler role bodies take, so the rest of the
+	// bank stays free for later placements
+	const word body_at{ fh::afs::find_pristine_post_bank9_org(rom,body.size()) };
+	if (body_at == 0) fail("required code space is already occupied");
 	klib::Asm6502 f;
 	// Check the damage carry before changing flags; preserve registers and flags.
 	f.label("hit"); f.sta_abs_x(0x0344); f.db(0x08); f.pha(); f.bcc("clear");
@@ -146,15 +150,15 @@ word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::ve
 	f.label("spawn"); f.db(0x08); f.pha(); abs(f,0xec,SLOT); f.bne("spawn_store");
 	f.lda_imm(0); f.sta_abs(TTL); f.label("spawn_store"); f.pla(); f.db(0x28); f.sta_abs_x(0x0344); f.rts();
 	f.label("main"); f.jsr(0xe016); f.db(0x08); f.pha(); f.txa(); f.pha(); f.tya(); f.pha();
-	f.jsr(far_call); raw(f,{9,0xff,0x7f});
+	f.jsr(far_call); raw(f,{9,static_cast<byte>(body_at-1),static_cast<byte>((body_at-1)>>8)});
 	f.pla(); f.tay(); f.pla(); f.tax(); f.pla(); f.db(0x28); f.rts();
-	space(rom,9,BODY,body.size()); space(rom,15,cpu_addr,f.size());
+	space(rom,15,cpu_addr,f.size());
 	struct Hook { byte bank; word at; const char* label; };
 	for (const Hook hook : {Hook{14,0x8897,"hit"},Hook{14,0x8203,"hit"},Hook{15,0xc134,"reset"},
 		Hook{15,0xc238,"spawn"},Hook{15,0xdb6e,"main"}}) {
 		klib::Asm6502 code; code.jsr(static_cast<word>(cpu_addr+f.label_position(hook.label)));
 		code.apply_hack_and_clear(rom,hook.bank,hook.at);
 	}
-	body.apply_hack_and_clear(rom,9,BODY);
+	body.apply_hack_and_clear(rom,9,body_at);
 	return f.apply_hack_and_clear_get_next_cpu_addr(rom,15,cpu_addr);
 }

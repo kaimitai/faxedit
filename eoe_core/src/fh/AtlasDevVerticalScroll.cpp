@@ -30,8 +30,9 @@
 // ram: 11 bytes at $04e2-$04ec plus the zero page mirroring shadow $9c.
 // that clears the scheduler core ($04d8-$04de), AtlasDevJumpControl ($04df)
 // and AtlasDevLadderCrown ($04e0-$04e1); the scheduler's POST clients
-// (AtlasDevDayNightCycle, AtlasDevInfectedTint, AtlasDevTimeOfDay) and
-// AtlasDevEnemyHud use the same bytes, so either side refuses the other.
+// (AtlasDevDayNightCycle, AtlasDevInfectedTint, AtlasDevTimeOfDay) use the
+// same bytes, so either side refuses the other. AtlasDevEnemyHud is refused
+// until the pair is tested.
 #include "common/klib/Asm6502.h"
 #include "AtlasDevFrameScheduler.h"
 #include "AtlasDevVerticalScroll.h"
@@ -817,7 +818,7 @@ word fh::HackManager::install_AtlasDevVerticalScroll(const fe::Config& p_config,
 		throw std::runtime_error("AtlasDevVerticalScroll: shares ram $04e2-$04ec with the scheduler POST clients "
 			"(AtlasDevDayNightCycle, AtlasDevInfectedTint, AtlasDevTimeOfDay)");
 	if (p_rom[klib::Asm6502::get_file_offset(OVERLAY_BANK, ENEMY_HUD_HIT)] == 0x20)
-		throw std::runtime_error("AtlasDevVerticalScroll: shares ram $04e3-$04e9 with AtlasDevEnemyHud");
+		throw std::runtime_error("AtlasDevVerticalScroll: is not supported with AtlasDevEnemyHud");
 
 	// placed is what bank, addr and sram move: the banked part, or with
 	// bank=15 or sram both parts, the resident part first. fixed stays at the

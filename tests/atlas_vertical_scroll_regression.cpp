@@ -200,12 +200,12 @@ namespace {
 			if (a[off] == 9 && b[off] == 11) ++own;
 		}
 		require(own == std::size(OWN_BANK), "bank=11: seven stubs map bank 11");
-		// AtlasDevEnemyHud after it is refused: they share $04e3-$04e9
+		// AtlasDevEnemyHud after it is refused: the pair is untested
 		auto d{ vanilla_rom() };
 		bool refused{ false };
 		try { fh::HackManager{}.install_general_hacks(config(d, "us"), d, 15, ORG, 0xfff0,
 			hacks("AtlasDevVerticalScroll\nAtlasDevEnemyHud"), nullptr); }
-		catch (const std::runtime_error& e) { refused = std::string{ e.what() }.find("AtlasDevEnemyHud: shares ram") != std::string::npos; }
+		catch (const std::runtime_error& e) { refused = std::string{ e.what() }.find("AtlasDevEnemyHud: is not supported with AtlasDevVerticalScroll") != std::string::npos; }
 		require(refused, "AtlasDevEnemyHud after the scroll must be refused");
 
 		// bank=15 and sram=true carry the same image, gate, fixed part and

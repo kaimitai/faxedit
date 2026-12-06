@@ -1437,12 +1437,6 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		if (enemy_hud && hack.get_type() == GeneralHackLib::AtlasDevEnemyStats)
 			throw std::runtime_error("AtlasDevEnemyHud: list AtlasDevEnemyStats before the HUD");
 	}
-	if (enemy_hud) for (const auto& hack : p_hacks)
-		if (hack.get_type() == GeneralHackLib::AtlasDevFrameScheduler ||
-			hack.get_type() == GeneralHackLib::AtlasDevDayNightCycle ||
-			hack.get_type() == GeneralHackLib::AtlasDevInfectedTint ||
-			hack.get_type() == GeneralHackLib::AtlasDevTimeOfDay)
-			throw std::runtime_error("AtlasDevEnemyHud: scheduler roles cannot share its RAM reservation");
 
 	std::size_t crown_count{ 0 };
 	bool ladder_exit{ false };
