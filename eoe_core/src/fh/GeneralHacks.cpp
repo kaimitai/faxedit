@@ -959,6 +959,9 @@ word fh::HackManager::install_Misc(const fe::Config& p_config, std::vector<byte>
 	const bool preserve_red_potion{ p_hack.bool_or("preserve_red_potion", false) };
 	const bool preserve_elixir{ p_hack.bool_or("preserve_elixir", false) };
 
+	const bool disable_glove_xp{ !p_hack.bool_or("glove_xp", true) };
+	const bool disable_ointment_xp{ !p_hack.bool_or("ointment_xp", true) };
+
 	klib::Asm6502 code;
 
 	if (startmenu) {
@@ -1009,6 +1012,15 @@ word fh::HackManager::install_Misc(const fe::Config& p_config, std::vector<byte>
 	if (preserve_elixir) {
 		code.nop(8);
 		code.apply_hack_and_clear(p_rom, 15, ROM::UseElixir);
+	}
+
+	if (disable_glove_xp) {
+		code.rts();
+		code.apply_hack_and_clear(p_rom, 15, ROM::Player_PickUpGlove_AddXP);
+	}
+	if (disable_ointment_xp) {
+		code.rts();
+		code.apply_hack_and_clear(p_rom, 15, ROM::Player_PickUpOintment_AddXP);
 	}
 
 	return cpu_addr;

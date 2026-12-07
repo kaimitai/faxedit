@@ -1168,6 +1168,8 @@ A collection of small gameplay and quality-of-life tweaks that do not warrant th
 | `preserve_wingboots` | `false` | Keep the Wing Boots after use |
 | `preserve_red_potion` | `false` | Keep the Red Potion after use |
 | `preserve_elixir` | `false` | Keep the Elixir after (automatic) use |
+| `glove_xp` | `true` | Award 100 XP when picking up a Glove |
+| `ointment_xp` | `true` | Award 100 XP when picking up an Ointment |
 
 Any parameter may be omitted to leave the corresponding game behavior unchanged.
 
