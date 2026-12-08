@@ -13,14 +13,14 @@
 #include <vector>
 
 // fast blink: a screen change that blanks and redraws the screen (going up
-// or down, an area without smooth scrolling, or left and right with
-// AtlasDevScreenTransition) spends about 16 frames before play resumes. about
-// half of that is waiting: two frame waits inside the sprite setup, the
-// enemy graphics trickling through the ppu queue a few tiles a frame, and a
-// two frame wait for the display to go dark. this hack turns the display
-// and the frame handlers off first and runs the same steps back to back,
-// with the queue drained on the spot, so a change takes about 8 frames.
-// the screen that comes up is the same, byte for byte.
+// or down, or left and right with AtlasDevScreenTransition) spends about 16
+// frames before play resumes. about half of that is waiting: two frame waits
+// inside the sprite setup, the enemy graphics trickling through the ppu
+// queue a few tiles a frame, and a two frame wait for the display to go
+// dark. this hack turns the display and the frame handlers off first and
+// runs the same steps back to back, with the queue drained on the spot, so a
+// change takes about 8 frames. the screen that comes up is the same, byte
+// for byte.
 //
 // the blank path in Game_MainLoop becomes a jump to the new path. two queue
 // waits get a short stub each: PPUBuffer_WaitForCapacity runs a drain call

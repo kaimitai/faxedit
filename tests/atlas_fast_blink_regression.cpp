@@ -138,32 +138,32 @@ int main() {
 			expect(rom, vanilla_rom(), shape.regions, spec);
 		}
 		{
-			// after AtlasDevScreenTransition h=blink (a 26 byte stub at the origin) the body
-			// and its two wait hooks sit 26 bytes further up
+			// after AtlasDevScreenTransition h=blink (a 33 byte stub at the origin) the body
+			// and its two wait hooks sit 33 bytes further up
 			auto rom{ vanilla_rom() };
-			require(install(rom, "AtlasDevScreenTransition h=blink") == 26, "the transition stub takes 26 bytes");
-			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 26)) == 68, "fast blink after the transition: size");
+			require(install(rom, "AtlasDevScreenTransition h=blink") == 33, "the transition stub takes 33 bytes");
+			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 33)) == 68, "fast blink after the transition: size");
 			expect(rom, vanilla_rom(), {
 				{ 15, 0xdb8b, "20cefc901fea" },
-				{ 15, 0xfcce, "a654bde4fcf0023860e002900238601860a554c9026001010101" },
-				{ 15, 0xdb91, "4ce8fceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" },
-				{ 15, 0xcfca, "4c0efdeaeaea" },
-				{ 15, 0xcff4, "4c1efdeaeaeaea" },
-				{ 15, 0xfce8, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db20d0cfb00aa513d0f7203ccf4c0efd60a513f007a520c51fd0fa604cfbcf" },
-			}, "AtlasDevScreenTransition h=blink then AtlasDevFastBlink");
-		}
-		{
-			// and with a flag on the transition, a 33 byte stub, everything moves 33
-			auto rom{ vanilla_rom() };
-			require(install(rom, "AtlasDevScreenTransition h=blink flag=168") == 33, "the flagged transition takes 33 bytes");
-			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 33)) == 68, "fast blink after the flagged transition: size");
-			expect(rom, vanilla_rom(), {
-				{ 15, 0xdb8b, "20cefc901fea" },
-				{ 15, 0xfcce, "ad16012901f011a654bdebfcf0023860e002900238601860a554c9026001010101" },
+				{ 15, 0xfcce, "a654bdebfcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
 				{ 15, 0xdb91, "4ceffceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" },
 				{ 15, 0xcfca, "4c15fdeaeaea" },
 				{ 15, 0xcff4, "4c25fdeaeaeaea" },
 				{ 15, 0xfcef, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db20d0cfb00aa513d0f7203ccf4c15fd60a513f007a520c51fd0fa604cfbcf" },
+			}, "AtlasDevScreenTransition h=blink then AtlasDevFastBlink");
+		}
+		{
+			// and with a flag on the transition, a 40 byte stub, everything moves 40
+			auto rom{ vanilla_rom() };
+			require(install(rom, "AtlasDevScreenTransition h=blink flag=168") == 40, "the flagged transition takes 40 bytes");
+			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 40)) == 68, "fast blink after the flagged transition: size");
+			expect(rom, vanilla_rom(), {
+				{ 15, 0xdb8b, "20cefc901fea" },
+				{ 15, 0xfcce, "ad16012901f018a654bdf2fcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
+				{ 15, 0xdb91, "4cf6fceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" },
+				{ 15, 0xcfca, "4c1cfdeaeaea" },
+				{ 15, 0xcff4, "4c2cfdeaeaeaea" },
+				{ 15, 0xfcf6, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db20d0cfb00aa513d0f7203ccf4c1cfd60a513f007a520c51fd0fa604cfbcf" },
 			}, "AtlasDevScreenTransition h=blink flag=168 then AtlasDevFastBlink");
 		}
 		{

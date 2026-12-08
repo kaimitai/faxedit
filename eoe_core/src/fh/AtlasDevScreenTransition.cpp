@@ -1,6 +1,7 @@
 #include "HackManager.h"
 #include "fe/Config.h"
 #include "common/klib/Asm6502.h"
+#include "fh_constants.h"
 
 #include <algorithm>
 #include <array>
@@ -19,15 +20,17 @@
 // change can slide one way and blank another; a blank takes about 16 frames
 // where a slide takes about 72.
 //
-// the main loop picks between the two at $db86: an area whose smooth flag
-// ($042f) is clear always blanks, and otherwise the lda/cmp/bcc at $db8b
-// decides by direction. this hack replaces the lda and cmp with a call to a
-// subroutine in bank 15 that reads a four byte table with the direction in x
-// and leaves carry set to blank, clear to slide. the bcc after it is untouched
-// and still lands on the slide.
+// the main loop picks between the two at $db86: it blanks while $042f is
+// clear, which is only before the game starts, and otherwise the lda/cmp/bcc
+// at $db8b decides by direction. this hack replaces the lda and cmp with a
+// call to a subroutine in bank 15 that reads a four byte table with the
+// direction in x and leaves carry set to blank, clear to slide. the bcc after
+// it is untouched and still lands on the slide.
 //
-// the smooth flag is read first and nothing here changes it, so the table
-// applies only in areas that allow smooth scrolling.
+// the hero walks 4 px on each redraw step while $b4 is under 4. a redraw to
+// the right takes 256 steps, but one to the left takes 264, so $b4 wraps past
+// 0 again and he walks a block too far. a left blink starts $b4 at 8, so he
+// walks once and lands where the slide leaves him.
 //
 // up=scroll and down=scroll need AtlasDevVerticalScroll, which supplies the
 // vertical slide; the vanilla slide assumes a horizontal move. list that hack
@@ -164,6 +167,13 @@ word fh::HackManager::install_AtlasDevScreenTransition(const fe::Config&, std::v
 	code.ldx_zp(DIRECTION);
 	code.lda_abs_x("@table");
 	code.beq("@want_scroll");
+	if (table[0] == BLINK) {
+		code.txa();
+		code.bne("@not_left");
+		code.lda_imm(0x08);
+		code.sta_zp(RAM::ZP_Screen_ScrollPlayerTransitionCounter);
+		code.label("@not_left");
+	}
 	code.sec(); code.rts();
 	code.label("@want_scroll");
 	code.cpx_imm(0x02);

@@ -2213,7 +2213,7 @@ direction, so a horizontal screen change can blank as well.
 
 | | |
 | --- | --- |
-| space | 26 bytes of bank 15 (33 with `flag`) |
+| space | 26 bytes of bank 15, 7 more when `left` blinks and 7 more with `flag` |
 | ram | none |
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n`, `mode=vanilla` installs nothing |
@@ -2232,18 +2232,19 @@ direction, so a horizontal screen change can blank as well.
 | `mode` | | `vanilla` installs nothing |
 
 A direction given by name wins over `h` or `v`, so `h=blink right=scroll`
-blanks only to the left. Areas without smooth scrolling always blank, as in
-the stock game. `up=scroll` and `down=scroll` need AtlasDevVerticalScroll,
-which supplies the vertical slide, listed before this hack; without it they
-are refused. Every parameter is checked, even with `mode=vanilla`.
+blanks only to the left. A left blink puts the hero at the edge of the new
+screen, as the slide does. `up=scroll` and `down=scroll` need
+AtlasDevVerticalScroll, which supplies the vertical slide, listed before
+this hack; without it they are refused. Every parameter is checked, even
+with `mode=vanilla`.
 
 `flag=n` lets a script grant or remove the behavior with `SetFlag` and
 `ClearFlag`. A clear flag, like `mode=vanilla`, is the stock choice.
 
-Uses 26 bytes of bank 15 free space, or 33 with a flag, and rewrites the
-six bytes at $DB8B that choose between the two, which become a call to the
-new code. When every direction keeps its stock choice nothing is
-installed.
+Uses 26 bytes of bank 15 free space, 7 more when `left` blinks and 7 more
+with a flag, and rewrites the six bytes at $DB8B that choose between the
+two, which become a call to the new code. When every direction keeps its
+stock choice nothing is installed.
 
 ```
 AtlasDevScreenTransition h=blink
@@ -2256,12 +2257,12 @@ AtlasDevScreenTransition left=blink
 ### AtlasDevFastBlink
 
 A screen change that blanks and redraws the screen takes about a quarter
-of a second in the stock game: going up or down, in an area without
-smooth scrolling, or wherever AtlasDevScreenTransition picks `blink`. About half
-of it is waiting, a frame at a time, for the enemy graphics to reach the
-video chip and for the display to go dark. This hack turns the display
-off first and runs the same steps back to back, so a change takes about
-half as long. The screen that comes up is the same.
+of a second in the stock game: going up or down, or wherever
+AtlasDevScreenTransition picks `blink`. About half of it is waiting, a
+frame at a time, for the enemy graphics to reach the video chip and for
+the display to go dark. This hack turns the display off first and runs
+the same steps back to back, so a change takes about half as long. The
+screen that comes up is the same.
 
 | | |
 | --- | --- |

@@ -41,21 +41,21 @@ namespace {
 		// which is what the game already does, so nothing is installed
 		{ "AtlasDevScreenTransition", 0, {
 		} },
-		{ "AtlasDevScreenTransition h=blink", 26, {
+		{ "AtlasDevScreenTransition h=blink", 33, {
 			{ 15, 0xdb8b, SITE_HEX.c_str() },
-			{ 15, 0xfcce, "a654bde4fcf0023860e002900238601860a554c9026001010101" },
+			{ 15, 0xfcce, "a654bdebfcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
 		} },
-		{ "AtlasDevScreenTransition left=blink", 26, {
+		{ "AtlasDevScreenTransition left=blink", 33, {
 			{ 15, 0xdb8b, SITE_HEX.c_str() },
-			{ 15, 0xfcce, "a654bde4fcf0023860e002900238601860a554c9026001000101" },
+			{ 15, 0xfcce, "a654bdebfcf0098ad004a90885b43860e002900238601860a554c9026001000101" },
 		} },
-		{ "AtlasDevScreenTransition h=blink flag=176", 33, {
+		{ "AtlasDevScreenTransition h=blink flag=176", 40, {
 			{ 15, 0xdb8b, SITE_HEX.c_str() },
-			{ 15, 0xfcce, "ad17012901f011a654bdebfcf0023860e002900238601860a554c9026001010101" },
+			{ 15, 0xfcce, "ad17012901f018a654bdf2fcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
 		} },
-		{ "AtlasDevScreenTransition h=blink flag=7", 33, {
+		{ "AtlasDevScreenTransition h=blink flag=7", 40, {
 			{ 15, 0xdb8b, SITE_HEX.c_str() },
-			{ 15, 0xfcce, "ad01012980f011a654bdebfcf0023860e002900238601860a554c9026001010101" },
+			{ 15, 0xfcce, "ad01012980f018a654bdf2fcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
 		} },
 		{ "AtlasDevScreenTransition mode=vanilla", 0, {
 		} },
