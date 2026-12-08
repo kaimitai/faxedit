@@ -121,9 +121,12 @@ word fh::HackManager::install_AtlasDevFastBlink(const fe::Config& p_config, std:
 	code.sta_zp(RAM::ZP_PPU_ForceLowerPatternTables);
 	code.sta_abs(fh::PPU::PPU_MASK);
 	for (const word target : { ROM::PPUBuffer_DrawAll, ROM::Screen_ResetSpritesForGamePlay, ROM::Screen_ClearSprites,
-		ROM::Screen_LoadSpriteInfo, ROM::EntityChrPass, ROM::PPUBuffer_DrawAll, ROM::Game_UpdateForScroll,
-		ROM::Screen_ResetForGamePlay })
+		ROM::Screen_LoadSpriteInfo, ROM::EntityChrPass, ROM::PPUBuffer_DrawAll, ROM::Game_UpdateForScroll })
 		code.jsr(target);
+	// so an nmi before the main loop's frame wait still does the oam dma
+	code.lda_imm(0);
+	code.sta_zp(RAM::ZP_FrameHandshake);
+	code.jsr(ROM::Screen_ResetForGamePlay);
 	code.jmp(ROM::Game_MainLoop);
 	// the capacity wait: no room and handlers on waits for the nmi as stock; handlers off runs a drain call
 	code.label("@wfc");

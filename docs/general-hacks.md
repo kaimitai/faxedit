@@ -2266,7 +2266,7 @@ screen that comes up is the same.
 
 | | |
 | --- | --- |
-| space | 68 bytes of bank 15 (105 with `flag`); with `sram=true`, 68 bytes of SRAM |
+| space | 72 bytes of bank 15 (109 with `flag`); with `sram=true`, 72 bytes of SRAM |
 | ram | none |
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n`, `mode=vanilla` installs nothing |
@@ -2282,14 +2282,14 @@ screen that comes up is the same.
 `flag=n` lets a script grant or remove the behavior with `SetFlag` and
 `ClearFlag`. A clear flag, like `mode=vanilla`, is the stock change.
 
-Uses 68 bytes of bank 15 free space, or 105 with a flag, and rewrites 43
+Uses 72 bytes of bank 15 free space, or 109 with a flag, and rewrites 43
 bytes of stock code in place: the blank path at $DB91 and the two waits
 of the video queue at $CFCA and $CFF4, which become jumps to the new
 code. With the frame handlers on the two waits behave as before.
 
 With `sram=true` the code runs from the SRAM code area, and bank 15
-keeps no bytes of its own; the code takes 68 bytes of the SRAM code
-area, or 105 with a flag. There is no `bank`: the video queue waits are
+keeps no bytes of its own; the code takes 72 bytes of the SRAM code
+area, or 109 with a flag. There is no `bank`: the video queue waits are
 reached from text, HUD, password and graphics code in banks 12 and 15
 with any bank mapped, so the code can only be in bank 15 or in SRAM.
 

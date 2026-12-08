@@ -43,33 +43,33 @@ namespace {
 	const std::string REDRAW_HEX{ "2048e020e7d2201dd6a554c902b005a50cd0ed60a557d0e860" };
 
 	const std::string PLAIN_BODY{
-		"a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db"
-		"20d0cfb00aa513d0f7203ccf4cf4fc60a513f007a520c51fd0fa604cfbcf" };
+		"a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdda90085102017cb4c45db"
+		"20d0cfb00aa513d0f7203ccf4cf8fc60a513f007a520c51fd0fa604cfbcf" };
 	const std::string FLAG_TAIL{
 		"2047cb2025ca2030c120b4c12025ca208dc220f7ca200fdd2017cb4c45db"
-		"a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db"
-		"20d0cfb00aa513d0f7203ccf4c19fd60a513f007a520c51fd0fa604cfbcf" };
+		"a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdda90085102017cb4c45db"
+		"20d0cfb00aa513d0f7203ccf4c1dfd60a513f007a520c51fd0fa604cfbcf" };
 	const std::string PATH_HOOK{ "4ccefceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" };
 
 	struct Region { byte bank; word cpu; std::string hex; };
 	struct Shape { const char* spec; std::size_t size; std::vector<Region> regions; };
 	const std::vector<Shape> SHAPES{
-		{ "AtlasDevFastBlink", 68, {
+		{ "AtlasDevFastBlink", 72, {
 			{ 15, 0xdb91, PATH_HOOK },
-			{ 15, 0xcfca, "4cf4fceaeaea" },
-			{ 15, 0xcff4, "4c04fdeaeaeaea" },
+			{ 15, 0xcfca, "4cf8fceaeaea" },
+			{ 15, 0xcff4, "4c08fdeaeaeaea" },
 			{ 15, 0xfcce, PLAIN_BODY },
 		} },
-		{ "AtlasDevFastBlink flag=176", 105, {
+		{ "AtlasDevFastBlink flag=176", 109, {
 			{ 15, 0xdb91, PATH_HOOK },
-			{ 15, 0xcfca, "4c19fdeaeaea" },
-			{ 15, 0xcff4, "4c29fdeaeaeaea" },
+			{ 15, 0xcfca, "4c1dfdeaeaea" },
+			{ 15, 0xcff4, "4c2dfdeaeaeaea" },
 			{ 15, 0xfcce, "ad17012901d01e" + FLAG_TAIL },
 		} },
-		{ "AtlasDevFastBlink flag=7", 105, {
+		{ "AtlasDevFastBlink flag=7", 109, {
 			{ 15, 0xdb91, PATH_HOOK },
-			{ 15, 0xcfca, "4c19fdeaeaea" },
-			{ 15, 0xcff4, "4c29fdeaeaeaea" },
+			{ 15, 0xcfca, "4c1dfdeaeaea" },
+			{ 15, 0xcff4, "4c2dfdeaeaeaea" },
 			{ 15, 0xfcce, "ad01012980d01e" + FLAG_TAIL },
 		} },
 		{ "AtlasDevFastBlink mode=vanilla", 0, {
@@ -142,28 +142,28 @@ int main() {
 			// and its two wait hooks sit 33 bytes further up
 			auto rom{ vanilla_rom() };
 			require(install(rom, "AtlasDevScreenTransition h=blink") == 33, "the transition stub takes 33 bytes");
-			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 33)) == 68, "fast blink after the transition: size");
+			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 33)) == 72, "fast blink after the transition: size");
 			expect(rom, vanilla_rom(), {
 				{ 15, 0xdb8b, "20cefc901fea" },
 				{ 15, 0xfcce, "a654bdebfcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
 				{ 15, 0xdb91, "4ceffceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" },
-				{ 15, 0xcfca, "4c15fdeaeaea" },
-				{ 15, 0xcff4, "4c25fdeaeaeaea" },
-				{ 15, 0xfcef, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db20d0cfb00aa513d0f7203ccf4c15fd60a513f007a520c51fd0fa604cfbcf" },
+				{ 15, 0xcfca, "4c19fdeaeaea" },
+				{ 15, 0xcff4, "4c29fdeaeaeaea" },
+				{ 15, 0xfcef, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdda90085102017cb4c45db20d0cfb00aa513d0f7203ccf4c19fd60a513f007a520c51fd0fa604cfbcf" },
 			}, "AtlasDevScreenTransition h=blink then AtlasDevFastBlink");
 		}
 		{
 			// and with a flag on the transition, a 40 byte stub, everything moves 40
 			auto rom{ vanilla_rom() };
 			require(install(rom, "AtlasDevScreenTransition h=blink flag=168") == 40, "the flagged transition takes 40 bytes");
-			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 40)) == 68, "fast blink after the flagged transition: size");
+			require(install(rom, "AtlasDevFastBlink", static_cast<word>(ORG + 40)) == 72, "fast blink after the flagged transition: size");
 			expect(rom, vanilla_rom(), {
 				{ 15, 0xdb8b, "20cefc901fea" },
 				{ 15, 0xfcce, "ad16012901f018a654bdf2fcf0098ad004a90885b43860e002900238601860a554c9026001010101" },
 				{ 15, 0xdb91, "4cf6fceaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaea" },
-				{ 15, 0xcfca, "4c1cfdeaeaea" },
-				{ 15, 0xcff4, "4c2cfdeaeaeaea" },
-				{ 15, 0xfcf6, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdd2017cb4c45db20d0cfb00aa513d0f7203ccf4c1cfd60a513f007a520c51fd0fa604cfbcf" },
+				{ 15, 0xcfca, "4c20fdeaeaea" },
+				{ 15, 0xcff4, "4c30fdeaeaeaea" },
+				{ 15, 0xfcf6, "a90085148513855b8d012020fbcf2047cb2030c120b4c1208dc220fbcf200fdda90085102017cb4c45db20d0cfb00aa513d0f7203ccf4c20fd60a513f007a520c51fd0fa604cfbcf" },
 			}, "AtlasDevScreenTransition h=blink flag=168 then AtlasDevFastBlink");
 		}
 		{
@@ -187,7 +187,7 @@ int main() {
 			install(rom, "AtlasDevFastBlink");   // installed once already
 			refused(rom, "AtlasDevFastBlink", "a second install");
 		}
-		for (const auto& [spec, last] : { std::pair{ "AtlasDevFastBlink", word{ 0xfd11 } }, std::pair{ "AtlasDevFastBlink flag=176", word{ 0xfd36 } } }) {
+		for (const auto& [spec, last] : { std::pair{ "AtlasDevFastBlink", word{ 0xfd15 } }, std::pair{ "AtlasDevFastBlink flag=176", word{ 0xfd3a } } }) {
 			// bank 15 space already used: at the body's third byte, and at its last byte
 			for (const word site : { word{ 0xfcd0 }, last }) {
 				auto rom{ vanilla_rom() };
@@ -208,9 +208,9 @@ int main() {
 			manager.init_sram_state(cfg);
 			const auto usage{ manager.install_general_hacks(cfg, rom, 15, ORG, 0xfff0,
 				fh::filter_general_hacks(15, fh::parse_general_hacks("AtlasDevFastBlink sram=true")), nullptr) };
-			require(usage.sram_used == 68, "sram=true: 68 bytes of sram");
-			for (const auto& [site, plain_to] : { std::pair{ word{ 0xdb91 }, ORG }, std::pair{ word{ 0xcfca }, word{ 0xfcf4 } },
-				std::pair{ word{ 0xcff4 }, word{ 0xfd04 } } }) {
+			require(usage.sram_used == 72, "sram=true: 72 bytes of sram");
+			for (const auto& [site, plain_to] : { std::pair{ word{ 0xdb91 }, ORG }, std::pair{ word{ 0xcfca }, word{ 0xfcf8 } },
+				std::pair{ word{ 0xcff4 }, word{ 0xfd08 } } }) {
 				const auto off{ klib::Asm6502::get_file_offset(15, site) };
 				const word to{ static_cast<word>(rom[off + 1] | (rom[off + 2] << 8)) };
 				require(to == plain_to - ORG + SRAM_CODE, "sram=true: a hook does not enter sram");

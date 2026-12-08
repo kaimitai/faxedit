@@ -299,6 +299,7 @@ namespace fh {
 		constexpr byte ZP_CameraNametableParity{ 0x0d };
 		constexpr byte ZP_PanLoadCounter{ 0x45 };
 		constexpr byte ZP_PanParkedX{ 0xb2 };
+		constexpr byte ZP_FrameHandshake{ 0x10 };
 		constexpr byte ZP_Game_InterruptHandlersEnabled{ 0x13 };
 		constexpr byte ZP_PauseInterruptCounter{ 0x14 };
 		constexpr byte ZP_Joy1_ButtonMask{ 0x16 };
