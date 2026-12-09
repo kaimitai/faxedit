@@ -20,7 +20,7 @@
 
 fe::MainWindow::MainWindow(SDL_Renderer* p_rnd, const std::string& p_filepath,
 	const std::string& p_region) :
-	m_sel_chunk{ 0 }, m_sel_screen{ 0 }, m_sel_door{ 0 },
+	m_sel_chunk{ 0 }, m_sel_door{ 0 },
 	m_sel_sprite{ 0 }, m_sel_tile_x{ 0 }, m_sel_tile_y{ 0 },
 	m_sel_tile_x2{ 16 }, m_sel_tile_y2{ 0 },
 	m_gfx{ fe::gfx(p_rnd, c::TILEMAP_VIEW_PX_W, c::TILEMAP_VIEW_PX_H) },
@@ -802,9 +802,11 @@ void fe::MainWindow::load_rom(SDL_Renderer* p_rnd, const std::string& p_filepath
 		if (!hacks.empty())
 			add_message(std::format("Managed Hacks: {}", hacks), MsgType::Info);
 
+		init_world_navigation(true);
+
 		if (!m_game->m_chunks.empty()) {
-			m_atlas_new_palette_no = m_game->get_default_palette_no(0, 0);
-			m_atlas_new_tileset_no = m_game->get_default_tileset_no(0, 0);
+			m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
+			m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 		}
 
 		m_undo.reset();
@@ -1552,11 +1554,14 @@ std::size_t fe::MainWindow::get_selected_world() const {
 }
 
 std::size_t fe::MainWindow::get_selected_screen() const {
-	return m_sel_screen;
+	return m_world_navigation_states.at(get_selected_world()).screen;
 }
 
 bool fe::MainWindow::select_world(std::size_t p_world) {
-	return navigate_to(p_world, 0);
+	if (p_world >= m_world_navigation_states.size())
+		return false;
+
+	return navigate_to(p_world, m_world_navigation_states[p_world].screen);
 }
 
 bool fe::MainWindow::select_screen(std::size_t p_screen) {
@@ -1568,7 +1573,7 @@ bool fe::MainWindow::navigate_to(std::size_t p_world, std::size_t p_screen) {
 		return false;
 
 	m_sel_chunk = p_world;
-	m_sel_screen = p_screen;
+	m_world_navigation_states.at(p_world).screen = p_screen;
 
 	return true;
 }
@@ -1597,4 +1602,18 @@ bool fe::MainWindow::validate_selection(bool p_clamp_screen) {
 	navigate_to(l_world, l_screen);
 
 	return false;
+}
+
+void fe::MainWindow::init_world_navigation(bool p_reset) {
+	if (p_reset)
+		m_world_navigation_states.clear();
+
+	m_world_navigation_states.resize(m_game->m_chunks.size());
+
+	for (std::size_t i{ 0 }; i < m_world_navigation_states.size(); ++i) {
+		auto& l_state{ m_world_navigation_states[i] };
+
+		if (l_state.screen >= m_game->m_chunks[i].m_screens.size())
+			l_state.screen = 0;
+	}
 }

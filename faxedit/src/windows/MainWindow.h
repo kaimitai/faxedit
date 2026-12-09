@@ -93,6 +93,10 @@ namespace fe {
 		void zoom_out(const Viewport& p_vp);
 	};
 
+	struct WorldNavigationState {
+		std::size_t screen{ 0 };
+	};
+
 	class MainWindow {
 
 		// message callback for reports from eoe_core
@@ -113,10 +117,11 @@ namespace fe {
 		Camera camera;
 
 		// selectors
-		// TODO: Move to separate struct, and turn suitable vars into local statics instead of class members
+		std::vector<WorldNavigationState> m_world_navigation_states;
+
 		std::size_t
-			// world, screen
-			m_sel_chunk, m_sel_screen,
+			// world
+			m_sel_chunk,
 			// screen objects
 			m_sel_door, m_sel_sprite,
 			// tilemap editor
@@ -248,6 +253,7 @@ namespace fe {
 		bool navigate_to(std::size_t p_world, std::size_t p_screen);
 		bool is_valid_selection(std::size_t p_world, std::size_t p_screen) const;
 		bool validate_selection(bool p_clamp_screen = false);
+		void init_world_navigation(bool p_reset);
 
 		// logical helper functions
 		void set_atlas_update_values(void);
