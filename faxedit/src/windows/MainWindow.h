@@ -207,9 +207,6 @@ namespace fe {
 		void add_message(const std::string& p_msg, fe::MsgType p_type = fe::MsgType::Info,
 			bool p_allow_repeat = false);
 
-		std::optional<byte> show_screen_scroll_section(const std::string& p_direction,
-			std::size_t p_screen_count, std::optional<byte> p_scroll_data);
-
 		std::optional<std::pair<byte, byte>> show_position_slider(byte p_x, byte p_y);
 		void show_world_screen_slider(std::size_t& p_world, std::size_t& p_screen);
 		void show_sprite_screen(fe::Sprite_set& p_sprites, std::size_t& p_sel_sprite);
@@ -244,8 +241,12 @@ namespace fe {
 		void enter_randomizer_stage_door(const fe::Door& p_door);
 
 		// selection helpers
-		std::size_t get_selected_world() const;
-		std::size_t get_selected_screen() const;
+		std::size_t get_selected_world(void) const;
+		std::size_t get_selected_screen(void) const;
+		void select_world(std::size_t p_world);
+		void select_screen(std::size_t p_screen);
+		void navigate_to(std::size_t p_world, std::size_t p_screen);
+		void validate_selection(void);
 
 		// logical helper functions
 		void set_atlas_update_values(void);

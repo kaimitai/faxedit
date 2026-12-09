@@ -685,17 +685,22 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 				m_cache.m_labels_worlds.at(get_selected_world()),
 				get_selected_world(), m_game->m_chunks.size()).c_str());
 
+			auto l_world_no{ get_selected_world() };
+
 			if (fe::ui::imgui_slider_with_arrows("##ws", "",
-				m_sel_chunk, static_cast<std::size_t>(0), m_game->m_chunks.size() - 1)) {
-				m_sel_screen = 0;
+				l_world_no, static_cast<std::size_t>(0), m_game->m_chunks.size() - 1)) {
+				select_world(l_world_no);
 				m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 				m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
 			}
 
 			ImGui::SeparatorText(std::format("Selected Screen: #{} of {}", get_selected_screen(), m_game->m_chunks.at(get_selected_world()).m_screens.size()).c_str());
 
+			auto l_screen_no{ get_selected_screen() };
+
 			if (fe::ui::imgui_slider_with_arrows("##ss", "",
-				m_sel_screen, static_cast<std::size_t>(0), m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1)) {
+				l_screen_no, static_cast<std::size_t>(0), m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1)) {
+				select_screen(l_screen_no);
 				m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 				if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 					m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
@@ -748,7 +753,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 					add_message(std::format("Added new screen to world {}", get_selected_world()), fe::MsgType::Success, true);
 				}
 
-				m_sel_screen = l_chunk.m_screens.size() - 1;
+				select_screen(l_chunk.m_screens.size() - 1);
 			}
 
 			ImGui::SameLine();
@@ -766,7 +771,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 					m_undo->clear_history(get_selected_world());
 
 					if (get_selected_screen() >= l_chunk.m_screens.size())
-						--m_sel_screen;
+						select_screen(get_selected_screen() - 1);
 
 					if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 						set_atlas_update_values();
@@ -853,50 +858,6 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 	ImGui::End();
 }
 
-std::optional<byte> fe::MainWindow::show_screen_scroll_section(const std::string& p_direction,
-	std::size_t p_screen_count, std::optional<byte> p_scroll_data) {
-
-	std::optional<byte> l_result{ p_scroll_data };
-
-	ImGui::PushID(p_direction.c_str());
-
-	imgui_text(p_direction);
-
-	ImGui::SameLine();
-
-	if (p_scroll_data.has_value()) {
-		byte l_scroll_val{ p_scroll_data.value() };
-
-		if (ui::imgui_slider_with_arrows(p_direction.c_str(),
-			"", l_scroll_val, 0, p_screen_count - 1))
-			l_result = l_scroll_val;
-
-		ImGui::SameLine();
-
-		if (ui::imgui_button("Delete###dsd", 1, "Remove connection"))
-			l_result = std::nullopt;
-
-		ImGui::SameLine();
-
-		if (ui::imgui_button("Go To###dsgt", 4, "Go to screen"))
-			// just change index, no palette change when scrolling
-			m_sel_screen = p_scroll_data.value();
-	}
-	else {
-		imgui_text(": No scrolling defined");
-
-		ImGui::SameLine();
-
-		if (ui::imgui_button("Add###dsgt", 2, "Create connection"))
-			// default to 0
-			l_result = 0;
-	}
-
-	ImGui::PopID();
-
-	return l_result;
-}
-
 void fe::MainWindow::show_stage_door_data(fe::Door& p_door) {
 	const std::string C_DEFINED_IN_MD{ "Defined in the stage metadata" };
 
@@ -933,7 +894,7 @@ void fe::MainWindow::show_stage_door_data(fe::Door& p_door) {
 
 void fe::MainWindow::scroll_button(std::string p_button_text, std::optional<byte> p_scroll_dest) {
 	if (ui::imgui_button(p_button_text, 4, "", !p_scroll_dest.has_value()))
-		m_sel_screen = p_scroll_dest.value();
+		select_screen(p_scroll_dest.value());
 }
 
 void fe::MainWindow::scroll_left_button(const fe::Screen& p_screen) {
@@ -963,13 +924,12 @@ void fe::MainWindow::enter_door_button(const fe::Screen& p_screen) {
 				enter_randomizer_stage_door(l_door);
 			}
 			else {
-				m_sel_screen = l_door.m_dest_screen_id;
+				select_screen(l_door.m_dest_screen_id);
 				m_atlas_new_palette_no = l_door.m_dest_palette_id;
 			}
 		}
 		else if (l_door.m_door_type == fe::Building) {
-			m_sel_screen = l_door.m_dest_screen_id;
-			m_sel_chunk = c::CHUNK_IDX_BUILDINGS;
+			navigate_to(c::CHUNK_IDX_BUILDINGS, l_door.m_dest_screen_id);
 			m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
 			m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 			m_sel_npc_bundle = l_door.m_npc_bundle;
@@ -984,8 +944,8 @@ void fe::MainWindow::enter_door_button(const fe::Screen& p_screen) {
 				std::size_t l_dest_stage{ l_next ? l_stage.value()->m_next_stage :
 				l_stage.value()->m_prev_stage };
 
-				m_sel_chunk = m_game->m_stages.m_stages[l_dest_stage].m_world_id;
-				m_sel_screen = (l_next ? l_stage.value()->m_next_screen : l_stage.value()->m_prev_screen);
+				navigate_to(m_game->m_stages.m_stages[l_dest_stage].m_world_id,
+					l_next ? l_stage.value()->m_next_screen : l_stage.value()->m_prev_screen);
 				m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
 				m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 			}
@@ -995,14 +955,14 @@ void fe::MainWindow::enter_door_button(const fe::Screen& p_screen) {
 
 	if (get_selected_screen() >= m_game->m_chunks[get_selected_world()].m_screens.size()) {
 		add_message("Invalid door destination", fe::MsgType::Error);
-		m_sel_screen = 0;
+		select_screen(0);
 	}
 }
 
 void fe::MainWindow::transition_sw_button(const fe::Screen& p_screen) {
 	if (ui::imgui_button("Transition (SW)", 4, "Same-World",
 		!p_screen.m_interchunk_scroll.has_value())) {
-		m_sel_screen = p_screen.m_interchunk_scroll.value().m_dest_screen;
+		select_screen(p_screen.m_interchunk_scroll.value().m_dest_screen);
 		m_atlas_new_palette_no = p_screen.m_interchunk_scroll.value().m_palette_id;
 	}
 }
@@ -1010,8 +970,8 @@ void fe::MainWindow::transition_sw_button(const fe::Screen& p_screen) {
 void fe::MainWindow::transition_ow_button(const fe::Screen& p_screen) {
 	if (ui::imgui_button("Transition (OW)", 4, "Other-World",
 		!p_screen.m_intrachunk_scroll.has_value())) {
-		m_sel_chunk = p_screen.m_intrachunk_scroll.value().m_dest_chunk;
-		m_sel_screen = p_screen.m_intrachunk_scroll.value().m_dest_screen;
+		navigate_to(p_screen.m_intrachunk_scroll.value().m_dest_chunk,
+			p_screen.m_intrachunk_scroll.value().m_dest_screen);
 		m_atlas_new_palette_no = p_screen.m_intrachunk_scroll.value().m_palette_id;
 		m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 	}
@@ -1081,8 +1041,8 @@ void fe::MainWindow::show_randomizer_sameworld_door_data(fe::Door& p_door) {
 }
 
 void fe::MainWindow::enter_randomizer_stage_door(const fe::Door& p_door) {
-	m_sel_screen = p_door.m_dest_screen_id;
-	m_sel_chunk = m_game->m_stages.m_stages.at(p_door.m_requirement / 16).m_world_id;
+	navigate_to(m_game->m_stages.m_stages.at(p_door.m_requirement / 16).m_world_id,
+		p_door.m_dest_screen_id);
 	m_atlas_new_palette_no = p_door.m_dest_palette_id;
 	m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 }

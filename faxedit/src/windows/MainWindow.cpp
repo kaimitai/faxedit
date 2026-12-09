@@ -161,16 +161,16 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 				const auto& l_trav_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()) };
 				if (ImGui::IsKeyReleased(ImGuiKey_LeftArrow) &&
 					l_trav_screen.m_scroll_left)
-					m_sel_screen = l_trav_screen.m_scroll_left.value();
+					select_screen(l_trav_screen.m_scroll_left.value());
 				else if (ImGui::IsKeyReleased(ImGuiKey_RightArrow) &&
 					l_trav_screen.m_scroll_right)
-					m_sel_screen = l_trav_screen.m_scroll_right.value();
+					select_screen(l_trav_screen.m_scroll_right.value());
 				else if (ImGui::IsKeyReleased(ImGuiKey_UpArrow) &&
 					l_trav_screen.m_scroll_up)
-					m_sel_screen = l_trav_screen.m_scroll_up.value();
+					select_screen(l_trav_screen.m_scroll_up.value());
 				else if (ImGui::IsKeyReleased(ImGuiKey_DownArrow) &&
 					l_trav_screen.m_scroll_down)
-					m_sel_screen = l_trav_screen.m_scroll_down.value();
+					select_screen(l_trav_screen.m_scroll_down.value());
 			}
 
 			// input handling, move to separate function later
@@ -1552,4 +1552,21 @@ std::size_t fe::MainWindow::get_selected_world() const {
 
 std::size_t fe::MainWindow::get_selected_screen() const {
 	return m_sel_screen;
+}
+
+void fe::MainWindow::select_world(std::size_t p_world) {
+	navigate_to(p_world, 0);
+}
+
+void fe::MainWindow::select_screen(std::size_t p_screen) {
+	navigate_to(get_selected_world(), p_screen);
+}
+
+void fe::MainWindow::navigate_to(std::size_t p_world, std::size_t p_screen) {
+	m_sel_chunk = p_world;
+	m_sel_screen = p_screen;
+}
+
+void fe::MainWindow::validate_selection(void) {
+
 }

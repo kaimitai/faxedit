@@ -112,7 +112,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 						if (l_del_cnt > 0) {
 							m_undo->clear_history(get_selected_world());
 							if (get_selected_screen() >= m_game->m_chunks.at(get_selected_world()).m_screens.size())
-								m_sel_screen = m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1;
+								select_screen(m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1);
 							if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 								set_atlas_update_values();
 						}
@@ -620,7 +620,7 @@ void fe::MainWindow::show_screen_scroll_data(void) {
 
 				if (ImGui::IsKeyDown(ImGuiMod_Ctrl)) {
 					if (ui::imgui_button("Go To", 4)) {
-						m_sel_screen = kv.second.value();
+						select_screen(kv.second.value());
 					}
 				}
 				else if (ui::imgui_button("Delete", 1))
