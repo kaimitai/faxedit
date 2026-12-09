@@ -41,7 +41,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 					bool l_bldg{ get_selected_world() == c::CHUNK_IDX_BUILDINGS };
 
 					if (l_bldg) {
-						show_scene(m_game->m_building_scenes.at(m_sel_screen), true);
+						show_scene(m_game->m_building_scenes.at(get_selected_screen()), true);
 						ImGui::Separator();
 						imgui_text("Building world scenes are set per screen");
 					}
@@ -111,7 +111,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 						// clear undo history for this world if a screen was deleted
 						if (l_del_cnt > 0) {
 							m_undo->clear_history(get_selected_world());
-							if (m_sel_screen >= m_game->m_chunks.at(get_selected_world()).m_screens.size())
+							if (get_selected_screen() >= m_game->m_chunks.at(get_selected_world()).m_screens.size())
 								m_sel_screen = m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1;
 							if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 								set_atlas_update_values();
@@ -588,7 +588,7 @@ void fe::MainWindow::show_stages_data(void) {
 }
 
 void fe::MainWindow::show_screen_scroll_data(void) {
-	auto& l_screen{ m_game->m_chunks[get_selected_world()].m_screens[m_sel_screen] };
+	auto& l_screen{ m_game->m_chunks[get_selected_world()].m_screens[get_selected_screen()] };
 	std::size_t l_scr_count{ m_game->m_chunks[get_selected_world()].m_screens.size() };
 
 	const std::vector<std::string> lc_dirs{ "Left", "Right", "Up", "Down" };
@@ -726,7 +726,7 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 			mt_no_to_regen = m_sel_metatile;
 		}
 
-		std::size_t l_tileset_no{ m_game->get_default_tileset_no(get_selected_world(), m_sel_screen) };
+		std::size_t l_tileset_no{ m_game->get_default_tileset_no(get_selected_world(), get_selected_screen()) };
 		std::size_t l_tileset_start{ m_game->m_tilesets.at(l_tileset_no).start_idx };
 		std::size_t l_tileset_end{ m_game->m_tilesets.at(l_tileset_no).end_index() };
 

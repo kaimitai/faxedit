@@ -887,7 +887,7 @@ void fe::MainWindow::set_world_tileset_tiles(SDL_Renderer* p_rnd, std::size_t p_
 	}
 
 	generate_world_tilesets();
-	if (m_game->get_default_tileset_no(get_selected_world(), m_sel_screen) == p_tileset_no) {
+	if (m_game->get_default_tileset_no(get_selected_world(), get_selected_screen()) == p_tileset_no) {
 		generate_metatile_textures(p_rnd);
 		m_atlas_force_update = true;
 	}
@@ -899,7 +899,7 @@ void fe::MainWindow::set_world_tileset_tiles(SDL_Renderer* p_rnd, std::size_t p_
 	m_game->m_tilesets.at(p_tileset_no).tiles = p_tiles;
 
 	generate_world_tilesets();
-	if (m_game->get_default_tileset_no(get_selected_world(), m_sel_screen) == p_tileset_no) {
+	if (m_game->get_default_tileset_no(get_selected_world(), get_selected_screen()) == p_tileset_no) {
 		generate_metatile_textures(p_rnd);
 		m_atlas_force_update = true;
 	}

@@ -198,10 +198,10 @@ void fe::MainWindow::load_xml(SDL_Renderer* p_rnd) {
 
 		if (get_selected_world() >= m_game->m_chunks.size())
 			m_sel_chunk = 0;
-		if (m_sel_screen >= m_game->m_chunks[get_selected_world()].m_screens.size())
+		if (get_selected_screen() >= m_game->m_chunks[get_selected_world()].m_screens.size())
 			m_sel_screen = 0;
-		m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), m_sel_screen);
-		m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
+		m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
+		m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 
 		add_message("Loaded xml file " + get_xml_path(), fe::MsgType::Success);
 	}

@@ -158,7 +158,7 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 				m_settings.m_show_adjacent_screens = !m_settings.m_show_adjacent_screens;
 			}
 			else {
-				const auto& l_trav_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen) };
+				const auto& l_trav_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()) };
 				if (ImGui::IsKeyReleased(ImGuiKey_LeftArrow) &&
 					l_trav_screen.m_scroll_left)
 					m_sel_screen = l_trav_screen.m_scroll_left.value();
@@ -191,11 +191,11 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 				}
 
 				else if (l_ctrl && ImGui::IsKeyPressed(ImGuiKey_Z)) {
-					if (!m_undo->undo(get_selected_world(), m_sel_screen))
+					if (!m_undo->undo(get_selected_world(), get_selected_screen()))
 						add_message("No tilemap changes to undo", fe::MsgType::Info);
 				}
 				else if (l_ctrl && ImGui::IsKeyPressed(ImGuiKey_Y)) {
-					if (!m_undo->redo(get_selected_world(), m_sel_screen))
+					if (!m_undo->redo(get_selected_world(), get_selected_screen()))
 						add_message("No tilemap changes to redo", fe::MsgType::Info);
 				}
 			}
@@ -281,7 +281,7 @@ void fe::MainWindow::show_output_messages(void) const {
 void fe::MainWindow::draw_metatile_info(std::size_t p_sel_chunk, std::size_t p_sel_screen,
 	std::size_t p_sel_x, std::size_t p_sel_y) {
 
-	byte l_metatile_id{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen).m_tilemap.at(p_sel_y).at(p_sel_x) };
+	byte l_metatile_id{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()).m_tilemap.at(p_sel_y).at(p_sel_x) };
 
 	ImGui::Begin("Metatile##mt");
 
@@ -580,7 +580,7 @@ fe::Size4 fe::MainWindow::get_selection_dims(void) const {
 
 void fe::MainWindow::clipboard_copy(void) {
 	const auto l_rect{ get_selection_dims() };
-	const auto& l_tm{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen).m_tilemap };
+	const auto& l_tm{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()).m_tilemap };
 
 	std::vector<std::vector<byte>> l_clip;
 
@@ -621,7 +621,7 @@ void fe::MainWindow::clipboard_paste(bool l_update_data) {
 						);
 				}
 
-			m_undo->apply_tilemap_edit(get_selected_world(), m_sel_screen,
+			m_undo->apply_tilemap_edit(get_selected_world(), get_selected_screen(),
 				m_sel_tile_x, m_sel_tile_y, l_clip);
 		}
 
@@ -639,7 +639,7 @@ void fe::MainWindow::clipboard_copy_tilemap_changes(bool p_incl_header) {
 	const auto rect{ get_selection_dims() };
 	const auto& tm{
 		m_game->m_chunks.at(get_selected_world())
-			.m_screens.at(m_sel_screen)
+			.m_screens.at(get_selected_screen())
 			.m_tilemap
 	};
 
@@ -647,7 +647,7 @@ void fe::MainWindow::clipboard_copy_tilemap_changes(bool p_incl_header) {
 
 	if (p_incl_header) {
 		text += std::format("world {}\n", get_selected_world());
-		text += std::format("screen {}\n", m_sel_screen);
+		text += std::format("screen {}\n", get_selected_screen());
 		text += "flag ?    ; TODO: specify trigger flag\n\n";
 	}
 
@@ -1183,7 +1183,7 @@ void fe::MainWindow::render_screen_texture(SDL_Renderer* p_rnd) {
 	m_gfx.clear_screen_texture(p_rnd);
 
 	const auto& l_chunk{ m_game->m_chunks.at(get_selected_world()) };
-	const auto& l_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen) };
+	const auto& l_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()) };
 
 	blit_screen_tilemap(p_rnd, l_chunk, l_screen, 0, 0, 16, 13, 0, 0, true);
 
