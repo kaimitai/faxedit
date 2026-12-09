@@ -95,6 +95,7 @@ namespace fe {
 
 	struct WorldNavigationState {
 		std::size_t screen{ 0 };
+		std::size_t palette{ 0 };
 	};
 
 	class MainWindow {
@@ -150,7 +151,7 @@ namespace fe {
 		fe::EditMode m_emode;
 		fe::GfxEditMode m_gfx_emode;
 		std::size_t m_atlas_tileset_no, m_atlas_palette_no,
-			m_atlas_new_tileset_no, m_atlas_new_palette_no;
+			m_atlas_new_tileset_no;
 		bool m_atlas_force_update;
 		std::optional<fe::Game> m_game;
 		fe::gfx m_gfx;
@@ -257,9 +258,8 @@ namespace fe {
 		bool is_valid_selection(std::size_t p_world, std::size_t p_screen) const;
 		bool validate_selection(bool p_clamp_screen = false);
 		void init_world_navigation(bool p_reset);
-
-		// logical helper functions
-		void set_atlas_update_values(void);
+		void select_default_tileset(void);
+		void select_default_palette_and_tileset(void);
 
 		// screen element draw functions
 		void draw_sprites(SDL_Renderer* p_rnd,
@@ -384,7 +384,6 @@ namespace fe {
 		MainWindow(SDL_Renderer* p_rnd,
 			const std::string& p_filepath = std::string(),
 			const std::string& p_region = std::string());
-		void generate_textures(SDL_Renderer* p_rnd);
 		void generate_metatile_textures(SDL_Renderer* p_rnd,
 			std::size_t p_mt_no = 256);
 		void draw(SDL_Renderer* p_rnd);

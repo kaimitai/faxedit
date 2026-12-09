@@ -113,7 +113,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 							m_undo->clear_history(get_selected_world());
 							validate_selection(true);
 							if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
-								set_atlas_update_values();
+								select_default_palette_and_tileset();
 						}
 						add_message(std::format("{} screen(s) deleted from world {}",
 							l_del_cnt, get_selected_world()), fe::MsgType::Info);

@@ -27,7 +27,6 @@ fe::MainWindow::MainWindow(SDL_Renderer* p_rnd, const std::string& p_filepath,
 	m_atlas_palette_no{ 1 },
 	m_atlas_tileset_no{ 1 },
 	m_atlas_new_tileset_no{ 0 },
-	m_atlas_new_palette_no{ 0 },
 	m_atlas_force_update{ true },
 	m_sel_metatile{ 0 },
 	m_sel_npc_bundle{ 0 },
@@ -85,15 +84,6 @@ fe::MainWindow::MainWindow(SDL_Renderer* p_rnd, const std::string& p_filepath,
 		load_rom(p_rnd, p_filepath, p_region);
 
 	m_gfx.generate_icon_overlays(p_rnd);
-}
-
-void fe::MainWindow::generate_textures(SDL_Renderer* p_rnd) {
-
-	// ensure the atlas will be generated
-	m_atlas_new_tileset_no = m_game->get_default_tileset_no(0, 0);
-	select_palette(m_game->get_default_palette_no(0, 0));
-
-	// TODO: generate sprite textures
 }
 
 void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
@@ -806,10 +796,7 @@ void fe::MainWindow::load_rom(SDL_Renderer* p_rnd, const std::string& p_filepath
 
 		init_world_navigation(true);
 
-		if (!m_game->m_chunks.empty()) {
-			select_default_palette();
-			m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
-		}
+		select_default_tileset();
 
 		m_undo.reset();
 		m_undo.emplace(m_game.value());
@@ -1560,7 +1547,7 @@ std::size_t fe::MainWindow::get_selected_screen() const {
 }
 
 std::size_t fe::MainWindow::get_selected_palette(void) const {
-	return m_atlas_new_palette_no;
+	return m_world_navigation_states.at(get_selected_world()).palette;
 }
 
 bool fe::MainWindow::select_world(std::size_t p_world) {
@@ -1575,7 +1562,7 @@ bool fe::MainWindow::select_screen(std::size_t p_screen) {
 }
 
 void fe::MainWindow::select_palette(std::size_t p_palette) {
-	m_atlas_new_palette_no = p_palette;
+	m_world_navigation_states.at(get_selected_world()).palette = p_palette;
 }
 
 void fe::MainWindow::select_default_palette(void) {
@@ -1622,6 +1609,8 @@ void fe::MainWindow::init_world_navigation(bool p_reset) {
 	if (p_reset)
 		m_world_navigation_states.clear();
 
+	const auto l_old_size{ m_world_navigation_states.size() };
+
 	m_world_navigation_states.resize(m_game->m_chunks.size());
 
 	for (std::size_t i{ 0 }; i < m_world_navigation_states.size(); ++i) {
@@ -1629,5 +1618,18 @@ void fe::MainWindow::init_world_navigation(bool p_reset) {
 
 		if (l_state.screen >= m_game->m_chunks[i].m_screens.size())
 			l_state.screen = 0;
+
+		if (i >= l_old_size ||
+			l_state.palette >= m_game->m_palettes.size())
+			l_state.palette = m_game->get_default_palette_no(i, l_state.screen);
 	}
+}
+
+void fe::MainWindow::select_default_tileset(void) {
+	m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
+}
+
+void fe::MainWindow::select_default_palette_and_tileset(void) {
+	select_default_palette();
+	select_default_tileset();
 }
