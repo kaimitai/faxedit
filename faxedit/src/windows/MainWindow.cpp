@@ -1609,8 +1609,6 @@ void fe::MainWindow::init_world_navigation(bool p_reset) {
 	if (p_reset)
 		m_world_navigation_states.clear();
 
-	const auto l_old_size{ m_world_navigation_states.size() };
-
 	m_world_navigation_states.resize(m_game->m_chunks.size());
 
 	for (std::size_t i{ 0 }; i < m_world_navigation_states.size(); ++i) {
@@ -1619,9 +1617,7 @@ void fe::MainWindow::init_world_navigation(bool p_reset) {
 		if (l_state.screen >= m_game->m_chunks[i].m_screens.size())
 			l_state.screen = 0;
 
-		if (i >= l_old_size ||
-			l_state.palette >= m_game->m_palettes.size())
-			l_state.palette = m_game->get_default_palette_no(i, l_state.screen);
+		l_state.palette = m_game->get_default_palette_no(i, l_state.screen);
 	}
 }
 

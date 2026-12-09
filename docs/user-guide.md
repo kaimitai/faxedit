@@ -631,7 +631,11 @@ This tab also has some checkboxes for adding icon overlays to:
 * Mattock-breakable blocks
 * Door requirements
 
-Below these checkboxes is a slider labeled "Render Palette", which lets you render the screen with an other palette without changing any data. The slider is reset when changing worlds. This is for showing the inside of towers and such, where part of a world is using a different palette than the world's default.
+Below these checkboxes is a slider labeled "Render Palette", which lets you render the screen with a different palette without changing any game data. The editor remembers the selected screen and render palette for each world when switching between worlds.
+
+This is useful for showing the inside of towers and other areas where part of a world uses a different palette than the world's default. Navigating through doors and transitions applies the destination palette as usual. In the Buildings world, changing screens applies the default palette of the selected building.
+
+The "Default" button next to the slider resets the render palette to the default palette of the current world or building screen. Render palette overrides are also reset when reloading the project XML.
 
 In addition there is a checkbox to turn on or off sprite animations, and a checkbox to turn on or off gridlines. The third checkbox, "Adjacent", is for toggling whether to show a subsection of scroll-adjacent screens.
 
