@@ -158,7 +158,7 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 				m_settings.m_show_adjacent_screens = !m_settings.m_show_adjacent_screens;
 			}
 			else {
-				const auto& l_trav_screen{ m_game->m_chunks.at(m_sel_chunk).m_screens.at(m_sel_screen) };
+				const auto& l_trav_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen) };
 				if (ImGui::IsKeyReleased(ImGuiKey_LeftArrow) &&
 					l_trav_screen.m_scroll_left)
 					m_sel_screen = l_trav_screen.m_scroll_left.value();
@@ -191,11 +191,11 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 				}
 
 				else if (l_ctrl && ImGui::IsKeyPressed(ImGuiKey_Z)) {
-					if (!m_undo->undo(m_sel_chunk, m_sel_screen))
+					if (!m_undo->undo(get_selected_world(), m_sel_screen))
 						add_message("No tilemap changes to undo", fe::MsgType::Info);
 				}
 				else if (l_ctrl && ImGui::IsKeyPressed(ImGuiKey_Y)) {
-					if (!m_undo->redo(m_sel_chunk, m_sel_screen))
+					if (!m_undo->redo(get_selected_world(), m_sel_screen))
 						add_message("No tilemap changes to redo", fe::MsgType::Info);
 				}
 			}
@@ -281,7 +281,7 @@ void fe::MainWindow::show_output_messages(void) const {
 void fe::MainWindow::draw_metatile_info(std::size_t p_sel_chunk, std::size_t p_sel_screen,
 	std::size_t p_sel_x, std::size_t p_sel_y) {
 
-	byte l_metatile_id{ m_game->m_chunks.at(m_sel_chunk).m_screens.at(m_sel_screen).m_tilemap.at(p_sel_y).at(p_sel_x) };
+	byte l_metatile_id{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen).m_tilemap.at(p_sel_y).at(p_sel_x) };
 
 	ImGui::Begin("Metatile##mt");
 
@@ -290,7 +290,7 @@ void fe::MainWindow::draw_metatile_info(std::size_t p_sel_chunk, std::size_t p_s
 
 	imgui_text("Position: " + std::to_string(p_sel_x) + "," + std::to_string(p_sel_y));
 
-	imgui_text("Property: " + klib::Bitreader::byte_to_hex(m_game->m_chunks.at(m_sel_chunk).m_metatiles.at(l_metatile_id).m_block_property));
+	imgui_text("Property: " + klib::Bitreader::byte_to_hex(m_game->m_chunks.at(get_selected_world()).m_metatiles.at(l_metatile_id).m_block_property));
 
 	ImGui::End();
 
@@ -315,17 +315,17 @@ void fe::MainWindow::regenerate_atlas_if_needed(SDL_Renderer* p_rnd) {
 // can be regenerated independently of the atlas
 void fe::MainWindow::generate_metatile_textures(SDL_Renderer* p_rnd,
 	std::size_t p_mt_no) {
-	const auto& mts{ m_game->m_chunks.at(m_sel_chunk).m_metatiles };
+	const auto& mts{ m_game->m_chunks.at(get_selected_world()).m_metatiles };
 
 	if (p_mt_no == 256) {
 		for (std::size_t i{ 0 }; i < mts.size(); ++i)
 			m_gfx.generate_mt_texture(p_rnd,
-				m_game->m_chunks.at(m_sel_chunk).m_metatiles.at(i).m_tilemap,
+				m_game->m_chunks.at(get_selected_world()).m_metatiles.at(i).m_tilemap,
 				i, mts[i].m_attr_tl);
 	}
 	else if (p_mt_no < mts.size())
 		m_gfx.generate_mt_texture(p_rnd,
-			m_game->m_chunks.at(m_sel_chunk).m_metatiles.at(p_mt_no).m_tilemap,
+			m_game->m_chunks.at(get_selected_world()).m_metatiles.at(p_mt_no).m_tilemap,
 			p_mt_no, mts[p_mt_no].m_attr_tl);
 
 	// set the rendertarget back to default
@@ -580,7 +580,7 @@ fe::Size4 fe::MainWindow::get_selection_dims(void) const {
 
 void fe::MainWindow::clipboard_copy(void) {
 	const auto l_rect{ get_selection_dims() };
-	const auto& l_tm{ m_game->m_chunks.at(m_sel_chunk).m_screens.at(m_sel_screen).m_tilemap };
+	const auto& l_tm{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen).m_tilemap };
 
 	std::vector<std::vector<byte>> l_clip;
 
@@ -611,7 +611,7 @@ void fe::MainWindow::clipboard_paste(bool l_update_data) {
 	else {
 		if (l_update_data) {
 			// validate the metatile indexes
-			std::size_t max_index{ m_game->m_chunks.at(m_sel_chunk).m_metatiles.size() - 1 };
+			std::size_t max_index{ m_game->m_chunks.at(get_selected_world()).m_metatiles.size() - 1 };
 			for (std::size_t j{ 0 }; j < l_clip.size(); ++j)
 				for (std::size_t i{ 0 }; i < l_clip[j].size(); ++i) {
 					if (l_clip[j][i] > max_index)
@@ -621,7 +621,7 @@ void fe::MainWindow::clipboard_paste(bool l_update_data) {
 						);
 				}
 
-			m_undo->apply_tilemap_edit(m_sel_chunk, m_sel_screen,
+			m_undo->apply_tilemap_edit(get_selected_world(), m_sel_screen,
 				m_sel_tile_x, m_sel_tile_y, l_clip);
 		}
 
@@ -638,7 +638,7 @@ void fe::MainWindow::clipboard_paste(bool l_update_data) {
 void fe::MainWindow::clipboard_copy_tilemap_changes(bool p_incl_header) {
 	const auto rect{ get_selection_dims() };
 	const auto& tm{
-		m_game->m_chunks.at(m_sel_chunk)
+		m_game->m_chunks.at(get_selected_world())
 			.m_screens.at(m_sel_screen)
 			.m_tilemap
 	};
@@ -646,7 +646,7 @@ void fe::MainWindow::clipboard_copy_tilemap_changes(bool p_incl_header) {
 	std::string text;
 
 	if (p_incl_header) {
-		text += std::format("world {}\n", m_sel_chunk);
+		text += std::format("world {}\n", get_selected_world());
 		text += std::format("screen {}\n", m_sel_screen);
 		text += "flag ?    ; TODO: specify trigger flag\n\n";
 	}
@@ -1182,8 +1182,8 @@ void fe::MainWindow::render_screen_texture(SDL_Renderer* p_rnd) {
 
 	m_gfx.clear_screen_texture(p_rnd);
 
-	const auto& l_chunk{ m_game->m_chunks.at(m_sel_chunk) };
-	const auto& l_screen{ m_game->m_chunks.at(m_sel_chunk).m_screens.at(m_sel_screen) };
+	const auto& l_chunk{ m_game->m_chunks.at(get_selected_world()) };
+	const auto& l_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(m_sel_screen) };
 
 	blit_screen_tilemap(p_rnd, l_chunk, l_screen, 0, 0, 16, 13, 0, 0, true);
 
@@ -1245,7 +1245,7 @@ void fe::MainWindow::render_screen_texture(SDL_Renderer* p_rnd) {
 		}
 	}
 	else if (m_emode == fe::EditMode::Sprites) {
-		bool l_building{ m_sel_chunk == c::CHUNK_IDX_BUILDINGS };
+		bool l_building{ get_selected_world() == c::CHUNK_IDX_BUILDINGS };
 		bool l_showsprites{ !l_building || m_settings.m_show_sprite_sets_in_buildings };
 
 		if (l_showsprites)
@@ -1277,7 +1277,7 @@ void fe::MainWindow::render_screen_texture(SDL_Renderer* p_rnd) {
 						l_dreq %= 16;
 				}
 				else {
-					auto l_stage{ m_game->m_stages.get_stage_from_world(m_sel_chunk) };
+					auto l_stage{ m_game->m_stages.get_stage_from_world(get_selected_world()) };
 					if (l_stage.has_value()) {
 						if (l_door.m_door_type == fe::DoorType::NextWorld)
 							l_dreq = l_stage.value()->m_next_requirement;
@@ -1543,4 +1543,13 @@ void fe::MainWindow::refresh_screen_event_handler_cache(const std::vector<byte>&
 	}
 	else if (p_report)
 		add_message("Screen event handler count could not be deduced - using default (3)", fe::MsgType::Info);
+}
+
+// selection helpers
+std::size_t fe::MainWindow::get_selected_world() const {
+	return m_sel_chunk;
+}
+
+std::size_t fe::MainWindow::get_selected_screen() const {
+	return m_sel_screen;
 }

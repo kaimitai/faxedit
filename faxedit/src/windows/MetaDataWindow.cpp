@@ -11,7 +11,7 @@
 
 void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 
-	auto& l_chunk{ m_game->m_chunks.at(m_sel_chunk) };
+	auto& l_chunk{ m_game->m_chunks.at(get_selected_world()) };
 
 	fe::ui::imgui_screen("World and Game Settings###cw", c::WIN_METADATA_X, c::WIN_METADATA_Y,
 		c::WIN_METADATA_W, c::WIN_METADATA_H, 3);
@@ -22,8 +22,8 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 		ImGui::PushStyleColor(ImGuiCol_TabActive, ui::g_uiStyles[4].active);
 		ImGui::PushStyleColor(ImGuiCol_TabHovered, ui::g_uiStyles[4].hovered);
 
-		if (ImGui::BeginTabItem(std::format("World {} ({}) Metadata###wmdtabi", m_sel_chunk,
-			m_cache.m_labels_worlds[m_sel_chunk]).c_str())) {
+		if (ImGui::BeginTabItem(std::format("World {} ({}) Metadata###wmdtabi", get_selected_world(),
+			m_cache.m_labels_worlds[get_selected_world()]).c_str())) {
 
 			if (ImGui::BeginTabBar("WorldMetaTabs")) {
 
@@ -38,7 +38,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 				// CHUNK - SCENE - BEGIN
 				if (ImGui::BeginTabItem("Scene")) {
 
-					bool l_bldg{ m_sel_chunk == c::CHUNK_IDX_BUILDINGS };
+					bool l_bldg{ get_selected_world() == c::CHUNK_IDX_BUILDINGS };
 
 					if (l_bldg) {
 						show_scene(m_game->m_building_scenes.at(m_sel_screen), true);
@@ -95,29 +95,29 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 
 					if (ui::imgui_button("Delete Unreferenced Metatiles", 1, "",
 						!ImGui::IsKeyDown(ImGuiMod_Shift))) {
-						std::size_t l_del_cnt{ m_game->delete_unreferenced_metatiles(m_sel_chunk) };
+						std::size_t l_del_cnt{ m_game->delete_unreferenced_metatiles(get_selected_world()) };
 						add_message(std::format("{} metatiles deleted from world {}",
-							l_del_cnt, m_sel_chunk), fe::MsgType::Info);
+							l_del_cnt, get_selected_world()), fe::MsgType::Info);
 						if (l_del_cnt > 0) {
 							generate_metatile_textures(p_rnd);
 							// clear undo history for this world if a metatile was deleted
-							m_undo->clear_history(m_sel_chunk);
+							m_undo->clear_history(get_selected_world());
 						}
 					}
 
 					if (ui::imgui_button("Delete Unreferenced Screens", 1, "",
 						!ImGui::IsKeyDown(ImGuiMod_Shift))) {
-						std::size_t l_del_cnt{ m_game->delete_unreferenced_screens(m_sel_chunk) };
+						std::size_t l_del_cnt{ m_game->delete_unreferenced_screens(get_selected_world()) };
 						// clear undo history for this world if a screen was deleted
 						if (l_del_cnt > 0) {
-							m_undo->clear_history(m_sel_chunk);
-							if (m_sel_screen >= m_game->m_chunks.at(m_sel_chunk).m_screens.size())
-								m_sel_screen = m_game->m_chunks.at(m_sel_chunk).m_screens.size() - 1;
-							if (m_sel_chunk == c::CHUNK_IDX_BUILDINGS)
+							m_undo->clear_history(get_selected_world());
+							if (m_sel_screen >= m_game->m_chunks.at(get_selected_world()).m_screens.size())
+								m_sel_screen = m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1;
+							if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 								set_atlas_update_values();
 						}
 						add_message(std::format("{} screen(s) deleted from world {}",
-							l_del_cnt, m_sel_chunk), fe::MsgType::Info);
+							l_del_cnt, get_selected_world()), fe::MsgType::Info);
 					}
 
 					ImGui::EndTabItem();
@@ -271,7 +271,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 					ImGui::SeparatorText("Stage and screen where the quest-flag will be set when pusing blocks.");
 
 					auto l_world{ m_game->m_stages.m_stages.at(l_pb.m_stage).m_world_id };
-					bool l_sameworld{ m_sel_chunk == l_world };
+					bool l_sameworld{ get_selected_world() == l_world };
 					std::size_t l_mt_count{ m_game->m_chunks[l_world].m_metatiles.size() };
 
 					ui::imgui_slider_with_arrows("###pbstage",
@@ -588,8 +588,8 @@ void fe::MainWindow::show_stages_data(void) {
 }
 
 void fe::MainWindow::show_screen_scroll_data(void) {
-	auto& l_screen{ m_game->m_chunks[m_sel_chunk].m_screens[m_sel_screen] };
-	std::size_t l_scr_count{ m_game->m_chunks[m_sel_chunk].m_screens.size() };
+	auto& l_screen{ m_game->m_chunks[get_selected_world()].m_screens[m_sel_screen] };
+	std::size_t l_scr_count{ m_game->m_chunks[get_selected_world()].m_screens.size() };
 
 	const std::vector<std::string> lc_dirs{ "Left", "Right", "Up", "Down" };
 	std::map<std::size_t, std::optional<byte>&> l_conns{
@@ -682,7 +682,7 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 					mouse_pos.y >= quad_pos.y && mouse_pos.y < quad_end.y;
 
 				if (hovered && ImGui::IsMouseDown(ImGuiMouseButton_Right)) {
-					bool waschanged{ m_undo->apply_metatile_edit(m_sel_chunk, m_sel_metatile,
+					bool waschanged{ m_undo->apply_metatile_edit(get_selected_world(), m_sel_metatile,
 						quadrant % 2, quadrant / 2, static_cast<byte>(ls_sel_nes_tile)) };
 
 					if (waschanged)
@@ -716,17 +716,17 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 
 		ImGui::Separator();
 
-		if (ui::imgui_button("Undo", 4, "", !m_undo->has_metatile_undo(m_sel_chunk, m_sel_metatile))) {
-			m_undo->undo_metatile(m_sel_chunk, m_sel_metatile);
+		if (ui::imgui_button("Undo", 4, "", !m_undo->has_metatile_undo(get_selected_world(), m_sel_metatile))) {
+			m_undo->undo_metatile(get_selected_world(), m_sel_metatile);
 			mt_no_to_regen = m_sel_metatile;
 		}
 		ImGui::SameLine();
-		if (ui::imgui_button("Redo", 4, "", !m_undo->has_metatile_redo(m_sel_chunk, m_sel_metatile))) {
-			m_undo->redo_metatile(m_sel_chunk, m_sel_metatile);
+		if (ui::imgui_button("Redo", 4, "", !m_undo->has_metatile_redo(get_selected_world(), m_sel_metatile))) {
+			m_undo->redo_metatile(get_selected_world(), m_sel_metatile);
 			mt_no_to_regen = m_sel_metatile;
 		}
 
-		std::size_t l_tileset_no{ m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen) };
+		std::size_t l_tileset_no{ m_game->get_default_tileset_no(get_selected_world(), m_sel_screen) };
 		std::size_t l_tileset_start{ m_game->m_tilesets.at(l_tileset_no).start_idx };
 		std::size_t l_tileset_end{ m_game->m_tilesets.at(l_tileset_no).end_index() };
 
@@ -802,12 +802,12 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 		ImGui::SameLine();
 
 		if (ui::imgui_button("Delete metatile", 1, "", !ImGui::IsKeyDown(ImGuiMod_Shift))) try {
-			std::size_t l_mt_refs{ m_game->get_metatile_reference_count(m_sel_chunk, m_sel_metatile) };
+			std::size_t l_mt_refs{ m_game->get_metatile_reference_count(get_selected_world(), m_sel_metatile) };
 			if (l_mt_refs > 0)
 				add_message("Metatile is in use", fe::MsgType::Error, true);
 			else {
-				m_game->delete_metatiles(m_sel_chunk, { static_cast<byte>(m_sel_metatile) });
-				m_undo->clear_history(m_sel_chunk);
+				m_game->delete_metatiles(get_selected_world(), { static_cast<byte>(m_sel_metatile) });
+				m_undo->clear_history(get_selected_world());
 				add_message("Metatile deleted", fe::MsgType::Success);
 				mt_no_to_regen = 256; // regenerate all
 			}
@@ -819,7 +819,7 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 		ImGui::SameLine();
 
 		if (ui::imgui_button("List References", 4, "")) try {
-			const auto metatilerefs{ m_game->get_refs_to_metatile(m_sel_chunk, m_sel_metatile) };
+			const auto metatilerefs{ m_game->get_refs_to_metatile(get_selected_world(), m_sel_metatile) };
 			if (metatilerefs.empty())
 				add_message("Metatile has no references", fe::MsgType::Info);
 			else {
@@ -830,7 +830,7 @@ void fe::MainWindow::show_mt_definition_tab(SDL_Renderer* p_rnd, fe::Chunk& p_ch
 					add_message(metatilerefs[i].to_string(), fe::MsgType::Info);
 
 				add_message(std::format("References to World {}, Metatile {} ({})",
-					m_sel_chunk, m_sel_metatile, metatilerefs.size()), fe::MsgType::Info);
+					get_selected_world(), m_sel_metatile, metatilerefs.size()), fe::MsgType::Info);
 			}
 		}
 		catch (const std::exception& ex) {

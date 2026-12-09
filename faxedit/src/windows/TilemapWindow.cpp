@@ -7,13 +7,13 @@
 #include <cmath>
 
 void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
-	auto& l_chunk = m_game->m_chunks.at(m_sel_chunk);
+	auto& l_chunk = m_game->m_chunks.at(get_selected_world());
 	auto& l_metatiles = l_chunk.m_metatiles;
 	auto& l_screen = l_chunk.m_screens.at(m_sel_screen);
 	auto l_screen_tilemap{ m_gfx.get_screen_texture() };
 
 	const std::string l_win_label{ std::format("{} > Screen {} > {}",
-		m_cache.m_labels_worlds[m_sel_chunk], m_sel_screen,
+		m_cache.m_labels_worlds[get_selected_world()], m_sel_screen,
 		get_editmode_as_string()) +
 		(m_emode == fe::EditMode::TilemapEditMode ?
 		std::format(" > Position ({},{})", m_sel_tile_x, m_sel_tile_y) : "")
@@ -210,7 +210,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 
 					else if (l_mouse_right_down) {
 						if (m_sel_metatile < l_metatiles.size())
-							m_undo->apply_tilemap_edit(m_sel_chunk, m_sel_screen,
+							m_undo->apply_tilemap_edit(get_selected_world(), m_sel_screen,
 								tileX, tileY, static_cast<byte>(m_sel_metatile));
 					}
 
@@ -218,7 +218,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 				else {
 					bool l_shift{ ImGui::IsKeyDown(ImGuiMod_Shift) };
 
-					bool l_building{ m_sel_chunk == c::CHUNK_IDX_BUILDINGS };
+					bool l_building{ get_selected_world() == c::CHUNK_IDX_BUILDINGS };
 					bool l_allow_sprite_edit{ !l_building || m_settings.m_show_sprite_sets_in_buildings };
 
 					if (l_allow_sprite_edit &&
@@ -348,14 +348,14 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 
 				ImGui::PushID("screensprites");
 
-				if (m_sel_chunk != c::CHUNK_IDX_BUILDINGS)
+				if (get_selected_world() != c::CHUNK_IDX_BUILDINGS)
 					show_sprite_screen(l_screen.m_sprite_set, m_sel_sprite);
 				else if (m_settings.m_show_sprite_sets_in_buildings)
 					show_sprite_npc_bundle_screen();
 
 				ImGui::PopID();
 
-				if (m_sel_chunk == c::CHUNK_IDX_BUILDINGS)
+				if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 					ui::imgui_checkbox("Edit Building Sprite Sets (advanced)",
 						m_settings.m_show_sprite_sets_in_buildings,
 						"Check the documentation before using this functionality");
@@ -451,7 +451,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 							l_dest_tooltip = "Building doors go to the buildings world";
 						}
 						else {
-							l_dest_world = static_cast<byte>(m_sel_chunk);
+							l_dest_world = static_cast<byte>(get_selected_world());
 							l_dest_tooltip = "Same-World door";
 						}
 
@@ -682,23 +682,23 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 		if (ImGui::BeginChild("SharedBottom", ImVec2(availbottom.x * 0.7f, 0.0f), true)) {
 
 			ImGui::SeparatorText(std::format("Selected World: {} (#{} of {})",
-				m_cache.m_labels_worlds.at(m_sel_chunk),
-				m_sel_chunk, m_game->m_chunks.size()).c_str());
+				m_cache.m_labels_worlds.at(get_selected_world()),
+				get_selected_world(), m_game->m_chunks.size()).c_str());
 
 			if (fe::ui::imgui_slider_with_arrows("##ws", "",
 				m_sel_chunk, static_cast<std::size_t>(0), m_game->m_chunks.size() - 1)) {
 				m_sel_screen = 0;
-				m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
-				m_atlas_new_palette_no = m_game->get_default_palette_no(m_sel_chunk, m_sel_screen);
+				m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
+				m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), m_sel_screen);
 			}
 
-			ImGui::SeparatorText(std::format("Selected Screen: #{} of {}", m_sel_screen, m_game->m_chunks.at(m_sel_chunk).m_screens.size()).c_str());
+			ImGui::SeparatorText(std::format("Selected Screen: #{} of {}", m_sel_screen, m_game->m_chunks.at(get_selected_world()).m_screens.size()).c_str());
 
 			if (fe::ui::imgui_slider_with_arrows("##ss", "",
-				m_sel_screen, static_cast<std::size_t>(0), m_game->m_chunks.at(m_sel_chunk).m_screens.size() - 1)) {
-				m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
-				if (m_sel_chunk == c::CHUNK_IDX_BUILDINGS)
-					m_atlas_new_palette_no = m_game->get_default_palette_no(m_sel_chunk, m_sel_screen);
+				m_sel_screen, static_cast<std::size_t>(0), m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1)) {
+				m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
+				if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
+					m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), m_sel_screen);
 			}
 
 			ImGui::SeparatorText("Navigation");
@@ -735,7 +735,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 
 			if (ui::imgui_button("Add Screen", 2, "", l_chunk.m_screens.size() == 0xff)) {
 
-				if (m_sel_chunk == c::CHUNK_IDX_BUILDINGS) {
+				if (get_selected_world() == c::CHUNK_IDX_BUILDINGS) {
 					if (m_sel_screen < l_chunk.m_screens.size()) {
 						l_chunk.m_screens.push_back(l_chunk.m_screens.at(m_sel_screen));
 						m_game->m_building_scenes.push_back(m_game->m_building_scenes.at(m_sel_screen));
@@ -745,7 +745,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 				else {
 					l_chunk.m_screens.push_back(fe::Screen());
 					l_chunk.m_screens.back().initialize_tilemap();
-					add_message(std::format("Added new screen to world {}", m_sel_chunk), fe::MsgType::Success, true);
+					add_message(std::format("Added new screen to world {}", get_selected_world()), fe::MsgType::Success, true);
 				}
 
 				m_sel_screen = l_chunk.m_screens.size() - 1;
@@ -756,19 +756,19 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 			if (ui::imgui_button("Delete Screen", 1, "",
 				l_chunk.m_screens.size() <= 1 || !ImGui::IsKeyDown(ImGuiMod_Shift))) try {
 				std::size_t l_scr_ref_count{ m_game->get_screen_reference_count(
-				m_sel_chunk, m_sel_screen
+				get_selected_world(), m_sel_screen
 				) };
 
 				if (l_scr_ref_count > 0)
 					add_message(std::format("Cannot delete screen ({} references)", l_scr_ref_count), fe::MsgType::Error);
 				else {
-					m_game->delete_screens(m_sel_chunk, { static_cast<byte>(m_sel_screen) });
-					m_undo->clear_history(m_sel_chunk);
+					m_game->delete_screens(get_selected_world(), { static_cast<byte>(m_sel_screen) });
+					m_undo->clear_history(get_selected_world());
 
 					if (m_sel_screen >= l_chunk.m_screens.size())
 						--m_sel_screen;
 
-					if (m_sel_chunk == c::CHUNK_IDX_BUILDINGS)
+					if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 						set_atlas_update_values();
 
 					add_message("Screen deleted", fe::MsgType::Success);
@@ -781,7 +781,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 			ImGui::SameLine();
 
 			if (ui::imgui_button("List References", 4, "")) try {
-				const auto screenrefs{ m_game->get_refs_to_screen(m_sel_chunk, m_sel_screen) };
+				const auto screenrefs{ m_game->get_refs_to_screen(get_selected_world(), m_sel_screen) };
 
 				if (screenrefs.empty())
 					add_message("Screen has no references", fe::MsgType::Info);
@@ -793,7 +793,7 @@ void fe::MainWindow::draw_screen_tilemap_window(SDL_Renderer* p_rnd) {
 						add_message(screenrefs[i].to_string(), fe::MsgType::Info);
 
 					add_message(std::format("References to World {}, Screen {} ({})",
-						m_sel_chunk, m_sel_screen, screenrefs.size()), fe::MsgType::Info);
+						get_selected_world(), m_sel_screen, screenrefs.size()), fe::MsgType::Info);
 				}
 			}
 			catch (const std::exception& ex) {
@@ -901,7 +901,7 @@ void fe::MainWindow::show_stage_door_data(fe::Door& p_door) {
 	const std::string C_DEFINED_IN_MD{ "Defined in the stage metadata" };
 
 	const auto& l_stages{ m_game->m_stages.m_stages };
-	const auto& l_stage{ m_game->m_stages.get_stage_from_world(m_sel_chunk) };
+	const auto& l_stage{ m_game->m_stages.get_stage_from_world(get_selected_world()) };
 	bool l_unique_stage{ l_stage.has_value() };
 
 	ImGui::SeparatorText("Stage door metadata");
@@ -909,7 +909,7 @@ void fe::MainWindow::show_stage_door_data(fe::Door& p_door) {
 	if (!l_unique_stage) {
 		imgui_text(std::format(
 			"Stage ID for world {} can not be deduced.\nCan not show metadata.",
-			m_cache.m_labels_worlds[m_sel_chunk]).c_str());
+			m_cache.m_labels_worlds[get_selected_world()]).c_str());
 	}
 	else {
 		bool l_next{ p_door.m_door_type == fe::DoorType::NextWorld };
@@ -970,12 +970,12 @@ void fe::MainWindow::enter_door_button(const fe::Screen& p_screen) {
 		else if (l_door.m_door_type == fe::Building) {
 			m_sel_screen = l_door.m_dest_screen_id;
 			m_sel_chunk = c::CHUNK_IDX_BUILDINGS;
-			m_atlas_new_palette_no = m_game->get_default_palette_no(m_sel_chunk, m_sel_screen);
-			m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
+			m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), m_sel_screen);
+			m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
 			m_sel_npc_bundle = l_door.m_npc_bundle;
 		}
 		else {
-			const auto& l_stage{ m_game->m_stages.get_stage_from_world(m_sel_chunk) };
+			const auto& l_stage{ m_game->m_stages.get_stage_from_world(get_selected_world()) };
 
 			if (!l_stage.has_value())
 				add_message("Could not deduce stage number from current world", fe::MsgType::Error);
@@ -986,14 +986,14 @@ void fe::MainWindow::enter_door_button(const fe::Screen& p_screen) {
 
 				m_sel_chunk = m_game->m_stages.m_stages[l_dest_stage].m_world_id;
 				m_sel_screen = (l_next ? l_stage.value()->m_next_screen : l_stage.value()->m_prev_screen);
-				m_atlas_new_palette_no = m_game->get_default_palette_no(m_sel_chunk, m_sel_screen);
-				m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
+				m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), m_sel_screen);
+				m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
 			}
 		}
 
 	}
 
-	if (m_sel_screen >= m_game->m_chunks[m_sel_chunk].m_screens.size()) {
+	if (m_sel_screen >= m_game->m_chunks[get_selected_world()].m_screens.size()) {
 		add_message("Invalid door destination", fe::MsgType::Error);
 		m_sel_screen = 0;
 	}
@@ -1013,7 +1013,7 @@ void fe::MainWindow::transition_ow_button(const fe::Screen& p_screen) {
 		m_sel_chunk = p_screen.m_intrachunk_scroll.value().m_dest_chunk;
 		m_sel_screen = p_screen.m_intrachunk_scroll.value().m_dest_screen;
 		m_atlas_new_palette_no = p_screen.m_intrachunk_scroll.value().m_palette_id;
-		m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
+		m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
 	}
 }
 
@@ -1041,8 +1041,8 @@ void fe::MainWindow::show_sprite_set_contents(std::size_t p_sprite_set) {
 }
 
 void fe::MainWindow::set_atlas_update_values(void) {
-	m_atlas_new_palette_no = m_game->get_default_palette_no(m_sel_chunk, m_sel_screen);
-	m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
+	m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), m_sel_screen);
+	m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
 }
 
 // randomizer helpers
@@ -1084,5 +1084,5 @@ void fe::MainWindow::enter_randomizer_stage_door(const fe::Door& p_door) {
 	m_sel_screen = p_door.m_dest_screen_id;
 	m_sel_chunk = m_game->m_stages.m_stages.at(p_door.m_requirement / 16).m_world_id;
 	m_atlas_new_palette_no = p_door.m_dest_palette_id;
-	m_atlas_new_tileset_no = m_game->get_default_tileset_no(m_sel_chunk, m_sel_screen);
+	m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), m_sel_screen);
 }

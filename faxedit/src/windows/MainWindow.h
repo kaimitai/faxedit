@@ -243,6 +243,10 @@ namespace fe {
 
 		void enter_randomizer_stage_door(const fe::Door& p_door);
 
+		// selection helpers
+		std::size_t get_selected_world() const;
+		std::size_t get_selected_screen() const;
+
 		// logical helper functions
 		void set_atlas_update_values(void);
 
