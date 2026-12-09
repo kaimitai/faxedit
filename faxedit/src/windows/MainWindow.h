@@ -248,8 +248,11 @@ namespace fe {
 		// selection helpers
 		std::size_t get_selected_world(void) const;
 		std::size_t get_selected_screen(void) const;
+		std::size_t get_selected_palette(void) const;
 		bool select_world(std::size_t p_world);
 		bool select_screen(std::size_t p_screen);
+		void select_palette(std::size_t p_palette);
+		void select_default_palette(void);
 		bool navigate_to(std::size_t p_world, std::size_t p_screen);
 		bool is_valid_selection(std::size_t p_world, std::size_t p_screen) const;
 		bool validate_selection(bool p_clamp_screen = false);

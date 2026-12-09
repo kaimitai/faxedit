@@ -865,7 +865,7 @@ void fe::MainWindow::show_scene(fe::Scene& p_scene, bool p_show_pos) {
 		p_scene.m_palette, 0,
 		m_game->m_palettes.size() - 1,
 		"Default palette used by all screens in this world. Can be overridden in-game by door and transition parameters.")) {
-		m_atlas_new_palette_no = p_scene.m_palette;
+		select_palette(p_scene.m_palette);
 	}
 
 	if (fe::ui::imgui_slider_with_arrows("###wst",

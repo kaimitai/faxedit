@@ -91,7 +91,7 @@ void fe::MainWindow::generate_textures(SDL_Renderer* p_rnd) {
 
 	// ensure the atlas will be generated
 	m_atlas_new_tileset_no = m_game->get_default_tileset_no(0, 0);
-	m_atlas_new_palette_no = m_game->get_default_palette_no(0, 0);
+	select_palette(m_game->get_default_palette_no(0, 0));
 
 	// TODO: generate sprite textures
 }
@@ -298,17 +298,19 @@ void fe::MainWindow::draw_metatile_info(std::size_t p_sel_chunk, std::size_t p_s
 }
 
 void fe::MainWindow::regenerate_atlas_if_needed(SDL_Renderer* p_rnd) {
+	const auto l_palette{ get_selected_palette() };
 
 	if (m_atlas_new_tileset_no != m_atlas_tileset_no ||
-		m_atlas_new_palette_no != m_atlas_palette_no ||
+		l_palette != m_atlas_palette_no ||
 		m_atlas_force_update) {
 
-		m_gfx.generate_atlas(p_rnd, m_cache.m_world_ppu_tilesets.at(m_atlas_new_tileset_no),
-			m_game->m_palettes.at(m_atlas_new_palette_no));
+		m_gfx.generate_atlas(p_rnd,
+			m_cache.m_world_ppu_tilesets.at(m_atlas_new_tileset_no),
+			m_game->m_palettes.at(l_palette));
 		generate_metatile_textures(p_rnd);
 
 		m_atlas_tileset_no = m_atlas_new_tileset_no;
-		m_atlas_palette_no = m_atlas_new_palette_no;
+		m_atlas_palette_no = l_palette;
 		m_atlas_force_update = false;
 	}
 }
@@ -805,7 +807,7 @@ void fe::MainWindow::load_rom(SDL_Renderer* p_rnd, const std::string& p_filepath
 		init_world_navigation(true);
 
 		if (!m_game->m_chunks.empty()) {
-			m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
+			select_default_palette();
 			m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 		}
 
@@ -1557,6 +1559,10 @@ std::size_t fe::MainWindow::get_selected_screen() const {
 	return m_world_navigation_states.at(get_selected_world()).screen;
 }
 
+std::size_t fe::MainWindow::get_selected_palette(void) const {
+	return m_atlas_new_palette_no;
+}
+
 bool fe::MainWindow::select_world(std::size_t p_world) {
 	if (p_world >= m_world_navigation_states.size())
 		return false;
@@ -1566,6 +1572,14 @@ bool fe::MainWindow::select_world(std::size_t p_world) {
 
 bool fe::MainWindow::select_screen(std::size_t p_screen) {
 	return navigate_to(get_selected_world(), p_screen);
+}
+
+void fe::MainWindow::select_palette(std::size_t p_palette) {
+	m_atlas_new_palette_no = p_palette;
+}
+
+void fe::MainWindow::select_default_palette(void) {
+	select_palette(m_game->get_default_palette_no(get_selected_world(), get_selected_screen()));
 }
 
 bool fe::MainWindow::navigate_to(std::size_t p_world, std::size_t p_screen) {

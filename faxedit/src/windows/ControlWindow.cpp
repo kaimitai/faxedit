@@ -199,7 +199,7 @@ void fe::MainWindow::load_xml(SDL_Renderer* p_rnd) {
 		init_world_navigation(false);
 		if (get_selected_world() >= m_world_navigation_states.size())
 			select_world(0);
-		m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
+		select_default_palette();
 		m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 
 		add_message("Loaded xml file " + get_xml_path(), fe::MsgType::Success);
