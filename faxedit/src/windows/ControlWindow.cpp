@@ -196,10 +196,7 @@ void fe::MainWindow::load_xml(SDL_Renderer* p_rnd) {
 		generate_world_tilesets();
 		m_atlas_force_update = true;
 
-		if (get_selected_world() >= m_game->m_chunks.size())
-			navigate_to(0, get_selected_screen());
-		if (get_selected_screen() >= m_game->m_chunks[get_selected_world()].m_screens.size())
-			select_screen(0);
+		validate_selection();
 		m_atlas_new_palette_no = m_game->get_default_palette_no(get_selected_world(), get_selected_screen());
 		m_atlas_new_tileset_no = m_game->get_default_tileset_no(get_selected_world(), get_selected_screen());
 

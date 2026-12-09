@@ -159,18 +159,19 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 			}
 			else {
 				const auto& l_trav_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()) };
-				if (ImGui::IsKeyReleased(ImGuiKey_LeftArrow) &&
-					l_trav_screen.m_scroll_left)
-					select_screen(l_trav_screen.m_scroll_left.value());
-				else if (ImGui::IsKeyReleased(ImGuiKey_RightArrow) &&
-					l_trav_screen.m_scroll_right)
-					select_screen(l_trav_screen.m_scroll_right.value());
-				else if (ImGui::IsKeyReleased(ImGuiKey_UpArrow) &&
-					l_trav_screen.m_scroll_up)
-					select_screen(l_trav_screen.m_scroll_up.value());
-				else if (ImGui::IsKeyReleased(ImGuiKey_DownArrow) &&
-					l_trav_screen.m_scroll_down)
-					select_screen(l_trav_screen.m_scroll_down.value());
+				std::optional<byte> l_dest;
+
+				if (ImGui::IsKeyReleased(ImGuiKey_LeftArrow) && l_trav_screen.m_scroll_left)
+					l_dest = l_trav_screen.m_scroll_left;
+				else if (ImGui::IsKeyReleased(ImGuiKey_RightArrow) && l_trav_screen.m_scroll_right)
+					l_dest = l_trav_screen.m_scroll_right;
+				else if (ImGui::IsKeyReleased(ImGuiKey_UpArrow) && l_trav_screen.m_scroll_up)
+					l_dest = l_trav_screen.m_scroll_up;
+				else if (ImGui::IsKeyReleased(ImGuiKey_DownArrow) && l_trav_screen.m_scroll_down)
+					l_dest = l_trav_screen.m_scroll_down;
+
+				if (l_dest.has_value() && !select_screen(l_dest.value()))
+					add_message("Invalid scroll destination", fe::MsgType::Error);
 			}
 
 			// input handling, move to separate function later
@@ -1554,19 +1555,46 @@ std::size_t fe::MainWindow::get_selected_screen() const {
 	return m_sel_screen;
 }
 
-void fe::MainWindow::select_world(std::size_t p_world) {
-	navigate_to(p_world, 0);
+bool fe::MainWindow::select_world(std::size_t p_world) {
+	return navigate_to(p_world, 0);
 }
 
-void fe::MainWindow::select_screen(std::size_t p_screen) {
-	navigate_to(get_selected_world(), p_screen);
+bool fe::MainWindow::select_screen(std::size_t p_screen) {
+	return navigate_to(get_selected_world(), p_screen);
 }
 
-void fe::MainWindow::navigate_to(std::size_t p_world, std::size_t p_screen) {
+bool fe::MainWindow::navigate_to(std::size_t p_world, std::size_t p_screen) {
+	if (!is_valid_selection(p_world, p_screen))
+		return false;
+
 	m_sel_chunk = p_world;
 	m_sel_screen = p_screen;
+
+	return true;
 }
 
-void fe::MainWindow::validate_selection(void) {
+bool fe::MainWindow::is_valid_selection(std::size_t p_world,
+	std::size_t p_screen) const {
+	return p_world < m_game->m_chunks.size() &&
+		p_screen < m_game->m_chunks[p_world].m_screens.size();
+}
 
+bool fe::MainWindow::validate_selection(bool p_clamp_screen) {
+	auto l_world{ get_selected_world() };
+	auto l_screen{ get_selected_screen() };
+
+	if (is_valid_selection(l_world, l_screen))
+		return true;
+
+	if (l_world >= m_game->m_chunks.size())
+		l_world = 0;
+
+	const auto l_screen_count{ m_game->m_chunks.at(l_world).m_screens.size() };
+
+	if (l_screen >= l_screen_count)
+		l_screen = p_clamp_screen ? l_screen_count - 1 : 0;
+
+	navigate_to(l_world, l_screen);
+
+	return false;
 }

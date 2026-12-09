@@ -243,10 +243,11 @@ namespace fe {
 		// selection helpers
 		std::size_t get_selected_world(void) const;
 		std::size_t get_selected_screen(void) const;
-		void select_world(std::size_t p_world);
-		void select_screen(std::size_t p_screen);
-		void navigate_to(std::size_t p_world, std::size_t p_screen);
-		void validate_selection(void);
+		bool select_world(std::size_t p_world);
+		bool select_screen(std::size_t p_screen);
+		bool navigate_to(std::size_t p_world, std::size_t p_screen);
+		bool is_valid_selection(std::size_t p_world, std::size_t p_screen) const;
+		bool validate_selection(bool p_clamp_screen = false);
 
 		// logical helper functions
 		void set_atlas_update_values(void);

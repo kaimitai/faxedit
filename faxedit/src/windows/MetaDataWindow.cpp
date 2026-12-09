@@ -111,8 +111,7 @@ void fe::MainWindow::draw_metadata_window(SDL_Renderer* p_rnd) {
 						// clear undo history for this world if a screen was deleted
 						if (l_del_cnt > 0) {
 							m_undo->clear_history(get_selected_world());
-							if (get_selected_screen() >= m_game->m_chunks.at(get_selected_world()).m_screens.size())
-								select_screen(m_game->m_chunks.at(get_selected_world()).m_screens.size() - 1);
+							validate_selection(true);
 							if (get_selected_world() == c::CHUNK_IDX_BUILDINGS)
 								set_atlas_update_values();
 						}
@@ -620,7 +619,8 @@ void fe::MainWindow::show_screen_scroll_data(void) {
 
 				if (ImGui::IsKeyDown(ImGuiMod_Ctrl)) {
 					if (ui::imgui_button("Go To", 4)) {
-						select_screen(kv.second.value());
+						if (!select_screen(kv.second.value()))
+							add_message("Invalid scroll destination", fe::MsgType::Error);
 					}
 				}
 				else if (ui::imgui_button("Delete", 1))
