@@ -179,6 +179,7 @@ namespace {
 	constexpr byte OP_STA_ZP{ 0x85 };
 	constexpr byte OP_STX_ZP{ 0x86 };
 	constexpr byte OP_DEY{ 0x88 };
+	constexpr byte OP_STY_ABS{ 0x8c };
 	constexpr byte OP_STA_ABS{ 0x8d };
 	constexpr byte OP_STX_ABS{ 0x8e };
 	constexpr byte OP_TXA{ 0x8a };
@@ -469,6 +470,11 @@ void klib::Asm6502::stx_abs(word p_addr) {
 void klib::Asm6502::sty_zp(byte p_addr) {
 	emit(OP_STY_ZP);
 	emit(p_addr);
+}
+
+void klib::Asm6502::sty_abs(word p_addr) {
+	emit(OP_STY_ABS);
+	emit_word(p_addr);
 }
 
 // virtual helper

@@ -144,6 +144,7 @@ namespace klib {
 		void stx_zp(byte p_addr);
 		void stx_abs(word p_addr);
 		void sty_zp(byte p_addr);
+		void sty_abs(word p_addr);
 		// virtual helper
 		void sta_mem(word p_addr);
 

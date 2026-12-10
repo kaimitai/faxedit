@@ -11,19 +11,19 @@
 #include <vector>
 
 // pins install_AtlasDevVerticalScroll: both parts at $fcce and $8000 by
-// hash, the thirteen hook sites, the parameter bytes, the flag gate, the
+// hash, the fourteen hook sites, the parameter bytes, the flag gate, the
 // refusals and the shared ram; then the placements: bank and addr, bank=15
 // and sram=true.
 namespace {
 	constexpr word ORG{ 0xfcce };
 	constexpr std::size_t ROM_SIZE{ 0x40010 };
 	constexpr word SRAM_CODE{ 0x6806 };
-	constexpr std::size_t OWN_BANK[]{ 190, 232, 254, 274, 331, 348, 379 };
-	constexpr std::size_t GATE_SIZE{ 17 }, RESIDENT{ 391 }, BANKED{ 529 };
+	constexpr std::size_t OWN_BANK[]{ 233, 275, 297, 317, 374, 391, 422 };
+	constexpr std::size_t GATE_SIZE{ 17 }, RESIDENT{ 434 }, BANKED{ 530 };
 	// entry points in the resident part
-	constexpr word PUB{ 0 }, PLY{ 171 }, OVL{ 209 }, STUB_GATE{ 225 }, STUB_TILE{ 249 }, STUB_ATTR{ 266 };
-	constexpr word MIRR_V{ 292 }, TRAMP_ARM{ 324 }, TRAMP_END{ 343 };
-	constexpr std::uint64_t RESIDENT_HASH{ 0x765f063a660996a3 }, BANKED_HASH{ 0x61b879e4c38e7065 };
+	constexpr word PUB{ 0 }, PRE{ 73 }, PLY{ 214 }, OVL{ 252 }, STUB_GATE{ 268 }, STUB_TILE{ 292 }, STUB_ATTR{ 309 };
+	constexpr word MIRR_V{ 335 }, TRAMP_ARM{ 367 }, TRAMP_END{ 386 };
+	constexpr std::uint64_t RESIDENT_HASH{ 0xfc325552aae0b953 }, BANKED_HASH{ 0x7faa6115fa3db650 };
 
 	void require(bool c, const std::string& m) { if (!c) throw std::runtime_error(m); }
 
@@ -34,6 +34,8 @@ namespace {
 		{ 15, 0xd440, { 0xa9, 0x01, 0x85, 0x73 } },
 		{ 15, 0xd4a8, { 0xbd, 0xcf, 0xd4 } },
 		{ 15, 0xca1f, { 0xa9, 0x00, 0x8d, 0x05, 0x20 } },
+		{ 15, 0xc9fa, { 0xa9, 0x00, 0x8d, 0x05, 0x20, 0x8d, 0x05, 0x20, 0x2c, 0x02, 0x20, 0x70, 0xfb, 0x2c, 0x02, 0x20,
+		                0x50, 0xfb } },
 		{ 15, 0xdbec, { 0x4c, 0x45, 0xdb } },
 		{ 15, 0xec06, { 0xa5, 0xa1, 0x85, 0x28 } },
 		{ 15, 0xec9e, { 0x4c, 0x39, 0xf0 } },
@@ -116,6 +118,8 @@ namespace {
 		require(hex(rom, 15, 0xd440, 4) == "4c" + lo_hi(at(STUB_TILE)) + "ea", "tile hook");
 		require(hex(rom, 15, 0xd4a8, 3) == "4c" + lo_hi(at(STUB_ATTR)), "attr hook");
 		require(hex(rom, 15, 0xca1f, 5) == "20" + lo_hi(at(PUB)) + "eaea", "publish hook");
+		require(hex(rom, 15, 0xc9fa, 8) == "20" + lo_hi(at(PRE)) + "8d0520eaea", "hud reset hook");
+		require(hex(rom, 9, 0x820a, 6) == "c0c4c8ccd000", "ramp table");
 		require(hex(rom, 15, 0xdbec, 3) == "4c" + lo_hi(at(TRAMP_END)), "end hook");
 		require(hex(rom, 15, 0xec06, 4) == "20" + lo_hi(at(PLY)) + "ea", "player hook");
 		require(hex(rom, 15, 0xec9e, 3) == "4c" + lo_hi(at(OVL)), "swing tail hook");

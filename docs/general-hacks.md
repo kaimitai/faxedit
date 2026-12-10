@@ -3675,7 +3675,7 @@ during the slide.
 
 | | |
 | --- | --- |
-| space | 391 bytes of bank 15 (408 with `flag`), about 528 bytes of bank 9; with `sram=true`, 920 bytes of SRAM and 32 of bank 15 |
+| space | 434 bytes of bank 15 (451 with `flag`), about 530 bytes of bank 9; with `sram=true`, 964 bytes of SRAM and 32 of bank 15 |
 | ram | $04E2-$04EC, zero page $9C |
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n`, `mode=vanilla` installs nothing |
@@ -3694,7 +3694,7 @@ during the slide.
 | `sram` | `false` | Add SRAM backing |
 | `mode` | | `vanilla` installs nothing |
 
-Uses 391 bytes of bank 15 (408 with `flag`) and 529 bytes of `bank`. With
+Uses 434 bytes of bank 15 (451 with `flag`) and 530 bytes of `bank`. With
 `sram=true` both parts run from the SRAM code area and bank 15 keeps 32
 bytes, the mirroring reset the boot code calls before SRAM is filled.
 `sram` cannot be combined with `bank` or `addr`. In bank 9 the banked part

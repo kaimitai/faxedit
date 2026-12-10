@@ -17,7 +17,7 @@
 // gate, both row stagers, the player projection and the landing repaint (the
 // banked part) are reached through stubs that save the mapped bank, switch
 // through MMC1_UpdateROMBank, call, and switch back. every banked call is
-// main-line; the nmi reaches only the publish.
+// main-line; the nmi reaches only the publish and its camera math.
 //
 // the banked part goes at the start of bank 9's trailing free space; bank and
 // addr move it. bank=15 and sram=true move the resident part with it, in
@@ -80,6 +80,14 @@ namespace {
 	constexpr byte DRAW_BANK{ 14 }, STAGER_BANK{ 3 };
 
 	constexpr byte LAG_DOWN{ 8 }, LAG_UP{ 16 };      // the camera trails the row stager by this many pixels
+	// camera displacements for the frames after the slide lands; 0 ends the
+	// list. an ascent's slide stops at 188, so its ramp starts at 192; a
+	// descent's stops at 196, so its ramp starts at 200 (RAMP_DOWN_START)
+	constexpr byte RAMP[]{ 192, 196, 200, 204, 208, 0 };
+	constexpr byte RAMP_DOWN_START{ 2 };
+	// nops in front of the split's last write, putting it mid-gap at the end
+	// of scanline 31 (dots 274 to 294 in mesen); without them it lands at 244 to 264
+	constexpr byte SPLIT_PAD{ 5 };
 	constexpr byte TILE_ROWS{ 26 }, PAYLOADS{ 33 };  // a room is 26 tile rows and 7 attribute rows
 
 	// bit abs, written alone to skip the next two bytes
@@ -104,6 +112,7 @@ namespace {
 	constexpr word Screen_LoadBlockDataVert_tileAddr{ 0xd440 };       // a tile row is staged
 	constexpr word Screen_LoadBlockDataVert_attrAddr{ 0xd4a8 };       // an attribute row is staged
 	constexpr word PPU_HandleOnInterrupt_scrollY{ 0xca1f };           // ppuscroll y, always 0
+	constexpr word PPU_HandleOnInterrupt_resetScroll{ 0xc9fa };       // the hud's scroll, in vblank
 	constexpr word Game_MainLoop_scrollDone{ 0xdbec };                // the smooth driver returns to the loop
 	constexpr word Player_DrawBody_posY{ 0xec06 };                    // the hero's y origin
 	constexpr word Player_DrawBody_swingTail{ 0xec9e };               // the weapon swing sprite
@@ -122,6 +131,11 @@ namespace {
 		{ FIXED_BANK, Screen_LoadBlockDataVert_tileAddr, { 0xa9, 0x01, 0x85, 0x73 } },
 		{ FIXED_BANK, Screen_LoadBlockDataVert_attrAddr, { 0xbd, 0xcf, 0xd4 } },
 		{ FIXED_BANK, PPU_HandleOnInterrupt_scrollY, { 0xa9, 0x00, 0x8d, 0x05, 0x20 } },
+		// the hook overwrites the first 8 bytes. the other 10 are the sprite 0
+		// wait, checked too because @vs_pre's extra cycles only go unnoticed
+		// while that wait soaks them up
+		{ FIXED_BANK, PPU_HandleOnInterrupt_resetScroll, { 0xa9, 0x00, 0x8d, 0x05, 0x20, 0x8d, 0x05, 0x20,
+			0x2c, 0x02, 0x20, 0x70, 0xfb, 0x2c, 0x02, 0x20, 0x50, 0xfb } },
 		{ FIXED_BANK, Game_MainLoop_scrollDone, { 0x4c, 0x45, 0xdb } },
 		{ FIXED_BANK, Player_DrawBody_posY, { 0xa5, 0xa1, 0x85, 0x28 } },
 		{ FIXED_BANK, Player_DrawBody_swingTail, { 0x4c, 0x39, 0xf0 } },
@@ -228,7 +242,15 @@ namespace {
 		// the nmi's vertical scroll, at the hud split. a $2005 write alone
 		// cannot move v mid-frame, so this does the whole reload: $2006 high,
 		// $2005 y, $2005 x, $2006 low. they share one write toggle, so the
-		// order is fixed. outside a transaction it writes the stock zero
+		// order is fixed. outside a transaction it writes the stock zero.
+		//
+		// the last write sets the picture. it must land in the gap at the end
+		// of scanline 31 (dots 257 to 320), after the ppu has stepped down a
+		// scanline and before it fetches scanline 32's first tiles. too early
+		// and the playfield is a scanline off; too late and scanline 32 is
+		// drawn 16 pixels off. so @vs_pre does any work whose length varies
+		// ahead of time, and nothing from the sprite 0 hit to the last write
+		// branches, so it takes the same time every frame
 		a.label("@vs_pub");
 		a.lda_abs(MODE);
 		a.beq("@p_van");
@@ -238,58 +260,23 @@ namespace {
 		// the hud as well, so decline
 		a.bit_zp(RAM::ZP_Sprites_Sprite0Mode);
 		a.bmi("@p_van");
-		a.bit_abs(CTRL);                   // v = bit 6, horizontal mirroring
-		a.bvs("@p_haveh");                 // over the jsr and the three nops
-		a.jsr("@mirr_h");
-		a.nop(3);                          // timing: the writes below were tuned with these
-		a.label("@p_haveh");
-		a.jsr("@vs_camy");                 // a = displacement, 0 to 208
-		// the ring line is bias + d for a descent, bias + 240 - d for an
-		// ascent; 240 and up is page 1, folded back into coarse y 0 to 29
-		a.ldx_abs(DIR);
-		a.beq("@p_e");
-		a.sta_abs(TMP);
-		a.lda_imm(0xf0);
-		a.sec();
-		a.sbc_abs(TMP);
-		a.label("@p_e");
-		a.clc();
-		a.adc_imm(static_cast<byte>(s.bias));
-		a.ldx_imm(0x08);                   // nametable y, page 1
-		a.bcs("@p_fold");
-		a.cmp_imm(0xf0);
-		a.bcs("@p_fold");
-		a.ldx_imm(0x00);
-		a.beq("@p_line");
-		a.label("@p_fold");
-		a.clc();
-		a.adc_imm(0x10);
-		a.label("@p_line");
-		a.stx_abs(TMP2);
-		a.tay();
-		a.and_imm(0x38);                   // coarse y << 5 for the low address byte
-		a.asl_a();
-		a.asl_a();
-		a.sta_abs(TMP);
-		a.lda_zp(RAM::ZP_PPU_ScrollX);
-		a.lsr_a();
-		a.lsr_a();
-		a.lsr_a();
-		a.ora_abs(TMP);
-		a.tax();
 		a.bit_abs(PPU::PPU_STATUS);        // reset the write toggle
-		a.lda_zp(RAM::ZP_CameraNametableParity);
-		a.and_imm(0x01);
-		a.asl_a();
-		a.asl_a();
-		a.ora_abs(TMP2);
+		a.lda_abs(TMP2);
 		a.sta_abs(PPU::PPU_ADDR);
-		a.tya();
+		a.lda_abs(TMP);
 		a.sta_abs(PPU::PPU_SCROLL);
 		a.lda_zp(RAM::ZP_PPU_ScrollX);
 		a.sta_abs(PPU::PPU_SCROLL);
-		a.txa();
-		a.sta_abs(PPU::PPU_ADDR);
+		a.nop(SPLIT_PAD);
+		a.sty_abs(PPU::PPU_ADDR);
+		// horizontal mirroring for a slide's first frame goes after the
+		// writes: its five mmc1 writes would push them a scanline late. the
+		// camera is then on a page that looks the same either way ($2000 for
+		// a descent, $2c00 for an ascent), so a scanline later shows nothing
+		a.bit_zp(CTRL);                    // v = bit 6, horizontal mirroring
+		a.bvs("@p_done");
+		a.jmp("@mirr_h");
+		a.label("@p_done");
 		a.rts();
 		// the landing swap: both pages hold the destination room, so going
 		// back to vertical mirroring and scroll y 0 moves no pixel
@@ -302,6 +289,75 @@ namespace {
 		a.sta_abs(PPU::PPU_SCROLL);
 		a.rts();
 		a.label("@p_van");
+		a.lda_imm(0x00);
+		a.sta_abs(PPU::PPU_SCROLL);
+		a.rts();
+
+		// works out the split's bytes ahead of time for @vs_pub. it runs from
+		// the nmi's hud scroll reset in vblank, so its cycles come out of the
+		// sprite 0 wait that follows. it leaves the first $2006 byte in TMP2,
+		// the ring line in TMP and the last $2006 byte in y (nothing in the nmi
+		// touches y before the split), then does the reset's first $2005 write
+		a.label("@vs_pre");
+		a.lda_abs(MODE);
+		a.beq("@q_done");                  // no transaction: @vs_pub writes the stock zero
+		// if the slide's last frame runs late, the nmi can arrive after the
+		// scroll has finished but before @vs_end starts the ramp. @vs_camy
+		// reads 0 then and the picture would snap back a room, so use the
+		// ramp's first step instead
+		a.lda_zp(RAM::ZP_Screen_ScrollDirection);
+		a.bpl("@q_cam");                   // still sliding
+		a.lda_abs(MODE);
+		a.cmp_imm(0x01);
+		a.bne("@q_cam");                   // the ramp has started
+		a.lda_imm(RAMP[RAMP_DOWN_START]);
+		a.ldx_abs(DIR);
+		a.beq("@q_line");
+		a.lda_imm(RAMP[0]);
+		a.bne("@q_line");
+		a.label("@q_cam");
+		a.jsr("@vs_camy");                 // a = displacement, 0 to 208
+		// the ring line is bias + d for a descent, bias + 240 - d for an
+		// ascent; 240 and up is page 1, folded back into coarse y 0 to 29
+		a.label("@q_line");
+		a.ldx_abs(DIR);
+		a.beq("@q_e");
+		a.sta_abs(TMP);
+		a.lda_imm(0xf0);
+		a.sec();
+		a.sbc_abs(TMP);
+		a.label("@q_e");
+		a.clc();
+		a.adc_imm(static_cast<byte>(s.bias));
+		a.ldx_imm(0x08);                   // nametable y, page 1
+		a.bcs("@q_fold");
+		a.cmp_imm(0xf0);
+		a.bcs("@q_fold");
+		a.ldx_imm(0x00);
+		a.beq("@q_keep");
+		a.label("@q_fold");
+		a.clc();
+		a.adc_imm(0x10);
+		a.label("@q_keep");
+		a.sta_abs(TMP);                    // the ring line, for $2005 y
+		a.and_imm(0x38);                   // coarse y << 5 for the low address byte
+		a.asl_a();
+		a.asl_a();
+		a.sta_abs(TMP2);
+		a.lda_zp(RAM::ZP_PPU_ScrollX);
+		a.lsr_a();
+		a.lsr_a();
+		a.lsr_a();
+		a.ora_abs(TMP2);
+		a.tay();                           // the last $2006 byte
+		a.stx_abs(TMP2);                   // the first $2006 byte, starting with the nametable y bit
+		a.lda_zp(RAM::ZP_CameraNametableParity);
+		a.and_imm(0x01);
+		a.asl_a();
+		a.asl_a();
+		a.ora_abs(TMP2);                   // add the nametable x bit
+		a.sta_abs(TMP2);
+		a.label("@q_done");
 		a.lda_imm(0x00);
 		a.sta_abs(PPU::PPU_SCROLL);
 		a.rts();
@@ -706,10 +762,10 @@ namespace {
 		a.label("@e_go");
 		a.lda_imm(0x02);
 		a.sta_abs(MODE);
-		a.ldy_imm(0x00);                   // ascent ramp, 4 frames
+		a.ldy_imm(0x00);                   // ascent ramp, 5 frames
 		a.lda_abs(DIR);
 		a.bne("@e_ramp");
-		a.ldy_imm(0x01);                   // descent ramp, 3 frames
+		a.ldy_imm(RAMP_DOWN_START);        // descent ramp, 3 frames
 		a.label("@e_ramp");
 		a.lda_abs_y("@vs_ramp");
 		a.beq("@e_paint");
@@ -779,9 +835,8 @@ namespace {
 		for (const byte b : { 0x00, 0x28, 0xc0, 0x2b, 0x00, 0x21, 0xd0, 0x23, 0x80, 0x20, 0xc8, 0x23,
 			0x80, 0x28, 0xc8, 0x2b, 0x80, 0x24, 0xc8, 0x27 })
 			a.db(b);
-		// camera displacements after the slide lands, 0 ends; a descent starts at the second
 		a.label("@vs_ramp");
-		for (const byte b : { 196, 200, 204, 208, 0 })
+		for (const byte b : RAMP)
 			a.db(b);
 		// where the hero stands during the parity repaint, by direction & 1
 		a.label("@vs_park");
@@ -853,6 +908,7 @@ word fh::HackManager::install_AtlasDevVerticalScroll(const fe::Config& p_config,
 		cfg_word(p_config, c::ID_ROM_MMC1_UPDATEROMBANK) };
 	const word armer{ at(s.flag == NO_FLAG ? "@tramp_arm" : "@gate") };
 	const word gate{ at("@stub_gate") }, tile{ at("@stub_tile") }, attr{ at("@stub_attr") }, publish{ at("@vs_pub") };
+	const word pre{ at("@vs_pre") };
 	const word end{ at("@tramp_end") }, player{ at("@vs_ply") }, overlay{ at("@vs_ovl") }, mirror{ at("@mirr_v") };
 	emit(resident, placed, s, together ? BANK9 : place.bank, links);
 
@@ -879,6 +935,11 @@ word fh::HackManager::install_AtlasDevVerticalScroll(const fe::Config& p_config,
 	write_hook(FIXED_BANK, Screen_LoadBlockDataVert_tileAddr, false, tile, 1);
 	write_hook(FIXED_BANK, Screen_LoadBlockDataVert_attrAddr, false, attr, 0);
 	write_hook(FIXED_BANK, PPU_HandleOnInterrupt_scrollY, true, publish, 2);
+	// the hud reset's lda #0 and first $2005 write move into @vs_pre
+	hook.jsr(pre);
+	hook.sta_abs(PPU::PPU_SCROLL);
+	hook.nop(2);
+	hook.apply_hack_and_clear(p_rom, FIXED_BANK, PPU_HandleOnInterrupt_resetScroll);
 	write_hook(FIXED_BANK, Game_MainLoop_scrollDone, false, end, 0);
 	write_hook(FIXED_BANK, Player_DrawBody_posY, true, player, 1);
 	write_hook(FIXED_BANK, Player_DrawBody_swingTail, false, overlay, 0);
