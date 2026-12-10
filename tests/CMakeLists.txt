@@ -263,3 +263,8 @@ add_executable(atlas_trigger_layer_regression atlas_trigger_layer_regression.cpp
 target_link_libraries(atlas_trigger_layer_regression PRIVATE eoe_core)
 target_compile_definitions(atlas_trigger_layer_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_trigger_layer_regression COMMAND atlas_trigger_layer_regression)
+
+add_executable(atlas_inventory_full_regression atlas_inventory_full_regression.cpp)
+target_link_libraries(atlas_inventory_full_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_inventory_full_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
+add_test(NAME atlas_inventory_full_regression COMMAND atlas_inventory_full_regression)

@@ -296,7 +296,7 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | AtlasDevEquipItem | Item | Equips an owned item through the game's equip routine; special, unowned or already selected items do nothing | AtlasDevEquipItem WEAPON_LONG_SWORD |
 | AtlasDevRemoveAllItems | Item | Takes every carried copy of an item through the game's removal routine; special items are left alone | AtlasDevRemoveAllItems ITEM_RED_POTION ; the collector takes your potions |
 | AtlasDevUseSelectedItem | None | Applies the selected usable item's effect (red potion, wing boots, hourglass) like the menu does; anything else does nothing | AtlasDevUseSelectedItem |
-| AtlasDevIfInventoryFull | Label | Jumps when every ordinary category is at capacity (4/4/4/4/8); equipment and special items do not count | AtlasDevIfInventoryFull @no_room |
+| AtlasDevIfInventoryFull | Item, Label | Jumps when the item's list is full (4 weapons, armor, shields or magic, 8 items), as the shop checks; special items never jump | AtlasDevIfInventoryFull ITEM_RED_POTION @no_room |
 | AtlasDevClearCarriedInventory | None | Empties the five ordinary lists; equipment, selections and special items survive | AtlasDevClearCarriedInventory |
 | AtlasDevDamagePlayer | Byte | Hurts the player through the game's hurt pipeline: sound, invincibility window, knockback, HP bar; a fatal hit with an Elixir runs the Elixir script and ends the current one | AtlasDevDamagePlayer 10 ; a trap |
 | AtlasDevSetInvincibilityFrames | Byte | Sets the hurt/invincibility timer; 0 cancels, values above $39 also shove | AtlasDevSetInvincibilityFrames 60 |
@@ -619,8 +619,9 @@ times so stacked copies go too, and refuses special items like the routine
 does. ```AtlasDevEquipItem``` equips through the game's equip routine,
 ```AtlasDevIfEquippedItem``` and ```AtlasDevIfSelectedItem``` read the selection
 cells, ```AtlasDevUseSelectedItem``` applies the selected item's effect like
-the menu. ```AtlasDevIfInventoryFull``` and ```AtlasDevClearCarriedInventory```
-only touch the five ordinary lists. Item operands are the item defines
+the menu. ```GetItem``` does not check for room: on a full list it writes
+over the last item. Put ```AtlasDevIfInventoryFull Item @no_room``` before it.
+```AtlasDevClearCarriedInventory``` only touches the five ordinary lists. Item operands are the item defines
 (```ITEM_RED_POTION```, ```WEAPON_LONG_SWORD```), not category-local ids.
 
 ```AtlasDevShowInventoryMenu``` opens the same menu as Select and waits until

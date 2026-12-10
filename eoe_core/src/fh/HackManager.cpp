@@ -3055,21 +3055,30 @@ word fh::HackManager::apply_AtlasDevUseSelectedItem(
 		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
 }
 
-// AtlasDevIfInventoryFull Label: true when every ordinary category is at
-// capacity (4/4/4/4/8). equipment cells and special items do not count
+// AtlasDevIfInventoryFull Item Label: jump when the item's own list is full,
+// the check the shop makes before a sale; GetItem would write over the last
+// item of that list. special items are flags and ids from $a0 have no list,
+// so neither ever jumps
 word fh::HackManager::apply_AtlasDevIfInventoryFull(
 	const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
 	klib::Asm6502 code;
 
-	code.ldx_imm(0x04); // items down to weapons
-	code.label("@check");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.cmp_imm(0xa0);
+	code.bcs("@room");
+	code.ldx_imm(0x07);
+	code.label("@special");
+	code.cmp_abs_x(cfg_word(p_config, c::ID_ROM_ITEM_SPECIALIDTABLE));
+	code.beq("@room");
+	code.dex();
+	code.bpl("@special");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ITEM_DECODECATEGORY)); // A = list 0-4
+	code.tax();
 	code.lda_abs_x(RAM::InventoryCounts);
 	code.cmp_abs_x(cfg_word(p_config, c::ID_ROM_INVENTORY_CAPACITIES));
-	code.bcc("@not_full"); // one count below capacity is enough
-	code.dex();
-	code.bpl("@check");
+	code.bcc("@room");
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
-	code.label("@not_full");
+	code.label("@room");
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
 
 	return get_next_cpu_addr(cpu_addr,

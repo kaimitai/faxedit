@@ -2058,7 +2058,7 @@
 			<entry key="AtlasDevEquipItem" value="Args=Byte:Item" />
 			<entry key="AtlasDevRemoveAllItems" value="Args=Byte:Item" />
 			<entry key="AtlasDevUseSelectedItem" />
-			<entry key="AtlasDevIfInventoryFull" value="Flow=Jump" />
+			<entry key="AtlasDevIfInventoryFull" value="Args=Byte:Item,Flow=Jump" />
 			<entry key="AtlasDevClearCarriedInventory" />
 			<entry key="AtlasDevDamagePlayer" value="Args=Byte" />
 			<entry key="AtlasDevSetInvincibilityFrames" value="Args=Byte" />
