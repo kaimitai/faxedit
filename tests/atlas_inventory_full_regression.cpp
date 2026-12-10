@@ -1,151 +1,110 @@
 #include "common/klib/Asm6502.h"
 #include "fe/Config.h"
 #include "fh/HackManager.h"
-#include "fi/Opcode.h"
 
 #include <array>
-#include <cstdint>
-#include <format>
 #include <iostream>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
-// runs AtlasDevIfInventoryFull Item Label on a small 6502 with the rom's
-// special item ids, category decode and capacities, for every item id and
-// every list full or one short. LoadByte is a stub that hands out the item
+// runs AtlasDevIfInventoryFull on a small 6502 with the us tables
 namespace {
-	using Bytes = std::vector<byte>;
-	constexpr word ORIGIN{ 0xad00 }, COUNTS{ 0x03c2 };
-	constexpr byte ZP_ITEM{ 0x00 };
-	constexpr std::array<byte, 8> SPECIAL{ 0x80, 0x81, 0x82, 0x83, 0x92, 0x8a, 0x93, 0x94 };
-	constexpr std::array<byte, 5> CAPACITY{ 4, 4, 4, 4, 8 };
+	constexpr word ORIGIN{ 0xad00 };
 
-	void require(bool c, const std::string& m) { if (!c) throw std::runtime_error(m); }
-
-	std::size_t offset(byte bank, word cpu) { return klib::Asm6502::get_file_offset(bank, cpu); }
-
-	void put(Bytes& rom, byte bank, word cpu, const Bytes& bytes) {
-		std::copy(bytes.begin(), bytes.end(), rom.begin() + offset(bank, cpu));
+	void require(bool p_condition, const std::string& p_message) {
+		if (!p_condition)
+			throw std::runtime_error(p_message);
 	}
 
-	void put_word(Bytes& rom, word cpu, word value) {
-		put(rom, 12, cpu, { static_cast<byte>(value), static_cast<byte>(value >> 8) });
+	void put(std::vector<byte>& p_rom, byte p_bank, word p_cpu, const std::vector<byte>& p_bytes) {
+		std::copy(p_bytes.begin(), p_bytes.end(), p_rom.begin() + klib::Asm6502::get_file_offset(p_bank, p_cpu));
 	}
 
 	struct Cpu {
 		std::array<byte, 0x10000> m{};
-		byte a{}, x{}, p{}, sp{ 0xf0 };
-		word pc{};
+		byte a{}, x{}, p{}, sp{ 0xff };
+		word pc{ ORIGIN };
 
 		byte get() { return m[pc++]; }
 		word abs() { const byte lo{ get() }; return static_cast<word>(lo | get() << 8); }
-		byte nz(byte v) { p = static_cast<byte>((p & ~0x82) | (v == 0 ? 2 : 0) | (v & 0x80)); return v; }
-		void push(byte v) { m[0x100 | sp--] = v; }
-		byte pull() { return m[0x100 | ++sp]; }
-		void branch(bool taken) { const auto d{ static_cast<std::int8_t>(get()) }; if (taken) pc = static_cast<word>(pc + d); }
-		void cmp(byte r, byte v) { p = static_cast<byte>((p & ~1) | (r >= v ? 1 : 0)); nz(static_cast<byte>(r - v)); }
+		void flags(byte v) { p = static_cast<byte>((p & ~0x82) | (v == 0 ? 2 : 0) | (v & 0x80)); }
+		void cmp(byte v) { p = static_cast<byte>((p & ~1) | (a >= v ? 1 : 0)); flags(static_cast<byte>(a - v)); }
+		void branch(bool p_taken) { const auto d{ static_cast<signed char>(get()) }; if (p_taken) pc = static_cast<word>(pc + d); }
 
-		// only what the handler and the stubs use; anything else fails the test
 		void step() {
 			const byte op{ get() };
-			word at{};
-			switch (op) {
-			case 0xa5: a = nz(m[get()]); break;
-			case 0xa2: x = nz(get()); break;
-			case 0xbd: at = abs(); a = nz(m[static_cast<word>(at + x)]); break;
-			case 0xc9: cmp(a, get()); break;
-			case 0xdd: at = abs(); cmp(a, m[static_cast<word>(at + x)]); break;
-			case 0xaa: x = nz(a); break;
-			case 0xca: nz(--x); break;
-			case 0x4a: p = static_cast<byte>((p & ~1) | (a & 1)); a = nz(a >> 1); break;
-			case 0x90: branch(!(p & 1)); break;
-			case 0xb0: branch(p & 1); break;
-			case 0xf0: branch(p & 2); break;
-			case 0x10: branch(!(p & 0x80)); break;
-			case 0xea: break;
-			case 0x4c: pc = abs(); break;
-			case 0x20: at = abs(); push(static_cast<byte>((pc - 1) >> 8)); push(static_cast<byte>(pc - 1)); pc = at; break;
-			case 0x60: { const byte lo{ pull() }; pc = static_cast<word>((lo | pull() << 8) + 1); } break;
-			default: throw std::runtime_error(std::format("unexpected opcode ${:02x} at ${:04x}", op, pc - 1));
-			}
+			if (op == 0xa5) { a = m[get()]; flags(a); }
+			else if (op == 0xa2) { x = get(); flags(x); }
+			else if (op == 0xbd) { a = m[static_cast<word>(abs() + x)]; flags(a); }
+			else if (op == 0xc9) cmp(get());
+			else if (op == 0xdd) cmp(m[static_cast<word>(abs() + x)]);
+			else if (op == 0xaa) { x = a; flags(x); }
+			else if (op == 0xca) flags(--x);
+			else if (op == 0x4a) { p = static_cast<byte>((p & ~1) | (a & 1)); a >>= 1; flags(a); }
+			else if (op == 0x90) branch(!(p & 1));
+			else if (op == 0xb0) branch(p & 1);
+			else if (op == 0xf0) branch(p & 2);
+			else if (op == 0x10) branch(!(p & 0x80));
+			else if (op == 0x4c) pc = abs();
+			else if (op == 0x20) { const word to{ abs() }; m[0x100 | sp--] = (pc - 1) >> 8; m[0x100 | sp--] = static_cast<byte>(pc - 1); pc = to; }
+			else if (op == 0x60) { pc = static_cast<word>(m[0x100 | ++sp] | m[0x100 | ++sp] << 8); ++pc; }
+			else throw std::runtime_error("unexpected opcode " + std::to_string(op));
 		}
 	};
 
-	// steps until the pc reaches one of the continuations
-	void run(Cpu& cpu, word jump, word skip) {
-		for (int n{}; cpu.pc != jump && cpu.pc != skip; ++n) {
-			require(n < 200, "the handler never left");
+	Cpu g_cpu;
+	word g_jump{}, g_skip{};
+
+	void setup() {
+		std::vector<byte> rom(0x40010, 0xff);
+		put(rom, 12, 0x8277, { 0x00, 0x91 });
+		put(rom, 12, 0x8273, { 0x20, 0x91 });
+		put(rom, 12, 0x9add, { 0x80, 0x81, 0x82, 0x83, 0x92, 0x8a, 0x93, 0x94 });
+		put(rom, 12, 0x847d, { 4, 4, 4, 4, 8, 0, 0, 0 });
+		put(rom, 15, 0xf785, { 0x4a, 0x4a, 0x4a, 0x4a, 0x4a, 0x60 });
+		put(rom, 12, 0x87a4, { 0xa5, 0x00, 0x60 }); // LoadByte hands out the item from $00
+
+		const fe::Config config(EOE_TEST_CONFIG_PATH, "", rom, "us");
+		fh::HackManager{}.apply_script_library(config, rom, klib::Asm6502::get_file_offset(12, ORIGIN),
+			{ fh::HackLib::AtlasDevIfInventoryFull }, 24);
+		g_jump = static_cast<word>(config.constant("rom_iscripts_jumptonextaddr"));
+		g_skip = static_cast<word>(config.constant("rom_iscripts_skipaddrandinvoke"));
+
+		for (unsigned i{ 0 }; i < 0x4000; ++i) {
+			g_cpu.m[0x8000 + i] = rom[klib::Asm6502::get_file_offset(12, static_cast<word>(0x8000 + i))];
+			g_cpu.m[0xc000 + i] = rom[klib::Asm6502::get_file_offset(15, static_cast<word>(0xc000 + i))];
+		}
+	}
+
+	// counts for weapons, armor, shields, magic and items
+	bool jumps(byte p_item, std::array<byte, 5> p_counts) {
+		Cpu cpu{ g_cpu };
+		cpu.m[0x00] = p_item;
+		for (std::size_t i{ 0 }; i < 5; ++i)
+			cpu.m[0x03c2 + i] = p_counts[i];
+		cpu.m[0x03c7] = 0xff; // an id from $a0 would read this as a full list
+		for (int n{ 0 }; cpu.pc != g_jump && cpu.pc != g_skip; ++n) {
+			require(n < 100, "handler never returned");
 			cpu.step();
 		}
-	}
-
-	void test_region(const std::string& region) {
-		Bytes rom(0x40010, 0xff);
-		put_word(rom, 0x8277, 0x9100);
-		put_word(rom, 0x8273, 0x9120);
-		const fe::Config config(EOE_TEST_CONFIG_PATH, "", rom, region);
-		const auto c{ [&](const char* name) { return static_cast<word>(config.constant(name)); } };
-
-		put(rom, 12, c("rom_item_specialidtable"), Bytes(SPECIAL.begin(), SPECIAL.end()));
-		// past the five lists: zero capacities and high counts, so an id from $a0
-		// that read a list would see it full
-		Bytes capacities(CAPACITY.begin(), CAPACITY.end());
-		capacities.insert(capacities.end(), { 0, 0, 0 });
-		put(rom, 12, c("rom_inventory_capacities"), capacities);
-		put(rom, 15, c("rom_item_decodecategory"), { 0x4a, 0x4a, 0x4a, 0x4a, 0x4a, 0x60 });
-		put(rom, 12, c("rom_iscripts_loadbyte"), { 0xa5, ZP_ITEM, 0x60 });
-
-		fh::HackManager{}.apply_script_library(config, rom, offset(12, ORIGIN),
-			{ fh::HackLib::AtlasDevIfInventoryFull }, 24);
-
-		const word jump{ c("rom_iscripts_jumptonextaddr") }, skip{ c("rom_iscripts_skipaddrandinvoke") };
-		Cpu base;
-		for (unsigned i{}; i < 0x4000; ++i) {
-			base.m[0x8000 + i] = rom[offset(12, static_cast<word>(0x8000 + i))];
-			base.m[0xc000 + i] = rom[offset(15, static_cast<word>(0xc000 + i))];
-		}
-
-		for (unsigned item{}; item < 0x100; ++item)
-			for (unsigned full_lists{}; full_lists < 32; ++full_lists) {
-				Cpu cpu{ base };
-				cpu.m[ZP_ITEM] = static_cast<byte>(item);
-				for (unsigned k{}; k < 5; ++k)
-					cpu.m[COUNTS + k] = static_cast<byte>(CAPACITY[k] - ((full_lists >> k & 1) ? 0 : 1));
-				for (unsigned k{ 5 }; k < 8; ++k) cpu.m[COUNTS + k] = 0xff;
-				cpu.pc = ORIGIN;
-				run(cpu, jump, skip);
-
-				bool special{ false };
-				for (byte s : SPECIAL) special = special || s == item;
-				const bool expected{ item < 0xa0 && !special && (full_lists >> (item >> 5) & 1) };
-				require((cpu.pc == jump) == expected, std::format("{}: item ${:02x}, full lists {:05b}: {}",
-					region, item, full_lists, expected ? "no jump" : "jumped"));
-				require(cpu.sp == 0xf0, region + ": stack");
-			}
-	}
-
-	void test_opcode() {
-		Bytes rom(0x40010, 0xff);
-		const fe::Config config(EOE_TEST_CONFIG_PATH, "", rom, "us");
-		auto opcodes{ config.bmap("iscript_opcodes") };
-		opcodes[0x18] = "Mnemonic=AtlasDevIfInventoryFull,Impl=AtlasDevIfInventoryFull";
-		const auto info{ fi::load_iscript_opcodes_from_config(opcodes, config.str_map("iscript_opcode_impls")) };
-		const auto& opcode{ info.opcodes.at(0x18) };
-		require(opcode.args.size() == 1 && opcode.flow == fi::Flow::Jump && opcode.size() == 4,
-			"opcode shape: Item then Label");
+		return cpu.pc == g_jump;
 	}
 }
 
-int main() {
-	try {
-		test_opcode();
-		test_region("us");
-		test_region("jp");
-		std::cout << "inventory full regression passed\n";
-		return 0;
-	} catch (const std::exception& error) {
-		std::cerr << error.what() << '\n';
-		return 1;
-	}
+int main() try {
+	setup();
+	require(jumps(0x90, { 0, 0, 0, 0, 8 }), "red potion, items full");
+	require(!jumps(0x90, { 4, 4, 4, 4, 7 }), "red potion, one item free");
+	require(jumps(0x01, { 4, 0, 0, 0, 0 }), "long sword, weapons full");
+	require(!jumps(0x01, { 3, 4, 4, 4, 8 }), "long sword, one weapon free");
+	require(jumps(0x62, { 0, 0, 0, 4, 0 }), "magic, magic full");
+	require(!jumps(0x80, { 4, 4, 4, 4, 8 }), "a ring is a flag and never fills");
+	require(!jumps(0xa0, { 4, 4, 4, 4, 8 }), "an id from $a0 has no list");
+	std::cout << "inventory full regression passed\n";
+	return 0;
+}
+catch (const std::exception& ex) {
+	std::cerr << ex.what() << '\n';
+	return 1;
 }

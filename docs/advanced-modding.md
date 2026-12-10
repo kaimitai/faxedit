@@ -621,8 +621,9 @@ does. ```AtlasDevEquipItem``` equips through the game's equip routine,
 cells, ```AtlasDevUseSelectedItem``` applies the selected item's effect like
 the menu. ```GetItem``` does not check for room: on a full list it writes
 over the last item. Put ```AtlasDevIfInventoryFull Item @no_room``` before it.
-```AtlasDevClearCarriedInventory``` only touches the five ordinary lists. Item operands are the item defines
-(```ITEM_RED_POTION```, ```WEAPON_LONG_SWORD```), not category-local ids.
+```AtlasDevClearCarriedInventory``` only touches the five ordinary lists. Item
+operands are the item defines (```ITEM_RED_POTION```, ```WEAPON_LONG_SWORD```),
+not category-local ids.
 
 ```AtlasDevShowInventoryMenu``` opens the same menu as Select and waits until
 the player closes it. The regular controls and rules apply: picking equipment
