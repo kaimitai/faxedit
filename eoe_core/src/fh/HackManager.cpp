@@ -754,6 +754,93 @@ word fh::HackManager::apply_GetItemSilent(const fe::Config& p_config,
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
+namespace {
+
+	// check if a given item can be received, using shop purchase logic
+	//     input: A = item ID
+	//    output: C clear if allowed, C set if denied
+	// preserves: A
+
+	word apply_helper_ReceiveItemShopLogic(const fe::Config& p_config,
+		std::vector<byte>& p_rom, word cpu_addr) {
+		klib::Asm6502 code;
+
+		code.pha();
+		code.ora_imm(0x00);
+		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_SHOP_CHECKITEMOWNERSHIP));
+		code.pla();
+		code.bcs("@denied");
+
+		// special item check
+		code.ldx_imm(0x07);
+		code.label("@special_loop");
+		code.cmp_abs_x(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_ITEM_SPECIALIDTABLE));
+		code.beq("@allowed");
+		code.dex();
+		code.bpl("@special_loop");
+
+		// capacity checks
+		code.pha();
+		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_ITEM_DECODECATEGORY));
+		code.tax();
+		code.lda_abs_x(fh::RAM::InventoryCounts);
+		code.cmp_abs_x(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_INVENTORY_CAPACITIES));
+		code.beq("@full");
+		code.pla();
+
+		code.label("@allowed");
+		code.clc();
+		code.rts();
+
+		code.label("@full");
+		code.pla();
+
+		code.label("@denied");
+		code.sec();
+		code.rts();
+
+		return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	}
+}
+
+word fh::HackManager::apply_IfNotGetItem(const fe::Config& p_config, std::vector<byte>& p_rom,
+	word cpu_addr, word p_shop_logic_receive_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = item ID
+	code.jsr(p_shop_logic_receive_addr);
+	code.bcs("@failed");
+
+	// preserve A across "manually" skipping the address parameter, then jump into vanilla GetItem
+	code.pha();
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.pla();
+	code.jmp(cfg_word(p_config, c::ID_ROM_GETITEM_FROM_A));
+
+	code.label("@failed");
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
+
+	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+}
+
+word fh::HackManager::apply_IfNotGetItemSilent(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word cpu_addr, word p_shop_logic_receive_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = item ID
+	code.jsr(p_shop_logic_receive_addr);
+	code.bcs("@failed");
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ADDTOINVENTORY));
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
+
+	code.label("@failed");
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
+
+	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+}
+
 word fh::HackManager::apply_SetDefaultMusic(const fe::Config& p_config,
 	std::vector<byte>& p_rom, word cpu_addr) const {
 	klib::Asm6502 code;
@@ -6326,6 +6413,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	// opcodes needing access to the sprite type table
 	const std::set<HackLib> SPRITE_TYPE_LOOKUP_REQUIRED{
 		HackLib::IfAnyEnemy, HackLib::IfAnyBoss, HackLib::IfAnyEnemyOrBoss, HackLib::IfAnySpriteOfType };
+	// opcodes needing access to the get item using shop logic helper
+	const std::set<HackLib> RECEIVE_ITEM_SHOP_LOGIC_REQUIRED{ HackLib::IfNotGetItem, HackLib::IfNotGetItemSilent };
 	// flag functions need access to the bitmask lookup table
 	std::set<HackLib> BITMASK_TABLE_REQUIRED{ FLAG_REQUIRED };
 	BITMASK_TABLE_REQUIRED.insert(begin(QUEST_FLAG_REQUIRED), end(QUEST_FLAG_REQUIRED));
@@ -6346,7 +6435,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		load_word_helper_addr,
 		block_pos_helper_addr,
 		var_operand_helper_addr,
-		stream_text_helper_addr;
+		stream_text_helper_addr,
+		receive_item_shop_logic_addr;
 
 	// check if the bitmask lookup table needs to be installed
 	if (requires_any(p_lib, BITMASK_TABLE_REQUIRED)) {
@@ -6359,6 +6449,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	if (requires_any(p_lib, SPRITE_TYPE_LOOKUP_REQUIRED)) {
 		sprite_type_lookup_addr = cpu_addr;
 		cpu_addr = apply_helper_IfSpriteTypePresent(p_config, p_rom, sprite_type_lookup_addr.value());
+	}
+
+	// check if the receive item using shop logic helper needs to be installed
+	if (requires_any(p_lib, RECEIVE_ITEM_SHOP_LOGIC_REQUIRED)) {
+		receive_item_shop_logic_addr = cpu_addr;
+		cpu_addr = apply_helper_ReceiveItemShopLogic(p_config, p_rom, receive_item_shop_logic_addr.value());
 	}
 
 	// check if the flag-check helper must be installed
@@ -6549,6 +6645,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			break;
 		case HackLib::GetItemSilent:
 			cpu_addr = apply_GetItemSilent(p_config, p_rom, cpu_addr);
+			break;
+		case HackLib::IfNotGetItem:
+			cpu_addr = apply_IfNotGetItem(p_config, p_rom, cpu_addr, receive_item_shop_logic_addr.value());
+			break;
+		case HackLib::IfNotGetItemSilent:
+			cpu_addr = apply_IfNotGetItemSilent(p_config, p_rom, cpu_addr, receive_item_shop_logic_addr.value());
 			break;
 		case HackLib::SetDefaultMusic:
 			cpu_addr = apply_SetDefaultMusic(p_config, p_rom, cpu_addr);

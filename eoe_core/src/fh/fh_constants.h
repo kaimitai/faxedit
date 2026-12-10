@@ -605,8 +605,10 @@ namespace fh {
 
 		// other bank 12 cpu addresses
 		constexpr char ID_ISCRIPTACTIONSETSPAWN[]{ "rom_iscriptactionsetspawn" };
+		constexpr char ID_ROM_GETITEM_FROM_A[]{ "rom_getitem_from_a" };
 		constexpr char ID_ROM_SHOWITEM_ENTRY[]{ "rom_showitem_entry" };
 		constexpr char ID_ROM_PROGRESSIVELYSUBTRACTGOLD[]{ "rom_progressivelysubtractgold" };
+		constexpr char ID_ROM_SHOP_CHECKITEMOWNERSHIP[]{ "rom_shop_checkitemownership" };
 		constexpr char ID_ROM_PROGRESSIVELYADDGOLD[]{ "rom_progressivelyaddgold" };
 		constexpr char ID_ROM_SHOWSELLMENU_JSR_FINDSELLMENUENTRY[]{ "rom_showsellmenu_jsr_findsellmenuentry" };
 		constexpr char ID_ROM_SHOWSELLMENU_LDX_STRINGCOUNT[]{ "rom_showsellmenu_ldx_stringcount" };
