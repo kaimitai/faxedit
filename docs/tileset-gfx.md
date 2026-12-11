@@ -55,10 +55,11 @@ The following sections explain each of these components and how they are represe
     - [Palette Number](#palette-number)
     - [Metatile Range](#metatile-range)
     - [CHR Range](#chr-range)
-  - [DynamicTileset Example](#dynamictileset-example)
-    - [Preparation](#preparation)
-    - [Import](#import)
-    - [Patching](#patching)
+  - [Fog CHR Remapping](#fog-chr-remapping)
+- [DynamicTileset Example](#dynamictileset-example)
+  - [Preparation](#preparation)
+  - [Import](#import)
+  - [Patching](#patching)
 
 ---
 
@@ -603,7 +604,46 @@ Special Graphics
 
 The importer will only allocate graphics inside the specified range. In practice though, the entire CHR-range ($80-$ff) will be used for a normal metatile collection. If your chosen chr-range is too small relative to the number of different metatiles we're trying to generate, the bmp import might not be able to produce good results as it will have to do more approximations.
 
-## DynamicTileset Example
+## Fog CHR Remapping
+
+The `Fog CHR Remapping` subsection allows you to designate existing
+CHR tiles as fog graphics. This is particularly useful after importing
+custom graphics using the BMP Import feature.
+
+The fog engine expects its graphics to reside at four specific CHR
+indexes:
+
+```text
+$80, $82, $84, $86
+```
+
+Select the CHR indexes of the tiles you wish to use as fog graphics
+and click `Remap fog CHR`. The selected tiles are moved to the
+reserved fog indexes, and the metatile definitions are updated
+accordingly so that their appearance is preserved. No CHR graphics
+are lost in the process.
+
+The remapping uses the world, tileset, CHR range and metatile range
+specified in the Custom Import Definition above. The palette
+parameter is not used.
+
+The writable CHR range must include all four reserved fog indexes.
+Consequently, this feature cannot be used with tilesets starting
+above $80. The selected CHR indexes must also be unique and within
+the specified CHR range.
+
+Fog CHR Remapping is independent of BMP Import and can be used at
+any time. It does not enable fog or modify any fog settings.
+
+As with custom BMP imports, it is your responsibility to define
+the correct CHR and metatile ranges. No world or tileset assignments
+are checked, and metatile definitions outside the specified range
+are not updated. Incorrectly defined ranges may therefore affect
+the appearance of other graphics in the game.
+
+---
+
+# DynamicTileset Example
 
 For this example we will start with a vanilla US rom, and make it so that the start screen remains vanilla, while screen 1 - the first door's destination screen - becomes a Mega Mana scene.
 

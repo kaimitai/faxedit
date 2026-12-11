@@ -17,6 +17,10 @@ namespace fe::game::gfx {
 
 	void remap_fog_chr_tiles(const fe::Config& p_config, fe::Game& p_game,
 		std::size_t p_tileset_no, const std::vector<byte>& p_desired_indexes);
+	void remap_fog_chr_tiles(const fe::Config& p_config, fe::Game& p_game,
+		std::size_t p_tileset_no, const std::vector<byte>& p_desired_indexes,
+		std::size_t p_world_no, std::size_t p_chr_from, std::size_t p_chr_to,
+		std::size_t p_metatile_from, std::size_t p_metatile_to);
 	fe::ChrReorderResult remap_fog_chr_tiles(const fe::Tileset& p_tileset,
 		const std::set<byte>& p_reserved_indexes, const std::vector<byte>& p_desired_indexes);
 

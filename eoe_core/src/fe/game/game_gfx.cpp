@@ -24,6 +24,45 @@ void fe::game::gfx::remap_fog_chr_tiles(const fe::Config& p_config, fe::Game& p_
 	apply_tileset_chr_reorder(p_game, p_tileset_no, result);
 }
 
+void fe::game::gfx::remap_fog_chr_tiles(const fe::Config& p_config, fe::Game& p_game, std::size_t p_tileset_no,
+	const std::vector<byte>& p_desired_indexes, std::size_t p_world_no,
+	std::size_t p_chr_from, std::size_t p_chr_to, std::size_t p_metatile_from, std::size_t p_metatile_to) {
+	auto& tileset{ p_game.m_tilesets.at(p_tileset_no) };
+	auto& metatiles{ p_game.m_chunks.at(p_world_no).m_metatiles };
+
+	if (p_chr_from > p_chr_to || p_chr_from < tileset.start_idx || p_chr_to >= tileset.end_index())
+		throw std::runtime_error("Invalid CHR range");
+
+	if (p_metatile_from > p_metatile_to || p_metatile_to >= metatiles.size())
+		throw std::runtime_error("Invalid metatile range");
+
+	const auto reserved_indexes{ p_config.vset_as_set(c::ID_FOG_RESERVED_CHR_IDXS) };
+
+	const std::size_t chr_offset{ p_chr_from - tileset.start_idx };
+	const std::size_t chr_count{ p_chr_to - p_chr_from + 1 };
+
+	// construct a temporary tileset containing only the requested CHR range
+	fe::Tileset sub_tileset{ tileset };
+
+	sub_tileset.start_idx = p_chr_from;
+	sub_tileset.tiles.assign(
+		begin(tileset.tiles) + chr_offset,
+		begin(tileset.tiles) + chr_offset + chr_count
+	);
+
+	// generate the permutation within the restricted CHR range
+	const auto result{ remap_fog_chr_tiles(sub_tileset, reserved_indexes, p_desired_indexes) };
+	const auto ppu_map{ get_chr_ppu_reindex_map(sub_tileset, result) };
+
+	// reindex only the explicitly specified metatiles
+	for (std::size_t i{ p_metatile_from }; i <= p_metatile_to; ++i)
+		reindex_metatile(metatiles[i], ppu_map);
+
+	// write the reordered CHR tiles back into the original tileset
+	std::copy(begin(result.tiles), end(result.tiles),
+		begin(tileset.tiles) + chr_offset);
+}
+
 // re-arrange a tileset so the requested CHR tiles occupy the reserved fog indexes.
 fe::ChrReorderResult fe::game::gfx::remap_fog_chr_tiles(const fe::Tileset& p_tileset,
 	const std::set<byte>& p_reserved_indexes, const std::vector<byte>& p_desired_indexes) {

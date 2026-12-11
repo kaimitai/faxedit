@@ -1269,4 +1269,92 @@ void fe::MainWindow::draw_custom_world_gfx(SDL_Renderer* p_rnd, fe::ChrDedupMode
 	catch (const std::exception& ex) {
 		add_message(ex.what(), fe::MsgType::Error);
 	}
+
+	ImGui::Separator();
+
+	ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.8f, 0.3f, 1.0f));
+	const bool l_fog_remap_open{ ImGui::TreeNode("Fog CHR Remapping") };
+	ImGui::PopStyleColor();
+
+	if (l_fog_remap_open) {
+		const auto l_reserved{
+			m_config.vset_as_set(c::ID_FOG_RESERVED_CHR_IDXS)
+		};
+
+		static std::vector<std::size_t> ls_fog_chr_idxs;
+
+		if (ls_fog_chr_idxs.size() != l_reserved.size())
+			ls_fog_chr_idxs.assign(l_reserved.begin(), l_reserved.end());
+
+		const bool l_valid_ranges{
+			ls_sel_custom_gfx_chr_start <= ls_sel_custom_gfx_chr_end &&
+			ls_sel_custom_gfx_mt_start <= ls_sel_custom_gfx_mt_end
+		};
+
+		if (l_valid_ranges) {
+			std::size_t i{ 0 };
+
+			for (auto reserved_idx : l_reserved) {
+				auto& idx{ ls_fog_chr_idxs.at(i) };
+
+				idx = std::clamp(idx,
+					ls_sel_custom_gfx_chr_start,
+					ls_sel_custom_gfx_chr_end);
+
+				ImGui::PushID(static_cast<int>(i));
+
+				ui::imgui_slider_with_arrows("###fogchr",
+					std::format("CHR ${:02X} -> ${:02X}",
+						idx, reserved_idx),
+					idx,
+					ls_sel_custom_gfx_chr_start,
+					ls_sel_custom_gfx_chr_end);
+
+				ImGui::PopID();
+
+				++i;
+			}
+		}
+		else
+			imgui_text("Invalid CHR or metatile range");
+
+		ImGui::TextWrapped(
+			"Uses the world, tileset and ranges selected above. "
+			"Other consumers of the tileset are not checked.");
+
+		if (ui::imgui_button("Remap fog CHR", 4,
+			"Move the selected CHR tiles to the reserved fog indexes "
+			"and reindex the selected metatiles",
+			!l_valid_ranges || l_res_pending || l_reserved.empty())) try {
+
+			std::vector<byte> l_desired_indexes;
+			for (auto idx : ls_fog_chr_idxs)
+				l_desired_indexes.push_back(static_cast<byte>(idx));
+
+			fe::game::gfx::remap_fog_chr_tiles(
+				m_config, *m_game,
+				ls_sel_custom_gfx_tileset,
+				l_desired_indexes,
+				ls_sel_custom_gfx_world,
+				ls_sel_custom_gfx_chr_start,
+				ls_sel_custom_gfx_chr_end,
+				ls_sel_custom_gfx_mt_start,
+				ls_sel_custom_gfx_mt_end);
+
+			ls_fog_chr_idxs.assign(l_reserved.begin(), l_reserved.end());
+			generate_world_tilesets();
+			m_atlas_force_update = true;
+
+			m_gfx.clear_all_tilemap_import_results();
+			m_undo->clear_metatile_history();
+
+			add_message("Fog remapping complete!", fe::MsgType::Success);
+		}
+		catch (const std::exception& ex) {
+			add_message(ex.what(), fe::MsgType::Error);
+		}
+
+		ImGui::TreePop();
+	}
+
 }
