@@ -123,6 +123,8 @@ namespace fe {
 		std::size_t get_handler_frame_count(const fe::Config& p_config, std::size_t p_handler_id) const;
 		byte get_handler_linear_delta(const fe::Config& p_config, std::size_t p_handler_id) const;
 
+		static fe::SpriteAnimationFrame make_empty_animation_frame(void);
+
 	public:
 		SpriteGfxManager(void) = default;
 
@@ -135,6 +137,7 @@ namespace fe {
 		klib::NES_tile get_sprite_0_hit_tile(void) const;
 
 		void add_npc_animation_frames(void);
+		bool add_player_animation_frame(void);
 		void refresh_sprite_handler_metadata(const fe::Config& p_config);
 		void set_sprite_gfx_metadata(const fe::Config& p_config, std::size_t p_sprite_id,
 			std::size_t p_handler_id, std::size_t p_start_frame, bool p_strict = true);

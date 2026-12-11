@@ -384,9 +384,6 @@ The game uses two types of sprite CHR:
   used throughout the editor based on the current sprite graphics
   and animation frame assignments. This does not modify any game data.
   This functionality is also available under `Sprite Gfx > Settings`.
-- **Add Frames**: Expands the NPC animation frame collection to its
-  maximum capacity of 256 frames, providing additional space for
-  custom animations.
 
 Changing the selected handler or start frame does not modify the
 sprite until you click Apply.
@@ -1171,12 +1168,12 @@ The next 3 frames, 96-98, describe the shields, but in this case the different s
 
 The shield frames are syncronized with the player state as follows:
 
-  96. Walking #1, #2 and #3, Jumping, Idle
-  97. Prepare Attack/Use Item
-  98. Attack
-  66. Climb (note that this is the same frame as "hand dagger, walking #3" and is an empty frame)
+- `96`: Walking #1, #2 and #3, Jumping, Idle
+- `97`: Prepare Attack/Use Item
+- `98`: Attack
+- `66`: Climb (note that this is the same frame as "hand dagger, walking #3" by default, and is an empty frame)
 
-The chr-bank doesn't need more than the 18 tiles it has, because there are three shields and only 6 shield frames can be in the PPU at the same time. The shields and their chr-bank indexes are:
+The chr-bank doesn't need more than the 18 tiles it has, because there are three shields and only 6 shield tiles can be in the PPU at the same time. The shields and their chr-bank indexes are:
 
   0. Small Shield (chr tile-indexes 0, 1, 6, 7, 12, 13)
   1. Large Shield (chr tile-indexes 2, 3, 8, 9, 14, 15)
@@ -1216,6 +1213,13 @@ The palettes can be set for NPCs, Player and Portrait frames. These palettes wil
 The "Regenerate UI Sprites" button will syncronize how the NPCs and items look in the GUI with how the sprite graphics are defined.
 
 If the debug features are turned on, there will be buttons here for importing and exporting all frames at once for each type.
+
+Under the heading `Create new animation frames` there are the following buttons:
+
+- **Add Sprite Frames**: Expands the NPC animation frame collection to its
+  maximum capacity of 256 frames, providing additional space for
+  custom animations.
+- **Decouple Shield Climbing Frame**: Adds an empty animation frame (107) dedicated to shields when climbing, allowing frame 66 to be edited freely without affecting shields. By default, shields share their climbing animation frame with the Hand Dagger's third walking frame (frame #66), but this button removes that dependency.
 
 <hr>
 

@@ -981,15 +981,4 @@ void fe::MainWindow::draw_sprite_metadata_tab(SDL_Renderer* p_rnd) {
 		add_message("GUI sprite textures regenerated", fe::MsgType::Success);
 	}
 
-	if (sprite_gfx_man.c_npcs.frames.size() < 256) {
-		ImGui::SeparatorText("Create New Sprite Animation Frames");
-
-		if (ui::imgui_button("Add Frames", 2, "Adds empty sprite animation frames up to a maximum of 256")) {
-			const std::size_t added_frames{ 256 - sprite_gfx_man.c_npcs.frames.size() };
-			sprite_gfx_man.add_npc_animation_frames();
-			add_message(std::format("Added {} empty sprite animation frames", added_frames),
-				fe::MsgType::Success);
-		}
-	}
-
 }

@@ -327,7 +327,7 @@ void fe::SpriteGfxManager::calculate_npc_chr_bank_mappings(void) {
 void fe::SpriteGfxManager::calculate_player_chr_bank_mappings(void) {
 	for (std::size_t i{ 0 }; i < c::PLAYER_TYPE_COUNT * c::PLAYER_FRAME_COUNT; ++i)
 		c_player.frames[i].chrbanks = { c::KEY_BANK_ARMOR };
-	for (std::size_t i{ c::HAND_EXTEND_FRAME_START }; i < c_player.frames.size(); ++i)
+	for (std::size_t i{ c::HAND_EXTEND_FRAME_START }; i < c::HAND_EXTEND_FRAME_START + c::PLAYER_TYPE_COUNT; ++i)
 		c_player.frames[i].chrbanks = { c::KEY_BANK_ARMOR };
 	for (std::size_t i{ 0 }; i < c::WEAPON_FRAME_COUNT * c::WEAPON_TYPE_COUNT; ++i)
 		c_player.frames.at(c::WEAPON_FRAME_START + i).chrbanks = { c::KEY_BANK_WEAPONS };
@@ -1187,16 +1187,34 @@ klib::NES_tile fe::SpriteGfxManager::get_sprite_0_hit_tile(void) const {
 	return klib::NES_tile(ZERO_HIT_CHR_BYTES);
 }
 
-void fe::SpriteGfxManager::add_npc_animation_frames(void) {
+fe::SpriteAnimationFrame fe::SpriteGfxManager::make_empty_animation_frame(void) {
 	const std::vector<byte> EMPTY_FRAME{ 0x00, 0x00, 0x00, 0x04, 0xff };
+	return fe::SpriteAnimationFrame(EMPTY_FRAME, 0);
+}
+
+void fe::SpriteGfxManager::add_npc_animation_frames(void) {
+
 	const std::size_t PPU_BANK_IDX{ npc_start_frames.size() };
 
 	while (c_npcs.frames.size() < 256) {
 		c_npcs.frames.push_back(fe::SpriteFrame{
-			.frame = fe::SpriteAnimationFrame(EMPTY_FRAME, 0),
+			.frame = make_empty_animation_frame(),
 			.chrbanks = { PPU_BANK_IDX }
 			});
 	}
+}
+
+bool fe::SpriteGfxManager::add_player_animation_frame(void) {
+	if (c_player.frames.size() == c::HAND_EXTEND_FRAME_START + c::PLAYER_TYPE_COUNT) {
+		c_player.frames.push_back(fe::SpriteFrame{
+				.frame = make_empty_animation_frame(),
+				.chrbanks = { c::KEY_BANK_SHIELDS }
+			});
+		shield_frame_indexes.at(7) = static_cast<byte>(c_player.frames.size() - 1);
+		return true;
+	}
+	else
+		return false;
 }
 
 void fe::SpriteGfxManager::refresh_sprite_handler_metadata(const fe::Config& p_config) {

@@ -112,6 +112,27 @@ void fe::MainWindow::draw_sprite_gfx_window(SDL_Renderer* p_rnd) {
 					import_sprite_frame_bmps(portraitcoll, c::KEY_COLL_PORTRAITS, 0);
 				}
 			}
+
+			ImGui::SeparatorText("Create new animation frames");
+
+			if (ui::imgui_button("Add Sprite Frames", 2, "Adds empty sprite animation frames up to a maximum of 256",
+				m_game->m_sprite_gfx_manager.c_npcs.frames.size() >= 256)) {
+				const std::size_t added_frames{ 256 - m_game->m_sprite_gfx_manager.c_npcs.frames.size() };
+				m_game->m_sprite_gfx_manager.add_npc_animation_frames();
+				add_message(std::format("Added {} empty sprite animation frames", added_frames),
+					fe::MsgType::Success);
+			}
+
+			if (ui::imgui_button("Decouple Shield Climbing Frame", 2,
+				"Adds a dedicated empty animation frame for shields when climbing",
+				m_game->m_sprite_gfx_manager.c_player.frames.size() != c::HAND_EXTEND_FRAME_START + c::PLAYER_TYPE_COUNT)) {
+				if (m_game->m_sprite_gfx_manager.add_player_animation_frame())
+					add_message("Added empty player frame #107 as shield climbing frame", fe::MsgType::Success);
+				else
+					add_message("Frame collection of unexpected size", fe::MsgType::Error);
+			}
+
+
 			// DEVELOPER-CODE - END
 		}
 		else if (editmode == fe::SpriteGfxEditMode::Portraits) {
