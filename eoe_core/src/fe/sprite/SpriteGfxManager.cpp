@@ -414,6 +414,11 @@ std::optional<std::size_t> fe::SpriteGfxManager::pack_player_frame_data(std::siz
 		frame_data.push_back(c_player.frames.at(c::HAND_EXTEND_FRAME_START + i).frame.to_bytes(
 			p_player_load_lists.at(c::ARMOR_ORDER_TO_HAND_EXTEND_ORDER.at(i))
 		));
+
+	// encode additional shield frames
+	for (std::size_t i{ c::HAND_EXTEND_FRAME_START + c::PLAYER_TYPE_COUNT }; i < c_player.frames.size(); ++i)
+		frame_data.push_back(c_player.frames.at(i).frame.to_bytes());
+
 	fe::GodAllocator allocator;
 	return allocator.init_allocate_and_patch_single_table(
 		std::make_pair(p_ptr_table_rom_offset, p_zero_addr_rom_offset),
