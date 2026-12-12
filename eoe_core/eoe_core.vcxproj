@@ -229,6 +229,7 @@
     <ClCompile Include="src\fh\AtlasDevFlickerShare.cpp" />
     <ClCompile Include="src\fh\AtlasDevLargeGolds.cpp" />
     <ClCompile Include="src\fh\AtlasDevTriggerLayer.cpp" />
+    <ClCompile Include="src\fh\AtlasDevNewGameWarp.cpp" />
     <ClCompile Include="src\fh\AtlasDevFrameScheduler.cpp" />
     <ClCompile Include="src\fh\GeneralHacks.cpp" />
     <ClCompile Include="src\fh\HackManager.cpp" />

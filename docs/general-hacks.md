@@ -110,6 +110,7 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevFlickerShare](#atlasdevflickershare)
   - [AtlasDevLargeGolds](#atlasdevlargegolds)
   - [AtlasDevTriggerLayer](#atlasdevtriggerlayer)
+  - [AtlasDevNewGameWarp](#atlasdevnewgamewarp)
 
 <hr>
 
@@ -339,6 +340,7 @@ Every hack in the library, grouped by what it changes.
 | [BugFixes](#bugfixes) | fixes for known bugs of the original game |
 | [OintmentFix](#ointmentfix) | the Ointment makes the hero fully invincible |
 | [AtlasDevLargeGolds](#atlasdevlargegolds) | payments and rewards of 32,768 gold or more |
+| [AtlasDevNewGameWarp](#atlasdevnewgamewarp) | step to the next or previous stage, for a new game plus |
 | [Misc](#misc) | small gameplay and quality of life tweaks |
 
 <hr>
@@ -3920,3 +3922,54 @@ after the general hacks, so the build cannot check that an entrypoint exists.
 
 The layer takes screen event 4, so a screen or npc bundle with event 4 is
 refused.
+
+<hr>
+
+### AtlasDevNewGameWarp
+
+Steps the hero to the next or the previous stage, like the debug selector
+left unused in the stock game. Meant as a reward once the game is beaten:
+gate it with a flag or a quest flag that a script sets at the end.
+
+By default it takes controller 1: press Select while holding Right or Left.
+Right goes to the next stage, Left to the previous one, wrapping round the
+six. Select alone still opens the menu. Up is not used, as it opens doors.
+With `pad=2` it is the stock debug input: Up or Down on controller 2, Up for
+the next stage, again on every load while held.
+
+The hero lands in the first stage where a new game starts, and in the
+others where a stage door brings him in: the next stage door of the stage
+before, or if it has none, the previous stage door of the stage after. These
+are read from the project when the ROM is built, so a stage that no stage
+door leads into is refused. The warp fades out like a stage door. It does
+nothing inside buildings.
+
+| | |
+| --- | --- |
+| space | 77 bytes of bank 15 (71 with `pad=2`), `flag` and `quest` add 7 each; with `sram=true`, the same in SRAM |
+| ram | none |
+| roms | US, US rev A, EU, JP |
+| switch | `flag=n`, `quest=n`, `mode=vanilla` installs nothing |
+| order | any |
+| refused with | none |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `pad` | `1` | `1`: Select with Right or Left on controller 1; `2`: Up or Down on controller 2 |
+| `flag` | none | extended flag 0 to 247: the warp works only while the flag is set |
+| `quest` | none | quest flag 0 to 7: the warp works only while it is set |
+| `mode` | | `vanilla` installs nothing |
+| `sram` | `false` | Add SRAM backing |
+
+Without `flag` or `quest` the warp is always there. Given both, both must
+hold. With AtlasDevFaxOptions the flag becomes a menu row like any other, and
+the menu turns its rows on, so a reward gate should use `quest`.
+
+Uses 77 bytes of bank 15 free space and rewrites the main loop's fog call at
+$DB6B, which becomes a call to the new code. The fog still runs first.
+
+```
+AtlasDevNewGameWarp quest=6
+AtlasDevNewGameWarp flag=60
+AtlasDevNewGameWarp pad=2
+```
