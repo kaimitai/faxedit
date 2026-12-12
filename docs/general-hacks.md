@@ -112,6 +112,8 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevTriggerLayer](#atlasdevtriggerlayer)
   - [AtlasDevNewGameWarp](#atlasdevnewgamewarp)
   - [AtlasDevDebugPages](#atlasdevdebugpages)
+  - [AtlasDevGhostTrail](#atlasdevghosttrail)
+  - [AtlasDevTownsfolkPanic](#atlasdevtownsfolkpanic)
 
 <hr>
 
@@ -310,6 +312,8 @@ Every hack in the library, grouped by what it changes.
 | [AtlasDevDayNightCycle](#atlasdevdaynightcycle) | the background dims and returns over a day |
 | [AtlasDevInfectedTint](#atlasdevinfectedtint) | a pulsing tint on the hero |
 | [AtlasDevTimeOfDay](#atlasdevtimeofday) | an in-game clock in the HUD |
+| [AtlasDevGhostTrail](#atlasdevghosttrail) | an afterimage that follows the hero |
+| [AtlasDevTownsfolkPanic](#atlasdevtownsfolkpanic) | townsfolk hurry about with a mark over their heads |
 
 ### Scripts and text
 
@@ -338,7 +342,7 @@ Every hack in the library, grouped by what it changes.
 | --- | --- |
 | [AtlasDevFaxOptions](#atlasdevfaxoptions) | a pause menu that switches hacks on and off |
 | [AtlasDevDebugPages](#atlasdevdebugpages) | pages of live game state on the pause screen |
-| [AtlasDevFrameScheduler](#atlasdevframescheduler) | the shared frame tick DayNightCycle, InfectedTint, TimeOfDay, StatusWard and TriggerLayer run on |
+| [AtlasDevFrameScheduler](#atlasdevframescheduler) | the shared frame tick DayNightCycle, InfectedTint, TimeOfDay, StatusWard, TriggerLayer and GhostTrail run on |
 | [BugFixes](#bugfixes) | fixes for known bugs of the original game |
 | [OintmentFix](#ointmentfix) | the Ointment makes the hero fully invincible |
 | [AtlasDevLargeGolds](#atlasdevlargegolds) | payments and rewards of 32,768 gold or more |
@@ -1218,7 +1222,7 @@ A neutral frame scheduler other hacks build on: an NMI tick with three role slot
 | ram | $04D8-$04DE |
 | roms | US, US rev A, EU, JP |
 | switch | none |
-| order | before its roles: DayNightCycle, InfectedTint, TimeOfDay, StatusWard, TriggerLayer, and JumpControl, FallControl or RunControl when they use the scheduler |
+| order | before its roles: DayNightCycle, InfectedTint, TimeOfDay, StatusWard, TriggerLayer, GhostTrail, and JumpControl, FallControl or RunControl when they use the scheduler |
 | refused with | none |
 
 The three slots are RAM, so scripts can switch roles on and off at runtime with the AtlasDevArmRole and AtlasDevDayNight opcodes. At build time, a boot slot is unclaimed only when its arm byte is zero and its PRE vector still points to the scheduler's default stub. A role installer reuses only a compatible existing kind or claims the first unclaimed slot, refusing without modifying the ROM when none is available. The first POST role requires marker 0 and the default stub. A later compatible role takes the vector and ends with `JMP` to the previous bank 9 handler, so both run in order. Before chaining, the installer checks for marker 1 and an occupied address in bank 9. Those checks catch malformed lane state; each role still has to be compatible with the handler it follows. On a 256 KiB ROM the bank 9 handlers stay below $A000, where tilemap changes and the SRAM code backing are written.
@@ -1329,7 +1333,7 @@ with AtlasDevArmRole 5.
 | roms | US, US rev A, EU, JP; settings over about 370 bytes are refused on JP |
 | switch | AtlasDevArmRole 5 |
 | order | after FrameScheduler, DayNightCycle, InfectedTint and TimeOfDay; before PpuDrainUnroll |
-| refused with | VerticalScroll |
+| refused with | VerticalScroll; GhostTrail with `fieldfx` |
 
 The role body uses no additional RAM and joins the existing POST chain. If
 all three scheduler kinds are occupied, it installs dormant without
@@ -4038,4 +4042,98 @@ Refused, with the ROM left as it was:
 AtlasDevDebugPages
 AtlasDevDebugPages pages=player+entities flag=20
 AtlasDevDebugPages watch=$0101+$042d+$0184
+```
+
+<hr>
+
+### AtlasDevGhostTrail
+
+A faint copy of the hero that trails behind him as he walks and catches up
+when he stops. It is drawn from the hero's own sprites in another palette, a
+little behind where he was, and runs on the AtlasDevFrameScheduler tick.
+
+| | |
+| --- | --- |
+| space | 224 bytes of bank 15 (202 to 234 depending on its options); with `sram=true`, 7 bytes of bank 15 and the rest in SRAM |
+| ram | $04F7; sprite entries 56 to 63 |
+| roms | US, US rev A, EU, JP |
+| switch | AtlasDevArmRole 1; `flag=n`; `mode=vanilla` installs nothing |
+| order | after FrameScheduler, DayNightCycle, InfectedTint, TimeOfDay and StatusWard; before TownsfolkPanic |
+| refused with | StatusWard with `fieldfx` |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `armed` | `1` | `1` takes a scheduler slot at boot; `0` installs it off, for AtlasDevArmRole 1, 1 to switch on |
+| `flag` | none | extended flag `n`, 0 to 247: the trail shows only while the flag is set |
+| `palette` | `2` | sprite palette of the copy, 0 to 3 |
+| `lag` | `3` | how slowly the copy follows, 1 to 4; each frame it closes 1/2 to 1/16 of the gap |
+| `spread` | `2` | how far behind it is drawn, 0 to 3; the gap is doubled this many times |
+| `mode` | | `vanilla` installs nothing |
+| `sram` | `false` | Add SRAM backing |
+
+The copy is made from the hero's body, the eight sprite entries the game
+draws him in first; his weapon is not copied. Entries there in another
+palette than his are skipped. It is drawn only while sprite
+entries 56 to 63 are free, so the game's own sprites always win, and it is
+left out on frames where it would wrap around a screen edge. A jump of more
+than 64 pixels, such as a screen change, puts it straight under the hero.
+On a busy frame, when the scheduler skips its roles, the copy is not drawn.
+
+The trail takes all three PRE vectors of the scheduler and runs only on
+scheduler kind 1, so it must come after the hacks that need a free PRE
+vector. If all three slots are taken at boot it is refused unless
+`armed=0`.
+
+Costs up to about 590 cycles on frames the copy is drawn, in vblank before
+the sprite upload; the tick skips busy frames.
+
+```
+AtlasDevFrameScheduler
+AtlasDevGhostTrail
+AtlasDevGhostTrail palette=1 lag=2 spread=3 flag=40
+AtlasDevGhostTrail armed=0 sram=true
+```
+
+<hr>
+
+### AtlasDevTownsfolkPanic
+
+Townsfolk hurry about at a faster pace, with a mark over the heads of those
+on screen. It runs inside AtlasDevGhostTrail, on the same frames, and the mark
+is an existing sprite tile.
+
+| | |
+| --- | --- |
+| space | 95 bytes of bank 15 (70 to 103 depending on its options); with `sram=true`, 95 bytes of SRAM and none of bank 15 |
+| ram | sprite entries 52 to 55 |
+| roms | US, US rev A, EU, JP |
+| switch | with GhostTrail; `flag=n`; `mode=vanilla` installs nothing |
+| order | after GhostTrail |
+| refused with | none |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `flag` | none | extended flag `n`, 0 to 247: the panic is on only while the flag is set |
+| `speed` | `$0180` | walking speed, whole pixels in the high byte, 0 to `$07FF`; `0` leaves the speed alone. Townsfolk in Eolis walk at `$0060` to `$00C0` |
+| `tile` | `$75` | sprite tile of the mark; `$75` is the question mark the game keeps loaded |
+| `palette` | `3` | sprite palette of the mark, 0 to 3 |
+| `bounce` | `2` | how many pixels the mark bobs, 0 to 4 |
+| `mode` | | `vanilla` installs nothing |
+| `sram` | `false` | Add SRAM backing |
+
+Townsfolk are the entities the game's own type table lists as npcs. Up to
+four marks are drawn, in sprite entries 52 to 55, and only while those are
+free. A townsperson the game does not draw gets no mark. The speed is set
+again every frame the panic runs, so it holds as long as the trail is on;
+with the trail switched off or the flag clear, townsfolk keep the last
+speed until the screen reloads them.
+
+Costs about 55 cycles per townsperson on screen, on top of the trail.
+
+```
+AtlasDevFrameScheduler
+AtlasDevGhostTrail
+AtlasDevTownsfolkPanic
+AtlasDevTownsfolkPanic speed=$0240 tile=$73 palette=1 bounce=0 flag=30
+AtlasDevTownsfolkPanic speed=0 sram=true
 ```

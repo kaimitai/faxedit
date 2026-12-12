@@ -282,3 +282,8 @@ add_executable(atlas_debug_pages_regression atlas_debug_pages_regression.cpp)
 target_link_libraries(atlas_debug_pages_regression PRIVATE eoe_core)
 target_compile_definitions(atlas_debug_pages_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_debug_pages_regression COMMAND atlas_debug_pages_regression)
+
+add_executable(atlas_ghost_trail_regression atlas_ghost_trail_regression.cpp)
+target_link_libraries(atlas_ghost_trail_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_ghost_trail_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
+add_test(NAME atlas_ghost_trail_regression COMMAND atlas_ghost_trail_regression)

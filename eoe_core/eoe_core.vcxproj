@@ -90,6 +90,7 @@
     <ClInclude Include="src\fh\AtlasDevFrameScheduler.h" />
     <ClInclude Include="src\fh\AtlasDevVerticalScroll.h" />
     <ClInclude Include="src\fh\AtlasDevFaxOptions.h" />
+    <ClInclude Include="src\fh\AtlasDevGhostTrail.h" />
     <ClInclude Include="src\fh\GeneralHack.h" />
     <ClInclude Include="src\fh\HackManager.h" />
     <ClInclude Include="src\fh\TilemapChanges.h" />
@@ -231,6 +232,8 @@
     <ClCompile Include="src\fh\AtlasDevTriggerLayer.cpp" />
     <ClCompile Include="src\fh\AtlasDevNewGameWarp.cpp" />
     <ClCompile Include="src\fh\AtlasDevDebugPages.cpp" />
+    <ClCompile Include="src\fh\AtlasDevGhostTrail.cpp" />
+    <ClCompile Include="src\fh\AtlasDevTownsfolkPanic.cpp" />
     <ClCompile Include="src\fh\AtlasDevFrameScheduler.cpp" />
     <ClCompile Include="src\fh\GeneralHacks.cpp" />
     <ClCompile Include="src\fh\HackManager.cpp" />

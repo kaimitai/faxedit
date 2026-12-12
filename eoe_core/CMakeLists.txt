@@ -141,6 +141,8 @@ add_library(eoe_core STATIC
     src/fh/AtlasDevTriggerLayer.cpp
     src/fh/AtlasDevNewGameWarp.cpp
     src/fh/AtlasDevDebugPages.cpp
+    src/fh/AtlasDevGhostTrail.cpp
+    src/fh/AtlasDevTownsfolkPanic.cpp
     src/fh/AtlasDevFrameScheduler.cpp
     src/fh/GeneralHacks.cpp
     src/fh/GeneralHack.cpp
