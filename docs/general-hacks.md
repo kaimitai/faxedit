@@ -106,6 +106,7 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevFaxOptions](#atlasdevfaxoptions)
   - [AtlasDevWindowFrame](#atlasdevwindowframe)
   - [AtlasDevItemBonus](#atlasdevitembonus)
+  - [AtlasDevItemTimers](#atlasdevitemtimers)
   - [AtlasDevFlickerShare](#atlasdevflickershare)
   - [AtlasDevLargeGolds](#atlasdevlargegolds)
   - [AtlasDevTriggerLayer](#atlasdevtriggerlayer)
@@ -245,6 +246,7 @@ Every hack in the library, grouped by what it changes.
 | [BossLockedItems](#bosslockeditems) | any boss can guard any locked item |
 | [AtlasDevSmartMattock](#atlasdevsmartmattock) | dig with a carried mattock, without selecting it |
 | [AtlasDevItemBonus](#atlasdevitembonus) | equipment that adds attack or defense |
+| [AtlasDevItemTimers](#atlasdevitemtimers) | the HUD time also counts down the Hour Glass and Ointment |
 
 ### Doors
 
@@ -3717,6 +3719,43 @@ AtlasDevItemBonus weapon_defense=0+0+0+2 flag=40
 ```
 
 The first line gives the Magic Shield 5 attack and 3 defense, in 61 bytes.
+
+<hr>
+
+### AtlasDevItemTimers
+
+The HUD's time field only counts down the Wing Boots. This hack also
+shows the Hour Glass, Ointment or Glove time there while the Wing Boots
+are not running, in that order. The field counts down each second as the
+item does, and keeps 00 when it runs out, as it does after the Wing Boots.
+
+| | |
+| --- | --- |
+| space | 18 bytes of bank 15 and 5 for each item shown (28 by default), 7 more with `flag`; with `sram=true`, the same in SRAM |
+| ram | none |
+| roms | US, US rev A, EU, JP |
+| switch | `flag=n`, `mode=vanilla` installs nothing |
+| order | any |
+| refused with | none |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `hourglass` | `true` | show the Hour Glass time |
+| `ointment` | `true` | show the Ointment time |
+| `glove` | `false` | show the Glove time |
+| `flag` | none | extended flag `n`, 0 to 247: the time is shown only while the flag is set |
+| `mode` | | `vanilla` installs nothing |
+| `sram` | `false` | Add SRAM backing |
+
+The jump at the end of the item countdown ($C898) goes to the new code,
+which runs the Ointment countdown as before and then draws the time on the
+frames the timers tick.
+
+```
+AtlasDevItemTimers
+AtlasDevItemTimers glove=true
+AtlasDevItemTimers hourglass=false flag=30
+```
 
 <hr>
 

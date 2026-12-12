@@ -28,6 +28,7 @@ namespace fh {
 		AtlasDevSirGawaineControl, AtlasDevWolfmanControl,
 		AtlasDevScreenTransition,
 		AtlasDevFastBlink,
+		AtlasDevItemTimers,
 		AtlasDevLandingTuck,
 		AtlasDevSpriteSpeed,
 		AtlasDevPpuDrainUnroll,

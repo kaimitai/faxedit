@@ -105,6 +105,7 @@ add_library(eoe_core STATIC
     src/fh/AtlasDevDwarfControl.cpp
     src/fh/AtlasDevScreenTransition.cpp
     src/fh/AtlasDevFastBlink.cpp
+    src/fh/AtlasDevItemTimers.cpp
     src/fh/AtlasDevLandingTuck.cpp
     src/fh/AtlasDevSpriteSpeed.cpp
     src/fh/AtlasDevPpuDrainUnroll.cpp

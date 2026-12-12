@@ -1665,6 +1665,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::AtlasDevFastBlink:
 			cpu_addr = install_AtlasDevFastBlink(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::AtlasDevItemTimers:
+			cpu_addr = install_AtlasDevItemTimers(p_config, patched_rom, cpu_addr, hack);
+			break;
 		case fh::GeneralHackLib::AtlasDevLandingTuck:
 			cpu_addr = install_AtlasDevLandingTuck(p_config, patched_rom, cpu_addr, hack);
 			break;

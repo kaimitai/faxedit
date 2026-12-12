@@ -683,6 +683,9 @@
     <ClCompile Include="src\fh\AtlasDevFastBlink.cpp">
       <Filter>Source Files\fh</Filter>
     </ClCompile>
+    <ClCompile Include="src\fh\AtlasDevItemTimers.cpp">
+      <Filter>Source Files\fh</Filter>
+    </ClCompile>
     <ClCompile Include="src\fh\AtlasDevMaskmanControl.cpp">
       <Filter>Source Files\fh</Filter>
     </ClCompile>
