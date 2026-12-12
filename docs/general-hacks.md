@@ -111,6 +111,7 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevLargeGolds](#atlasdevlargegolds)
   - [AtlasDevTriggerLayer](#atlasdevtriggerlayer)
   - [AtlasDevNewGameWarp](#atlasdevnewgamewarp)
+  - [AtlasDevDebugPages](#atlasdevdebugpages)
 
 <hr>
 
@@ -336,6 +337,7 @@ Every hack in the library, grouped by what it changes.
 | hack | what it does |
 | --- | --- |
 | [AtlasDevFaxOptions](#atlasdevfaxoptions) | a pause menu that switches hacks on and off |
+| [AtlasDevDebugPages](#atlasdevdebugpages) | pages of live game state on the pause screen |
 | [AtlasDevFrameScheduler](#atlasdevframescheduler) | the shared frame tick DayNightCycle, InfectedTint, TimeOfDay, StatusWard and TriggerLayer run on |
 | [BugFixes](#bugfixes) | fixes for known bugs of the original game |
 | [OintmentFix](#ointmentfix) | the Ointment makes the hero fully invincible |
@@ -3972,4 +3974,68 @@ $DB6B, which becomes a call to the new code. The fog still runs first.
 AtlasDevNewGameWarp quest=6
 AtlasDevNewGameWarp flag=60
 AtlasDevNewGameWarp pad=2
+```
+
+<hr>
+
+### AtlasDevDebugPages
+
+Pages of live game state on the pause screen, for testing a project. Press
+Select on the pause screen to open a window with the first page. Select
+shows the next page, and after the last one closes the window; B or Start
+close it at once. The game stays paused, and the screen and the sprites are
+put back as they were.
+
+| page | shows |
+| --- | --- |
+| `entities` | the eight entity slots: identity (`$02CC`, `FF` is free), x (`$00BA`), y (`$00C2`) and health (`$0344`) |
+| `player` | world, screen, x, y, hp and its fraction, mp, gold, experience, and the state (`$00A4`) and status (`$00A5`) bits |
+| `watch` | the bytes given with `watch`, two to a line |
+
+Values are hex, and a value of more than one byte reads high byte first.
+The lines with values are drawn again one a frame, so a page follows the
+game every few frames.
+
+| | |
+| --- | --- |
+| space | 36 bytes of bank 15 (43 with `flag`), and in bank 9 378 bytes plus 316 for `entities`, 225 for `player` and about 67 plus 14 per address for `watch`: 919 with the default pages; with `sram=true`, 929 bytes of SRAM (936 with `flag`) and no bank 15 bytes of its own |
+| ram | none |
+| roms | US, US rev A, EU |
+| switch | `flag=n`, `mode=vanilla` installs nothing |
+| order | any |
+| refused with | KillSwitch, FaxOptions |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `pages` | `entities+player`, then `watch` with `watch` | the pages and their order, joined by `+` |
+| `watch` | none | up to 16 addresses for the watch page, joined by `+`: RAM `$0000` to `$07FF` or SRAM `$6000` to `$7FFF` |
+| `flag` | none | extended flag `n`, 0 to 247: Select opens the pages only while the flag is set |
+| `mode` | | `vanilla` installs nothing |
+| `bank` | `9` | bank of the pages. The small part that hooks the pause loop stays in bank 15. The bank must be switchable (below the last one) and not 12, 14 or a string bank; bank 15 has room for one small page |
+| `addr` | free space | address of the pages in `bank` |
+| `sram` | `false` | `true` puts the hack in SRAM; needs the SRAM hack. Cannot be combined with `bank` or `addr` |
+
+The pause loop's call at $E039 becomes a call to the hook, which makes the
+same call and then checks for Select. The pages run their own frame loop
+until they close, so nothing else runs meanwhile and no RAM is kept; they
+use the window routines in bank 12, as FaxOptions does, and give back the
+zero page, the window settings and the sprite positions they borrow. Play
+costs nothing: the code runs only while the game is paused.
+
+Refused, with the ROM left as it was:
+
+- KillSwitch or FaxOptions is in the list: they use Select on the pause
+  screen too.
+- An unknown page, a page listed twice, `watch` without the watch page or
+  the other way round, more than 16 addresses, or an address outside RAM and
+  SRAM.
+- `flag` over 247; `bank` is 12, 14, a string bank, or not below the last
+  bank; `sram` with `bank` or `addr`, or without the SRAM hack.
+- The hook site or the game code it uses is not as in the US, US rev A and EU
+  ROMs. The JP ROM is refused: its window routines differ.
+
+```
+AtlasDevDebugPages
+AtlasDevDebugPages pages=player+entities flag=20
+AtlasDevDebugPages watch=$0101+$042d+$0184
 ```

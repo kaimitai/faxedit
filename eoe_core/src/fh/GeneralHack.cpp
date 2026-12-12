@@ -84,6 +84,7 @@ namespace {
 		fh::GeneralHackLib::AtlasDevWindowFrame,
 		fh::GeneralHackLib::AtlasDevTriggerLayer,
 		fh::GeneralHackLib::AtlasDevNewGameWarp,
+		fh::GeneralHackLib::AtlasDevDebugPages,
 	}},
 	};
 
@@ -154,6 +155,7 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevTriggerLayer, { "world", "screen", "script", "hold", "repeat", "test", "below",
 			"atleast", "any", "none", "not", "atmost", "odds", "ifflag", "ifnotflag", "flag", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevNewGameWarp, { "pad", "flag", "quest", "mode", "sram" } },
+		{ fh::GeneralHackLib::AtlasDevDebugPages, { "pages", "watch", "flag", "mode", "bank", "addr", "sram" } },
 		{ fh::GeneralHackLib::FastStart, { "gold", "ring_of_elf", "sram" }},
 		{ fh::GeneralHackLib::QuestFlagItemDrops, { "type", "sram" }},
 		{ fh::GeneralHackLib::BossLockedItems, { "enemies", "sram" }},

@@ -277,3 +277,8 @@ add_executable(atlas_new_game_warp_regression atlas_new_game_warp_regression.cpp
 target_link_libraries(atlas_new_game_warp_regression PRIVATE eoe_core)
 target_compile_definitions(atlas_new_game_warp_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_new_game_warp_regression COMMAND atlas_new_game_warp_regression)
+
+add_executable(atlas_debug_pages_regression atlas_debug_pages_regression.cpp)
+target_link_libraries(atlas_debug_pages_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_debug_pages_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
+add_test(NAME atlas_debug_pages_regression COMMAND atlas_debug_pages_regression)

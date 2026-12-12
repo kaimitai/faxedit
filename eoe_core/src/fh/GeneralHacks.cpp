@@ -1755,6 +1755,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::AtlasDevNewGameWarp:
 			cpu_addr = install_AtlasDevNewGameWarp(p_config, patched_rom, cpu_addr, hack, p_game);
 			break;
+		case fh::GeneralHackLib::AtlasDevDebugPages:
+			cpu_addr = install_AtlasDevDebugPages(p_config, patched_rom, cpu_addr, hack);
+			break;
 		default:
 			throw std::runtime_error("Unsupported general hack library routine.");
 		}
