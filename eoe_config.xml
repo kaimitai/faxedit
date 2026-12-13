@@ -15,6 +15,10 @@
 			<signature no="0" offset="0x35f50" values="$44,$69,$61,$6c,$6f,$67,$75,$65" />
 		</region>
 		<!-- expanded versions of the vanilla regions -->
+		<region name="randum-512" file_size="524304" compatible_regions="512,randum">
+			<!-- look for "RANDUMIZER" -->
+			<signature no="0" offset="0x31ddc" values="$f1,$e0,$ed,$e3,$f4,$ec,$e8,$f9,$e4,$f1" />
+		</region>
 		<region name="us-512" file_size="524304" compatible_regions="512,us">
 			<!-- look for address of script ptr table (lo bytes start) -->
 			<signature no="0" offset="0x3025d" values="$6b,$9f" />

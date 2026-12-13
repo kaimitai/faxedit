@@ -871,6 +871,31 @@ PermaDoors bank=28 sound=true
 
 Works with [AtlasDevSmartKeys](#atlasdevsmartkeys) when PermaDoors is listed first: a door opened with a carried key is then remembered like any other.
 
+#### Extended Flag Allocation
+
+Each door managed by PermaDoors is assigned an extended flag (one bit
+in the extended flag memory range), which keeps track of whether the
+door has been unlocked. PermaDoors allocates these flags automatically,
+starting at flag 247 and working backwards.
+
+Permanent doors can also be implemented using the script engine instead
+of PermaDoors. The "Generate asm" button under `Settings > Advanced`
+generates assembly code for this purpose based on the current door data
+and copies it to the clipboard.
+
+Although generating this code is not necessary when using PermaDoors,
+it provides a convenient way to check which extended flags the hack
+will use. Near the beginning of the generated code is a comment such as:
+
+    ; Uses extended flags 234-247 (14 flags)
+
+These flags should be considered reserved for PermaDoors and must not
+be modified by other scripts or hacks, as doing so may cause doors to
+become locked or unlocked unintentionally.
+
+Keep in mind that the allocated flag range may change when editing
+door data.
+
 ---
 
 ### FlagDoorRequirements
