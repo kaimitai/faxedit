@@ -234,6 +234,7 @@
     <ClCompile Include="src\fh\AtlasDevDebugPages.cpp" />
     <ClCompile Include="src\fh\AtlasDevGhostTrail.cpp" />
     <ClCompile Include="src\fh\AtlasDevTownsfolkPanic.cpp" />
+    <ClCompile Include="src\fh\AtlasDevBloodcasting.cpp" />
     <ClCompile Include="src\fh\AtlasDevFrameScheduler.cpp" />
     <ClCompile Include="src\fh\GeneralHacks.cpp" />
     <ClCompile Include="src\fh\HackManager.cpp" />

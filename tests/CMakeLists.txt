@@ -287,3 +287,8 @@ add_executable(atlas_ghost_trail_regression atlas_ghost_trail_regression.cpp)
 target_link_libraries(atlas_ghost_trail_regression PRIVATE eoe_core)
 target_compile_definitions(atlas_ghost_trail_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_ghost_trail_regression COMMAND atlas_ghost_trail_regression)
+
+add_executable(atlas_bloodcasting_regression atlas_bloodcasting_regression.cpp)
+target_link_libraries(atlas_bloodcasting_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_bloodcasting_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
+add_test(NAME atlas_bloodcasting_regression COMMAND atlas_bloodcasting_regression)

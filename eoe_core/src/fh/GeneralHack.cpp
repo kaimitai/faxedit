@@ -87,6 +87,7 @@ namespace {
 		fh::GeneralHackLib::AtlasDevDebugPages,
 		fh::GeneralHackLib::AtlasDevGhostTrail,
 		fh::GeneralHackLib::AtlasDevTownsfolkPanic,
+		fh::GeneralHackLib::AtlasDevBloodcasting,
 	}},
 	};
 
@@ -160,6 +161,8 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevDebugPages, { "pages", "watch", "flag", "mode", "bank", "addr", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevGhostTrail, { "armed", "flag", "palette", "lag", "spread", "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevTownsfolkPanic, { "flag", "speed", "tile", "palette", "bounce", "mode", "sram" } },
+		{ fh::GeneralHackLib::AtlasDevBloodcasting,
+			{ "cost", "deluge", "thunder", "fire", "death", "tilte", "flash", "emphasis", "flag", "mode", "sram" } },
 		{ fh::GeneralHackLib::FastStart, { "gold", "ring_of_elf", "sram" }},
 		{ fh::GeneralHackLib::QuestFlagItemDrops, { "type", "sram" }},
 		{ fh::GeneralHackLib::BossLockedItems, { "enemies", "sram" }},

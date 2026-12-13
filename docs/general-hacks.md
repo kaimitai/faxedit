@@ -114,6 +114,7 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevDebugPages](#atlasdevdebugpages)
   - [AtlasDevGhostTrail](#atlasdevghosttrail)
   - [AtlasDevTownsfolkPanic](#atlasdevtownsfolkpanic)
+  - [AtlasDevBloodcasting](#atlasdevbloodcasting)
 
 <hr>
 
@@ -236,6 +237,7 @@ Every hack in the library, grouped by what it changes.
 | [AtlasDevLadderControl](#atlasdevladdercontrol) | climb speed, and attacking on ladders |
 | [AtlasDevLadderCrown](#atlasdevladdercrown) | stand on a ladder top and walk off it |
 | [AtlasDevLandingTuck](#atlasdevlandingtuck) | a short crouch pose on landing |
+| [AtlasDevBloodcasting](#atlasdevbloodcasting) | spells cast with health when the mana runs short |
 
 ### Items
 
@@ -4136,4 +4138,53 @@ AtlasDevGhostTrail
 AtlasDevTownsfolkPanic
 AtlasDevTownsfolkPanic speed=$0240 tile=$73 palette=1 bounce=0 flag=30
 AtlasDevTownsfolkPanic speed=0 sram=true
+```
+
+<hr>
+
+### AtlasDevBloodcasting
+
+A spell the hero lacks the mana for is paid with health instead, and the
+screen flashes red for a moment. The last point of health is never spent:
+with too little health the spell fails as it does in the stock game. Mana
+is always used first.
+
+| | |
+| --- | --- |
+| space | 55 bytes of bank 15 (32 with `flash=0`), 7 more with `flag`; with `sram=true`, the same in SRAM |
+| ram | none |
+| roms | US, US rev A, EU, JP |
+| switch | `flag=n`, `mode=vanilla` installs nothing |
+| order | any |
+| refused with | none |
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `cost` | | health cost of every spell, 1 to 79 |
+| `deluge` | twice the mana cost | health cost of Deluge, 0 to 79; `0` never pays with health. Likewise `thunder`, `fire`, `death` and `tilte` |
+| `flash` | `6` | frames of the red flash, 0 to 60; `0` has no flash |
+| `emphasis` | `$20`, `$40` on EU | the color emphasis bits of the flash: `$20`, `$40`, `$80` or a mix |
+| `flag` | none | extended flag `n`, 0 to 247: health is paid only while the flag is set |
+| `mode` | | `vanilla` installs nothing |
+| `sram` | `false` | Add SRAM backing |
+
+By default a spell costs twice its mana cost in health: 4 for Deluge, 8
+for Thunder, 12 for Fire, 20 for Death and 32 for Tilte. `cost` sets one
+cost for all, and the spell parameters set their own. The fraction of a
+point is left alone.
+
+The call to the mana payment in the cast ($BA79, bank 14) goes to the new
+code, which makes the same call first. The game holds still during the
+flash, like a short pause. PAL consoles swap the red and green emphasis
+bits, so EU uses `$40` for red. For a US or JP rom played on a console
+that swaps them, give `emphasis=$40`.
+
+There is no `bank`: the mana payment reads its costs from bank 14, so the
+code can only be in bank 15 or in SRAM.
+
+```
+AtlasDevBloodcasting
+AtlasDevBloodcasting cost=6 tilte=0
+AtlasDevBloodcasting deluge=4 thunder=0 fire=0 death=0 tilte=0 flash=0
+AtlasDevBloodcasting flag=40 sram=true
 ```

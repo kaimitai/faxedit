@@ -1764,6 +1764,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::AtlasDevTownsfolkPanic:
 			cpu_addr = install_AtlasDevTownsfolkPanic(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::AtlasDevBloodcasting:
+			cpu_addr = install_AtlasDevBloodcasting(p_config, patched_rom, cpu_addr, hack);
+			break;
 		default:
 			throw std::runtime_error("Unsupported general hack library routine.");
 		}

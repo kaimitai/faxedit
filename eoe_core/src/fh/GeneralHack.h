@@ -65,6 +65,7 @@ namespace fh {
 		AtlasDevDebugPages,
 		AtlasDevGhostTrail,
 		AtlasDevTownsfolkPanic,
+		AtlasDevBloodcasting,
 		FastStart, QuestFlagItemDrops, BossLockedItems, ConditionalScript
 	};
 

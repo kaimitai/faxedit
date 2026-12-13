@@ -143,6 +143,7 @@ add_library(eoe_core STATIC
     src/fh/AtlasDevDebugPages.cpp
     src/fh/AtlasDevGhostTrail.cpp
     src/fh/AtlasDevTownsfolkPanic.cpp
+    src/fh/AtlasDevBloodcasting.cpp
     src/fh/AtlasDevFrameScheduler.cpp
     src/fh/GeneralHacks.cpp
     src/fh/GeneralHack.cpp
