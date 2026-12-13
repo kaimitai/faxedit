@@ -292,3 +292,8 @@ add_executable(atlas_bloodcasting_regression atlas_bloodcasting_regression.cpp)
 target_link_libraries(atlas_bloodcasting_regression PRIVATE eoe_core)
 target_compile_definitions(atlas_bloodcasting_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
 add_test(NAME atlas_bloodcasting_regression COMMAND atlas_bloodcasting_regression)
+
+add_executable(atlas_spawn_entity_regression atlas_spawn_entity_regression.cpp)
+target_link_libraries(atlas_spawn_entity_regression PRIVATE eoe_core)
+target_compile_definitions(atlas_spawn_entity_regression PRIVATE EOE_TEST_CONFIG_PATH="${EOE_CONFIG_SOURCE}")
+add_test(NAME atlas_spawn_entity_regression COMMAND atlas_spawn_entity_regression)

@@ -4782,6 +4782,10 @@ word fh::HackManager::apply_AtlasDevSpawnEntity(const fe::Config& p_config,
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	code.label("@slot");
+	// the allocator leaves the new slot in $0378; a trigger clears the slot
+	// in $0378 when its script ends, so it is put back
+	code.lda_abs(RAM::CurrentEntitySlot);
+	code.pha();
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
 	code.pha();
 	code.and_imm(0xf0);
@@ -4798,6 +4802,8 @@ word fh::HackManager::apply_AtlasDevSpawnEntity(const fe::Config& p_config,
 	code.lda_imm(0xff);
 	code.sta_abs_x(RAM::EntityScriptRoot);
 	code.jsr(ROM::EntityChrPass);
+	code.pla();
+	code.sta_abs(RAM::CurrentEntitySlot);
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	return get_next_cpu_addr(cpu_addr,
@@ -4829,6 +4835,9 @@ word fh::HackManager::apply_AtlasDevDropItem(const fe::Config& p_config,
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	code.label("@slot");
+	// the slot in $0378 is put back, as in AtlasDevSpawnEntity
+	code.lda_abs(RAM::CurrentEntitySlot);
+	code.pha();
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
 	code.pha();
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
@@ -4847,6 +4856,8 @@ word fh::HackManager::apply_AtlasDevDropItem(const fe::Config& p_config,
 	code.pla();
 	code.sta_abs_x(RAM::EntityScriptRoot);
 	code.jsr(ROM::EntityChrPass);
+	code.pla();
+	code.sta_abs(RAM::CurrentEntitySlot);
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	return get_next_cpu_addr(cpu_addr,
