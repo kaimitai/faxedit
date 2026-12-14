@@ -1696,15 +1696,15 @@
 			<entry byte="$02" str="Mnemonic=Behavior_BounceAndExpire,Arg=zero" />
 			<entry byte="$03" str="Mnemonic=Behavior_Rock,Arg=zero" />
 			<entry byte="$04" str="Mnemonic=Behavior_WalkForward,Arg=ticks:pixels:blocks" />
-			<!-- $05 unused in the original game - argument list not certain -->
-			<entry byte="$05" str="Mnemonic=Behavior_NOP" />
+			<!-- $05 unused in the original game -->
+			<entry byte="$05" str="Mnemonic=Behavior_NOP,Arg=zero" />
 			<entry byte="$06" str="Mnemonic=Behavior_Unused_06,Arg=zero" />
 			<entry byte="$07" str="Mnemonic=Behavior_Lightningball,Arg=zero" />
 			<entry byte="$08" str="Mnemonic=Behavior_Charron,Arg=zero" />
 			<entry byte="$09" str="Mnemonic=Behavior_Hop,Arg=zero:pixels:blocks:mode" />
 			<entry byte="$0a" str="Mnemonic=Behavior_Wyvern,Arg=zero" />
-			<!-- $0b unused in the original game - argument list not certain -->
-			<entry byte="$0b" str="Mnemonic=Behavior_NOP_2" />
+			<!-- $0b unused in the original game -->
+			<entry byte="$0b" str="Mnemonic=Behavior_NOP_2,Arg=zero" />
 			<entry byte="$0c" str="Mnemonic=Behavior_Borabora,Arg=zero" />
 			<entry byte="$0d" str="Mnemonic=Behavior_Pakukame,Arg=zero" />
 			<entry byte="$0e" str="Mnemonic=Behavior_Zorugeriru,Arg=zero" />
