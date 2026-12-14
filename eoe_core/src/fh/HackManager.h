@@ -7,6 +7,8 @@
 #include "GeneralHack.h"
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 using byte = unsigned char;
@@ -116,8 +118,8 @@ namespace fh {
 		std::optional<SramState> sram_state;
 		word install_sram_hack(std::vector<byte>& p_rom, klib::Asm6502& p_code);
 		word sram_hack_addr(void) const;
-		// internal state needed for script opcodes and dynamic tilemap changes to communicate
-		mutable std::optional<word> m_tm_lookup_patch_addr;
+		// internal state needed for different installers to communicate address info across passes
+		mutable std::unordered_map<std::string, word> m_shared_addresses;
 
 		// the project's whole general hack list, every bank group
 		std::vector<GeneralHack> m_project_hacks;
@@ -590,7 +592,10 @@ namespace fh {
 		static void install_hack_surom_expansion(const fe::Config& p_config, std::vector<byte>& p_rom);
 
 		// general state helpers
-		std::optional<word> get_tm_lookup_patch_addr(void) const;
+		void set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists = true) const;
+		word get_shared_address(const std::string& p_addr_id) const;
+		std::optional<word> get_shared_address_or_null(const std::string& p_addr_id) const;
+		bool has_shared_address(const std::string& p_addr_id) const;
 
 		// util
 		static word cfg_word(const fe::Config& p_config, const std::string& p_id);

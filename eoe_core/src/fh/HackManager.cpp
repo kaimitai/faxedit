@@ -501,7 +501,7 @@ word fh::HackManager::apply_ApplyTilemapChanges(const fe::Config& p_config, std:
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	// store the location of the far call destination and patch it later
-	m_tm_lookup_patch_addr = code.label_addr("@addr", cpu_addr);
+	set_shared_address("tm_lookup_patch_addr", code.label_addr("@addr", cpu_addr));
 
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
@@ -7632,6 +7632,27 @@ void fh::HackManager::install_hack_surom_expansion(const fe::Config& p_config, s
 	p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
 }
 
-std::optional<word> fh::HackManager::get_tm_lookup_patch_addr(void) const {
-	return m_tm_lookup_patch_addr;
+void fh::HackManager::set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists) const {
+	const auto [it, inserted] { m_shared_addresses.try_emplace(p_addr_id, p_addr) };
+
+	if (!inserted) {
+		if (p_throw_if_exists)
+			throw std::runtime_error("Shared address already exists: " + p_addr_id);
+		it->second = p_addr;
+	}
+}
+
+word fh::HackManager::get_shared_address(const std::string& p_addr_id) const {
+	return m_shared_addresses.at(p_addr_id);
+}
+
+std::optional<word> fh::HackManager::get_shared_address_or_null(const std::string& p_addr_id) const {
+	const auto it{ m_shared_addresses.find(p_addr_id) };
+	if (it == m_shared_addresses.end())
+		return std::nullopt;
+	return it->second;
+}
+
+bool fh::HackManager::has_shared_address(const std::string& p_addr_id) const {
+	return m_shared_addresses.contains(p_addr_id);
 }

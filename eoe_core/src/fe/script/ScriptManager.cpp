@@ -218,7 +218,7 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 		send_message(p_message, { std::format("Installed new script library routines ({} bytes)",
 			l_iscript_rg2_start - old_rg2_start), fe::MsgType::Success });
 
-		l_tm_lookup_patch_addr = hack_mgr.get_tm_lookup_patch_addr();
+		l_tm_lookup_patch_addr = hack_mgr.get_shared_address_or_null("tm_lookup_patch_addr");
 	}
 
 	reader.read_asm(p_config, p_asm, l_iscript_rg2_start);
