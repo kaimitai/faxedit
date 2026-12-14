@@ -633,14 +633,18 @@ word fh::HackManager::install_EnemyScripts(const fe::Config& p_config, std::vect
 
 // supports using items inside buildings, disregarding player state flags
 // and selling items to shops which do not sell those items for a given price
-word fh::HackManager::install_FlexibleItems(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+word fh::HackManager::install_FlexibleItems(const fe::Config& p_config, std::vector<byte>& p_rom,
+	byte p_bank, word cpu_addr,
 	const fh::GeneralHack& p_hack) {
+
+	if (p_bank == 14)
+		return install_WeaponIndoors(p_config, p_rom, cpu_addr, p_hack);
+
+	const bool sram{ p_hack.bool_or("sram", false) };
 	const bool buildings{ p_hack.bool_or("buildings", true) };
-	const bool wep_indoors{ p_hack.bool_or("wep_indoors", false) };
 	const bool state{ p_hack.bool_or("state", true) };
 	const bool selling{ p_hack.bool_or("selling", true) };
 	const word price{ p_hack.word_or("price", 100) };
-	const bool sram{ p_hack.bool_or("sram", false) };
 
 	klib::Asm6502 code;
 
@@ -651,12 +655,6 @@ word fh::HackManager::install_FlexibleItems(const fe::Config& p_config, std::vec
 	if (state) {
 		code.nop(2);
 		code.apply_hack_and_clear(p_rom, 15, ROM::GameLoop_CheckUseCurrentItem_BNE_Return);
-	}
-
-	if (wep_indoors) {
-		code.nop(3);
-		code.apply_hack_and_clear(p_rom, 15, ROM::Game_EnterBuilding_STA_ActiveWeapon);
-		code.apply_byte(p_rom, 0xff, 15, ROM::Player_SetWeapon_CMP_BuildingsWorldNo);
 	}
 
 	if (!selling)
@@ -702,6 +700,10 @@ word fh::HackManager::install_WeaponIndoors(const fe::Config& p_config, std::vec
 	const fh::GeneralHack& p_hack) {
 	constexpr bool JUMP_TO_VANILLA_TAIL{ true };
 	const bool sram{ p_hack.bool_or("sram", false) };
+	const bool wep_indoors{ p_hack.bool_or("wep_indoors", false) };
+
+	if (!wep_indoors)
+		return cpu_addr;
 
 	klib::Asm6502 code;
 
@@ -1553,10 +1555,7 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 			cpu_addr = install_QuestFlagItemDrops(p_config, patched_rom, cpu_addr, hack);
 			break;
 		case fh::GeneralHackLib::FlexibleItems:
-			cpu_addr = install_FlexibleItems(p_config, patched_rom, cpu_addr, hack);
-			break;
-		case fh::GeneralHackLib::WeaponIndoors:
-			cpu_addr = install_WeaponIndoors(p_config, patched_rom, cpu_addr, hack);
+			cpu_addr = install_FlexibleItems(p_config, patched_rom, p_bank, cpu_addr, hack);
 			break;
 		case fh::GeneralHackLib::BossLockedItems:
 			cpu_addr = install_BossLockedItems(p_config, patched_rom, cpu_addr, hack);
