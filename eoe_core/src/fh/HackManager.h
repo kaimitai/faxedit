@@ -434,6 +434,10 @@ namespace fh {
 			const fh::GeneralHack& p_hack);
 		word install_WeaponIndoors(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack);
+		word install_ItemSpriteBehavior(const fe::Config& p_config, std::vector<byte>& p_rom,
+			byte p_bank, word cpu_addr, const fh::GeneralHack& p_hack);
+		word install_ItemSpriteBehavior_Bank12Helpers(const fe::Config& p_config, std::vector<byte>& p_rom,
+			word cpu_addr, const fh::GeneralHack& p_hack);
 		// bank 15
 		word install_AtlasDevFrameScheduler(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack&) const;

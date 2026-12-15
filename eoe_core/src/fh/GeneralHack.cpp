@@ -18,13 +18,14 @@ namespace {
 	const std::map<byte, std::set<fh::GeneralHackLib>> GENERAL_HACK_BANKS{
 	{ 12, {
 		fh::GeneralHackLib::FlexibleItems, fh::GeneralHackLib::ExtraTitleScreenChr,
+		fh::GeneralHackLib::ItemSpriteBehavior,
 		fh::GeneralHackLib::AtlasDevLargeGolds,
 	}},
 	{ 14, {
 		fh::GeneralHackLib::FastStart, fh::GeneralHackLib::QuestFlagItemDrops,
 		fh::GeneralHackLib::BossLockedItems, fh::GeneralHackLib::ConditionalScript,
 		fh::GeneralHackLib::OintmentFix, fh::GeneralHackLib::EnemyScripts,
-		fh::GeneralHackLib::FlexibleItems,
+		fh::GeneralHackLib::ItemSpriteBehavior, fh::GeneralHackLib::FlexibleItems,
 		fh::GeneralHackLib::AtlasDevSirGawaineControl, fh::GeneralHackLib::AtlasDevWolfmanControl,
 		fh::GeneralHackLib::AtlasDevMaskmanControl,
 		fh::GeneralHackLib::AtlasDevHornetControl,
@@ -180,6 +181,7 @@ namespace {
 		{ fh::GeneralHackLib::PushBlockScript, { "frames", "script", "sound", "sound_id", "sound_frames" }},
 		{ fh::GeneralHackLib::ExtraTitleScreenChr, { "file", "data", "sram" }},
 		{ fh::GeneralHackLib::EnemyScripts, { "sram" }},
+		{ fh::GeneralHackLib::ItemSpriteBehavior, { "sram" }},
 	};
 
 	void validate_general_hack_params(fh::GeneralHackLib p_type,

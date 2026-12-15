@@ -1569,6 +1569,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::EnemyScripts:
 			cpu_addr = install_EnemyScripts(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::ItemSpriteBehavior:
+			cpu_addr = install_ItemSpriteBehavior(p_config, patched_rom, p_bank, cpu_addr, hack);
+			break;
 		case fh::GeneralHackLib::FlagDoorRequirements:
 			cpu_addr = install_FlagDoorRequirements(p_config, patched_rom, cpu_addr, hack);
 			break;
