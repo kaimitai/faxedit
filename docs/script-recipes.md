@@ -51,6 +51,7 @@ mantra load.
 - [A chest that is sometimes a mimic](#mimic-chest)
 - [New usable items](#new-items)
 - [A reward for killing all Mondrons on a screen](#clear-all-enemies)
+- [Making the Giant Blade and the Ace Key overworld items](#making-the-giant-blade-and-the-ace-key-overworld-items)
 
 <a name="give-item-once"></a>
 ### An NPC who gives an item once
@@ -1026,3 +1027,106 @@ This approach can also be used to invoke other kinds of scripts when enemies are
 It is not required to use `AtlasDevOpenTextbox` at all in the script like we did in this example, the entire script can be silent/hidden even when it triggers as long as it ends without requiring player input.
 
 Note: It is also possible to use [`IfAnyEnemyOrBoss`](./advanced-modding.md#sprite-type-opcodes) instead of `AtlasDevIfEntityTypePresent 42` above. `IfAnyEnemyOrBoss` will jump if any enemy or boss is currently loaded, regardless of any sprite ID.
+
+---
+
+### Making the Giant Blade and the Ace Key overworld items
+
+In the GUI, go to `Sprite Gfx > Settings` and click the button `Add Sprite Frames`. This will
+give us 4 more frames than vanilla, and we will use two of these.
+
+In the GUI, go to `Game Metadata > Sprites` and navigate to sprite 0. This is an unused sprite we want to
+repurpose to be the Ace Key. Set its sprite type to 5 (item), its interaction box to be 16x16 pixels.
+Set its Update Handler to be #64, for generic items, and its start frame to be 255. Click "apply".
+
+For unused sprite 22, do the exact same thing, but set its start frame to be 254.
+
+Go to `Sprite Gfx > NPCs++` and choose frame 255. Export the bmp and you get a file `npc-bank_000-frame_255.bmp`.
+For frame 254 you will export a file `npc-bank_022-frame_254.bmp`.
+
+Update these BMPs, the former will represent the Ace Key, and the latter the Giant Blade.
+
+Import the BMPs again and you will get new graphics for animation frames 254 and 255.
+
+In `Sprite Gfx > Settings`, click the button `Regenerate GUI sprites`.
+
+Next, prepare the hacks and the parameters we will need.
+
+We need [`ItemPickupScripts`](./general-hacks.md#itempickupscripts) to make it possible to pick up the items
+with custom scripts, and [`AtlasDevPreventTextbox`](./general-hacks.md#atlasdevpreventtextbox) to prevent a textbox
+from appearing when these scripts execute.
+
+We also need [`ItemSpriteBehavior`](./general-hacks.md#itemspritebehavior) to configure how our items will behave on the screens.
+
+We want the giant blade, sprite 22, to appear once there are no bosses on the screen, so that we can make it boss-locked. If we have the blade when entering the screen, clear all the sprites.
+
+This means that the player must defeat the boss before the Giant Blade
+becomes visible. Once the player has acquired the blade, revisiting the
+screen will remove both the blade and the boss, as well as any other
+sprites on the screen.
+
+We want the Ace Key to always show.
+
+Let us install SRAM too, though not required, and back all our hacks by SRAM.
+
+```xml
+<string name="general_hacks">
+  ItemSpriteBehavior sram=true data=22:NotOwned:WEAPON_GIANT_BLADE:RemoveAllSprites:NoBosses+0:Always:RemoveSelf:Always
+  ItemPickupScripts sram=true
+  AtlasDevPreventTextbox sram=true
+  SRAM
+</string>
+```
+
+We place the Giant Blade on a screen with a boss, and the Ace Key on another screen.
+
+Assign script 152 to the Ace Key, and script 153 to the Giant Blade.
+
+In our list of custom opcodes we want to have `IfNotGetItemSilent` and `AtlasDevPlaySfx`.
+
+We can make our scripts like this:
+
+```asm
+.entrypoint 152
+.textbox $7f
+  IfNotGetItemSilent KEY_A @cannotget
+  AtlasDevPlaySfx 8
+  End
+
+.entrypoint 153
+.textbox $7f
+  IfNotGetItemSilent WEAPON_GIANT_BLADE @cannotget
+  AtlasDevPlaySfx 8
+  End
+
+@cannotget:
+  AtlasDevPlaySfx 13
+  End
+```
+
+This makes it so that when the items are touched, a sound effect is played.
+
+Sound effect 8 is "item acquired" and sound effect 13 is "error".
+
+In this example the Giant Blade would never be seen if you already had it so it would be
+safe to do:
+
+```asm
+.entrypoint 153
+.textbox $7f
+  GetItemSilent WEAPON_GIANT_BLADE
+  AtlasDevPlaySfx 8
+  End
+```
+
+if you add opcode `GetItemSilent` to your list.
+
+However, picking up the Ace Key can fail if the player's inventory is
+full. Using `GetItemSilent` would still play the item acquisition sound
+in this case.
+
+By using `IfNotGetItemSilent`, we can distinguish successful acquisitions
+from failed ones and play the appropriate sound effect.
+
+Note that the sprite is removed when touched regardless of whether
+the item was successfully acquired.
