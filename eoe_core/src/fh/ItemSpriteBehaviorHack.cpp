@@ -1,6 +1,10 @@
 #include "HackManager.h"
 #include "fh_constants.h"
+#include "fe/fe_constants.h"
+#include "fi/fi_constants.h"
 #include "common/klib/Asm6502.h"
+#include "common/klib/Kstring.h"
+#include <set>
 #include <vector>
 
 namespace {
@@ -63,16 +67,18 @@ namespace {
 		// output: A = $FF if not found
 		code.label("LookupSprite");
 		code.ldx_imm(0);
+
 		code.label("@lookup");
+		code.ldy_abs_x("SpriteTable");
+		code.bmi("@not_found");
 		code.cmp_abs_x("SpriteTable");
 		code.beq("@found");
 		code.inx();
-		code.ldy_abs_x("SpriteTable");
-		code.bmi("@not_found");
 		code.jmp("@lookup");
 
 		code.label("@not_found");
 		code.lda_imm(0xff);
+
 		code.label("@found");
 		code.rts();
 	}
@@ -256,14 +262,105 @@ namespace {
 		code.jmp(fh::ROM::Sprite_HideSprite);
 	}
 
-	void append_behavior_block(const fe::Config& p_config, klib::Asm6502& code,
-		const std::vector<SpriteBehavior>& behaviors, word can_acquire_addr, word not_owned_addr) {
-		code.label("NewSpriteBehavior");
-		append_init_check(p_config, code, can_acquire_addr, not_owned_addr);
-		append_continuous_check(code);
-		append_init_failure(code);
-		append_has_any_boss(code);
-		append_lookup(code, behaviors);
+	byte parse_item_id(const fe::Config& p_config, const std::string& p_value) {
+		const auto needle{ klib::str::to_lower(p_value) };
+
+		for (const auto& [id, name] : p_config.bmap(fi::c::ID_DEFINES_ITEM))
+			if (klib::str::to_lower(name) == needle)
+				return id;
+
+		return klib::str::parse_byte(p_value);
+	}
+
+	template<typename T>
+	T parse_behavior_enum(const std::string& p_value) {
+		try {
+			return klib::str::parse_enum_ci<T>(p_value);
+		}
+		catch (const std::runtime_error&) {
+			std::string valid_values;
+
+			for (const auto value : magic_enum::enum_values<T>()) {
+				if (!valid_values.empty())
+					valid_values += ", ";
+
+				valid_values += magic_enum::enum_name(value);
+			}
+
+			throw std::runtime_error(std::format(
+				"ItemSpriteBehavior: invalid {} '{}'. Valid values: {}",
+				magic_enum::enum_type_name<T>(), p_value, valid_values));
+		}
+	}
+
+	std::vector<SpriteBehavior> parse_sprite_behaviors(const fe::Config& p_config,
+		const fh::GeneralHack& p_hack) {
+
+		std::vector<SpriteBehavior> result;
+		std::set<byte> sprite_ids;
+
+		if (!p_hack.has_param("data"))
+			throw std::runtime_error("ItemSpriteBehavior requires the 'data' parameter");
+
+		for (const auto& vec : p_hack.split_twice("data", '+', ':')) {
+			if (vec.size() < 4 || vec.size() > 5)
+				throw std::runtime_error("ItemSpriteBehavior: expected four or five fields per sprite");
+
+			const byte sprite_id{ klib::str::parse_byte(vec[0]) };
+
+			if (sprite_id >= p_config.constant(fe::c::ID_SPRITE_COUNT))
+				throw std::runtime_error(std::format("ItemSpriteBehavior: invalid sprite ID {}", sprite_id));
+
+			if (!sprite_ids.insert(sprite_id).second)
+				throw std::runtime_error(std::format("ItemSpriteBehavior: duplicate sprite ID {}", sprite_id));
+
+			const auto init_predicate{ parse_behavior_enum<InitPredicate>(vec[1]) };
+
+			const bool requires_parameter{
+				init_predicate == InitPredicate::CanAcquire ||
+				init_predicate == InitPredicate::NotOwned ||
+				init_predicate == InitPredicate::FlagClear
+			};
+
+			if (requires_parameter && vec.size() != 5)
+				throw std::runtime_error(std::format("ItemSpriteBehavior: predicate '{}' requires a parameter",
+					vec[1]));
+
+			if (!requires_parameter && vec.size() != 4)
+				throw std::runtime_error(std::format("ItemSpriteBehavior: predicate '{}' does not take a parameter",
+					vec[1]));
+
+			byte init_parameter{ 0 };
+
+			switch (init_predicate) {
+			case InitPredicate::CanAcquire:
+			case InitPredicate::NotOwned:
+				init_parameter = parse_item_id(p_config, vec[2]);
+				break;
+
+			case InitPredicate::FlagClear:
+				init_parameter = klib::str::parse_byte(vec[2]);
+				break;
+
+			default:
+				break;
+			}
+
+			const std::size_t failure_index{ requires_parameter ? 3u : 2u };
+
+			result.push_back(SpriteBehavior{
+				.sprite_id = sprite_id,
+				.init_predicate = init_predicate,
+				.init_parameter = init_parameter,
+				.init_failure = parse_behavior_enum<InitFailure>(vec[failure_index]),
+				.continuous_predicate = parse_behavior_enum<ContinuousPredicate>(vec[failure_index + 1])
+				});
+		}
+
+		if (result.empty())
+			throw std::runtime_error("ItemSpriteBehavior: no sprites configured");
+
+		return result;
 	}
 
 }
@@ -277,16 +374,19 @@ word fh::HackManager::install_ItemSpriteBehavior(const fe::Config& p_config, std
 	const byte behavior_id{ p_hack.byte_or("behavior_id", 5) };
 	const bool assign_scripts{ p_hack.bool_or("assign_scripts", true) };
 
-	// TODO: initialize from hack params and throw if this is empty
-	std::vector<SpriteBehavior> behaviors;
+	std::vector<SpriteBehavior> behaviors{ parse_sprite_behaviors(p_config, p_hack) };
 
 	const word install_addr{ sram ? sram_hack_addr() : cpu_addr };
 	klib::Asm6502 code;
 
-	append_behavior_block(p_config, code, behaviors,
-		get_shared_address(CAN_ACQUIRE_ADDR_ID), get_shared_address(NOT_OWNED_ADDR_ID));
+	code.label("newbehavior");
+	append_init_check(p_config, code, get_shared_address(CAN_ACQUIRE_ADDR_ID), get_shared_address(NOT_OWNED_ADDR_ID));
+	append_continuous_check(code);
+	append_init_failure(code);
+	append_has_any_boss(code);
+	append_lookup(code, behaviors);
 
-	klib::Asm6502::apply_word(p_rom, code.label_addr("newbehavior", install_addr),
+	klib::Asm6502::apply_word(p_rom, code.label_addr("newbehavior", install_addr) - 1,
 		14, ROM::SpriteBehaviorPtrTable + 2 * behavior_id);
 
 	if (assign_scripts) {
