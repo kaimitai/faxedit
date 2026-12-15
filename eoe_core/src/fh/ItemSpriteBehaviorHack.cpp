@@ -1,10 +1,248 @@
 #include "HackManager.h"
 #include "fh_constants.h"
 #include "common/klib/Asm6502.h"
+#include <vector>
 
 namespace {
 	constexpr char CAN_ACQUIRE_ADDR_ID[] = "ItemSpriteBehavior.CanAcquire";
 	constexpr char NOT_OWNED_ADDR_ID[] = "ItemSpriteBehavior.NotOwned";
+
+	enum class InitPredicate : byte {
+		Always,
+		CanAcquire,
+		NotOwned,
+		FlagClear,
+		Random
+	};
+
+	enum class InitFailure : byte {
+		RemoveSelf,
+		RemoveAllSprites
+	};
+
+	enum class ContinuousPredicate : byte {
+		Always,
+		NoEnemies,
+		NoBosses,
+		NoEnemiesOrBosses
+	};
+
+	struct SpriteBehavior {
+		byte sprite_id;
+		InitPredicate init_predicate;
+		byte init_parameter;
+		InitFailure init_failure;
+		ContinuousPredicate continuous_predicate;
+	};
+
+	void append_lookup(klib::Asm6502& code, const std::vector<SpriteBehavior>& behaviors) {
+
+		code.label("SpriteTable");
+		for (const auto& behavior : behaviors)
+			code.db(behavior.sprite_id);
+		code.db(0xff);
+
+		code.label("InitPredicateTable");
+		for (const auto& behavior : behaviors)
+			code.db(static_cast<byte>(behavior.init_predicate));
+
+		code.label("InitParameterTable");
+		for (const auto& behavior : behaviors)
+			code.db(behavior.init_parameter);
+
+		code.label("InitFailureTable");
+		for (const auto& behavior : behaviors)
+			code.db(static_cast<byte>(behavior.init_failure));
+
+		code.label("ContinuousPredicateTable");
+		for (const auto& behavior : behaviors)
+			code.db(static_cast<byte>(behavior.continuous_predicate));
+
+		//  input: A = sprite ID
+		// output: X = index into the parallel tables
+		// output: A = $FF if not found
+		code.label("LookupSprite");
+		code.ldx_imm(0);
+		code.label("@lookup");
+		code.cmp_abs_x("SpriteTable");
+		code.beq("@found");
+		code.inx();
+		code.ldy_abs_x("SpriteTable");
+		code.bmi("@not_found");
+		code.jmp("@lookup");
+
+		code.label("@not_found");
+		code.lda_imm(0xff);
+		code.label("@found");
+		code.rts();
+	}
+
+	void append_init_check(const fe::Config& p_config, klib::Asm6502& code,
+		word can_acquire_addr, word not_owned_addr) {
+
+		code.label("InitCheck");
+		code.jsr(fh::ROM::Sprite_IsBehaviorPendingReady);
+		code.bne("ContinuousCheck");
+
+		// look up the initialization predicate
+		code.lda_abs_x(fh::RAM::EntitySlotActive);
+		code.jsr("LookupSprite");
+		code.lda_abs_x("InitPredicateTable");
+
+		// restore the current sprite slot
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+
+		code.cmp_imm(static_cast<byte>(InitPredicate::Random));
+		code.beq("@random");
+		code.cmp_imm(static_cast<byte>(InitPredicate::CanAcquire));
+		code.beq("@can_acquire");
+		code.cmp_imm(static_cast<byte>(InitPredicate::NotOwned));
+		code.beq("@not_owned");
+
+		// default: always initialize
+		code.jmp("@success");
+
+		// vanilla visit-based condition
+		code.label("@random");
+		code.jsr(fh::ROM::Screen_Is3Of4Visits);
+		code.bcc("@success");
+		code.jmp("InitFailure");
+
+		// check whether the configured item can be acquired
+		code.label("@can_acquire");
+		code.jsr("LookupInitParameter");
+		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_VANILLA_FAR_CALL));
+		code.db(12);
+		code.dw(can_acquire_addr - 1);
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+		code.cpy_imm(0);
+		code.beq("@success");
+		code.jmp("InitFailure");
+
+		// check whether the configured item is not owned
+		code.label("@not_owned");
+		code.jsr("LookupInitParameter");
+		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_VANILLA_FAR_CALL));
+		code.db(12);
+		code.dw(not_owned_addr - 1);
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+		code.cpy_imm(0);
+		code.beq("@success");
+		code.jmp("InitFailure");
+
+		// initialization succeeded
+		code.label("@success");
+		code.jsr(fh::ROM::Sprites_MaybeResetPhaseAndEnable);
+		code.jmp("ContinuousCheck");
+
+		// helper which retrieves the init parameter
+		code.label("LookupInitParameter");
+		code.lda_abs_x(fh::RAM::EntitySlotActive);
+		code.jsr("LookupSprite");
+		code.lda_abs_x("InitParameterTable");
+		code.rts();
+	}
+
+	void append_init_failure(klib::Asm6502& code) {
+		code.label("InitFailure");
+
+		// look up the configured failure action
+		code.lda_abs_x(fh::RAM::EntitySlotActive);
+		code.jsr("LookupSprite");
+		code.lda_abs_x("InitFailureTable");
+
+		// restore the current sprite slot
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+
+		code.cmp_imm(static_cast<byte>(InitFailure::RemoveAllSprites));
+		code.beq("@remove_all");
+		code.jmp(fh::ROM::Sprite_Remove);
+
+		// clear all eight sprite slots
+		code.label("@remove_all");
+		code.jmp(fh::ROM::Sprites_RemoveAll);
+	}
+
+	// carry set if any boss is present
+	// restores X to the current sprite slot
+	void append_has_any_boss(klib::Asm6502& code) {
+		code.label("HasAnyBoss");
+		code.ldy_imm(7);
+
+		code.label("@boss_loop");
+		code.lda_abs_y(fh::RAM::EntitySlotActive);
+		code.cmp_imm(0xff);
+		code.beq("@next_boss");
+
+		code.tax();
+		code.lda_abs_x(fh::ROM::SpriteTypeTable);
+		code.cmp_imm(7); // boss category
+		code.beq("@boss_found");
+
+		code.label("@next_boss");
+		code.dey();
+		code.bpl("@boss_loop");
+
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+		code.clc();
+		code.rts();
+
+		code.label("@boss_found");
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+		code.sec();
+		code.rts();
+	}
+
+	void append_continuous_check(klib::Asm6502& code) {
+		code.label("ContinuousCheck");
+
+		// look up the sprite's continuous predicate
+		code.lda_abs_x(fh::RAM::EntitySlotActive);
+		code.jsr("LookupSprite");
+		code.lda_abs_x("ContinuousPredicateTable");
+
+		// restore the current sprite slot
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
+
+		code.cmp_imm(static_cast<byte>(ContinuousPredicate::NoEnemies));
+		code.beq("@no_enemies");
+		code.cmp_imm(static_cast<byte>(ContinuousPredicate::NoBosses));
+		code.beq("@no_bosses");
+		code.cmp_imm(static_cast<byte>(ContinuousPredicate::NoEnemiesOrBosses));
+		code.beq("@no_enemies_or_bosses");
+
+		// default: always visible
+		code.jmp(fh::ROM::Sprite_SetVisible);
+
+		code.label("@no_enemies");
+		code.jsr(fh::ROM::Sprites_HasAnyEnemyOnScreen);
+		code.bcs("@hide");
+		code.jmp(fh::ROM::Sprite_SetVisible);
+
+		code.label("@no_enemies_or_bosses");
+		code.jsr(fh::ROM::Sprites_HasAnyEnemyOnScreen);
+		code.bcs("@hide");
+
+		// fall through to the boss check
+		code.label("@no_bosses");
+		code.jsr("HasAnyBoss");
+		code.bcs("@hide");
+		code.jmp(fh::ROM::Sprite_SetVisible);
+
+		code.label("@hide");
+		code.jmp(fh::ROM::Sprite_HideSprite);
+	}
+
+	void append_behavior_block(const fe::Config& p_config, klib::Asm6502& code,
+		const std::vector<SpriteBehavior>& behaviors, word can_acquire_addr, word not_owned_addr) {
+		code.label("NewSpriteBehavior");
+		append_init_check(p_config, code, can_acquire_addr, not_owned_addr);
+		append_continuous_check(code);
+		append_init_failure(code);
+		append_has_any_boss(code);
+		append_lookup(code, behaviors);
+	}
+
 }
 
 word fh::HackManager::install_ItemSpriteBehavior(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -13,6 +251,39 @@ word fh::HackManager::install_ItemSpriteBehavior(const fe::Config& p_config, std
 		return install_ItemSpriteBehavior_Bank12Helpers(p_config, p_rom, cpu_addr, p_hack);
 
 	const bool sram{ p_hack.bool_or("sram", false) };
+	const byte behavior_id{ p_hack.byte_or("behavior_id", 5) };
+	const bool assign_scripts{ p_hack.bool_or("assign_scripts", true) };
+
+	// TODO: initialize from hack params and throw if this is empty
+	std::vector<SpriteBehavior> behaviors;
+
+	const word install_addr{ sram ? sram_hack_addr() : cpu_addr };
+	klib::Asm6502 code;
+
+	append_behavior_block(p_config, code, behaviors,
+		get_shared_address(CAN_ACQUIRE_ADDR_ID), get_shared_address(NOT_OWNED_ADDR_ID));
+
+	klib::Asm6502::apply_word(p_rom, code.label_addr("newbehavior", install_addr),
+		14, ROM::SpriteBehaviorPtrTable + 2 * behavior_id);
+
+	if (assign_scripts) {
+		code.label("bScript");
+		code.db(0x00); // opcode: use behavior
+		code.db(behavior_id); // behavior index
+		code.db(0x00); // unused behavior param
+		code.db(0xff); // opcode: end
+
+		const word bscript_addr{ code.label_addr("bScript", install_addr) };
+
+		for (const auto& behavior : behaviors)
+			klib::Asm6502::apply_word(p_rom, bscript_addr,
+				14, ROM::BscriptPtrTable + 2 * behavior.sprite_id);
+	}
+
+	if (sram)
+		install_sram_hack(p_rom, code);
+	else
+		cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 14, cpu_addr);
 
 	return cpu_addr;
 }

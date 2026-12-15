@@ -181,7 +181,7 @@ namespace {
 		{ fh::GeneralHackLib::PushBlockScript, { "frames", "script", "sound", "sound_id", "sound_frames" }},
 		{ fh::GeneralHackLib::ExtraTitleScreenChr, { "file", "data", "sram" }},
 		{ fh::GeneralHackLib::EnemyScripts, { "sram" }},
-		{ fh::GeneralHackLib::ItemSpriteBehavior, { "sram" }},
+		{ fh::GeneralHackLib::ItemSpriteBehavior, { "behavior_id", "assign_scripts", "sram" }},
 	};
 
 	void validate_general_hack_params(fh::GeneralHackLib p_type,

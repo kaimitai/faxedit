@@ -500,6 +500,11 @@ void klib::Asm6502::cmp_abs_x(word p_addr) {
 	emit_word(p_addr);
 }
 
+void klib::Asm6502::cmp_abs_x(const std::string& p_label, int p_offset) {
+	emit(OP_CMP_ABS_X);
+	dw(p_label, p_offset);
+}
+
 void klib::Asm6502::cmp_abs_y(word p_addr) {
 	emit(OP_CMP_ABS_Y);
 	emit_word(p_addr);
@@ -815,6 +820,11 @@ void klib::Asm6502::sta_abs_y(word p_addr) {
 void klib::Asm6502::ldy_abs_x(word p_addr) {
 	emit(OP_LDY_ABS_X);
 	emit_word(p_addr);
+}
+
+void klib::Asm6502::ldy_abs_x(const std::string& p_label, int p_offset) {
+	emit(OP_LDY_ABS_X);
+	dw(p_label, p_offset);
 }
 
 void klib::Asm6502::eor_abs_x(word p_addr) {

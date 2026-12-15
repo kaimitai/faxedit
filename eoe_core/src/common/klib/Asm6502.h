@@ -152,6 +152,7 @@ namespace klib {
 		void cmp_imm(byte p_value);
 		void cmp_abs(word p_addr);
 		void cmp_abs_x(word p_addr);
+		void cmp_abs_x(const std::string& p_label, int p_offset = 0);
 		void cmp_abs_y(word p_addr);
 		void cmp_abs_y(const std::string& p_label, int p_offset = 0);
 		void cpx_imm(byte p_value);
@@ -230,6 +231,7 @@ namespace klib {
 		void sbc_abs_y(const std::string& p_label, int p_offset = 0);
 		void sta_abs_y(word p_addr);
 		void ldy_abs_x(word p_addr);
+		void ldy_abs_x(const std::string& p_label, int p_offset = 0);
 		void eor_abs_x(word p_addr);
 		void eor_abs_x(const std::string& p_label, int p_offset = 0);
 		void and_abs_x(word p_addr);
