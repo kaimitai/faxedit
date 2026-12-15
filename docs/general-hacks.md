@@ -46,6 +46,8 @@ This document describes the hacks in the current library and their parameters. I
   - [ItemScripts](#itemscripts)
     - [Item List](#item-list)
   - [ItemPickupScripts](#itempickupscripts)
+  - [ItemSpriteBehavior](#itemspritebehavior)
+    - [Item IDs](#item-ids)
   - [EnemyScripts](#enemyscripts)
   - [PermaDoors](#permadoors)
   - [FlagDoorRequirements](#flagdoorrequirements)
@@ -244,6 +246,7 @@ Every hack in the library, grouped by what it changes.
 | --- | --- |
 | [FlexibleItems](#flexibleitems) | use items indoors, and sell any item in shops |
 | [ItemScripts](#itemscripts) | items that run an iScript when used |
+| [ItemSpriteBehavior](#itemspritebehavior) | how item sprites behave when placed on screens |
 | [ItemPickupScripts](#itempickupscripts) | items run an iScript when picked up |
 | [PoisonPickup](#poisonpickup) | poison gives an item instead of hurting |
 | [QuestFlagItemDrops](#questflagitemdrops) | the mattock and Wing Boots drops can be earned again |
@@ -802,6 +805,190 @@ Pickup scripts are assigned per sprite instance, meaning that multiple items wit
 Combined with the sprite metadata and sprite graphics editors, this hack allows modders to create entirely new collectible items with custom graphics and pickup logic.
 
 Scripts execute before the collected sprite is removed from the screen. The game will remove the sprite as usual after the script returns. Scripts that change live sprite data should be used with care.
+
+---
+
+### ItemSpriteBehavior
+
+Adds a configurable behavior for item sprites. Each sprite can
+have an initialization condition, an action to perform if initialization
+fails, and a condition determining its visibility.
+
+The initialization condition is evaluated when the sprite is initialized as the player enters the screen.
+If initialization succeeds, the continuous condition determines whether
+the sprite is visible. Unlike the initialization condition, the continuous
+condition is evaluated repeatedly.
+
+| parameter | default | meaning |
+| --------- | ------- | ------- |
+| `data` | required | Sprite behavior configurations, separated by `+` |
+| `behavior_id` | `5` | Behavior ID to replace (ID 5 is unused in the original game) |
+| `assign_scripts` | `true` | Automatically assign a shared bScript to the configured sprites |
+| `sram` | `false` | Add SRAM backing |
+
+#### Data Format
+
+Each sprite configuration consists of four or five colon-separated fields,
+depending on whether the initialization condition takes a parameter.
+
+```text
+sprite:init_condition:init_failure:continuous_condition
+sprite:init_condition:init_parameter:init_failure:continuous_condition
+```
+
+Multiple sprite configurations can be specified by separating them with `+`.
+Each sprite ID may only be specified once.
+
+Condition and failure action names are case-insensitive.
+
+#### Initialization Conditions
+
+| condition | parameter | meaning |
+| --------- | --------- | ------- |
+| `Always` | none | Always initialize the sprite |
+| `CanAcquire` | Item ID | Initialize if the player can acquire the specified item, taking ownership and inventory capacity into account |
+| `NotOwned` | Item ID | Initialize if the player does not own the specified item |
+| `FlagClear` | Flag ID | Initialize if the specified extended flag is clear |
+| `Random` | none | Initialize according to the vanilla visit-based item spawn logic |
+
+Item IDs use the same values as the iScript engine, and can be specified
+either numerically or using the item defines.
+
+The item specified in an initialization condition does not have to
+correspond to the item represented by the sprite.
+
+`Random` uses the game's existing screen visit logic rather than a random
+number generator.
+
+#### Initialization Failure Actions
+
+| action | meaning |
+| ------ | ------- |
+| `RemoveSelf` | Remove the sprite |
+| `RemoveAllSprites` | Remove all sprites on the screen |
+
+#### Continuous Conditions
+
+| condition | meaning |
+| --------- | ------- |
+| `Always` | Always show the sprite |
+| `NoEnemies` | Show the sprite only when no enemies are present |
+| `NoBosses` | Show the sprite only when no bosses are present |
+| `NoEnemiesOrBosses` | Show the sprite only when neither enemies nor bosses are present |
+
+A sprite hidden by a continuous condition is not removed. Its visibility
+is updated as the condition changes.
+
+#### Examples
+
+Make the hourglass, sprite 86, always appear:
+
+```text
+ItemSpriteBehavior data=86:Always:RemoveSelf:Always
+```
+
+Make the hourglass appear only if the player does not already own one:
+
+```text
+ItemSpriteBehavior data=86:NotOwned:ITEM_HOUR_GLASS:RemoveSelf:Always
+```
+
+Make the hourglass appear only after all enemies and bosses on the screen
+have been defeated, provided the player does not already own one:
+
+```text
+ItemSpriteBehavior data=86:NotOwned:ITEM_HOUR_GLASS:RemoveSelf:NoEnemiesOrBosses
+```
+
+Make the hourglass appear only if extended flag `25` is clear:
+
+```text
+ItemSpriteBehavior data=86:FlagClear:25:RemoveSelf:Always
+```
+
+Configure multiple sprites independently (sprite 74 is the pendant):
+
+```text
+ItemSpriteBehavior data=86:NotOwned:ITEM_HOUR_GLASS:RemoveSelf:NoEnemies+74:NotOwned:SPECIAL_PENDANT:RemoveAllSprites:NoBosses
+```
+
+In these examples `ITEM_HOUR_GLASS` is defined to be `$8d`, which is the item ID of the hourglass.
+In the same manner `SPECIAL_PENDANT` is defined to be `$93`.
+The numeric values could be used directly. All item IDs follow below.
+
+#### Notes
+
+By default, the hack generates a shared bScript invoking the new behavior
+and assigns it to all sprites specified in `data`. This replaces their
+existing bScript assignments.
+
+If `assign_scripts` is set to `false`, the bScript assignments are left
+unchanged, allowing the behavior to be invoked from custom bScripts.
+Only sprites configured in `data` should invoke the new behavior.
+
+The hack only changes sprite behavior. It does not change sprite graphics,
+sprite types or what happens when an item is picked up. Custom item pickup
+logic can be implemented using [ItemPickupScripts](#itempickupscripts).
+
+The hack installs code in PRG banks 12 and 14, unless SRAM is used.
+
+#### Item IDs
+
+The following item IDs are the same as those used by the iScript engine.
+The symbolic defines and their corresponding numeric values can be used
+interchangeably. Define names are case-insensitive.
+
+For example, the following three configurations are equivalent:
+
+```text
+ItemSpriteBehavior data=86:NotOwned:ITEM_HOUR_GLASS:RemoveSelf:Always
+ItemSpriteBehavior data=86:NotOwned:$8d:RemoveSelf:Always
+ItemSpriteBehavior data=86:NotOwned:141:RemoveSelf:Always
+```
+
+| Define | Item ID |
+| ------ | ------- |
+| `WEAPON_HAND_DAGGER` | `$00` |
+| `WEAPON_LONG_SWORD` | `$01` |
+| `WEAPON_GIANT_BLADE` | `$02` |
+| `WEAPON_DRAGON_SLAYER` | `$03` |
+| `ARMOR_LEATHER` | `$20` |
+| `ARMOR_STUDDED_MAIL` | `$21` |
+| `ARMOR_FULL_PLATE` | `$22` |
+| `ARMOR_BATTLE_SUIT` | `$23` |
+| `SHIELD_SMALL` | `$40` |
+| `SHIELD_LARGE` | `$41` |
+| `SHIELD_MAGIC` | `$42` |
+| `SHIELD_BATTLE_HELMET` | `$43` |
+| `MAGIC_DELUGE` | `$60` |
+| `MAGIC_THUNDER` | `$61` |
+| `MAGIC_FIRE` | `$62` |
+| `MAGIC_DEATH` | `$63` |
+| `MAGIC_TILTE` | `$64` |
+| `SPECIAL_RING_OF_ELF` | `$80` |
+| `SPECIAL_RING_OF_RUBY` | `$81` |
+| `SPECIAL_RING_OF_DWORF` | `$82` |
+| `SPECIAL_DEMONS_RING` | `$83` |
+| `KEY_A` | `$84` |
+| `KEY_K` | `$85` |
+| `KEY_Q` | `$86` |
+| `KEY_J` | `$87` |
+| `KEY_JO` | `$88` |
+| `MATTOCK` | `$89` |
+| `SPECIAL_MAGICAL_ROD` | `$8a` |
+| `UNUSED_CRYSTAL` | `$8b` |
+| `UNUSED_LAMP` | `$8c` |
+| `ITEM_HOUR_GLASS` | `$8d` |
+| `UNUSED_BOOK` | `$8e` |
+| `ITEM_WING_BOOTS` | `$8f` |
+| `ITEM_RED_POTION` | `$90` |
+| `ITEM_POISON` | `$91` |
+| `SPECIAL_ELIXIR` | `$92` |
+| `SPECIAL_PENDANT` | `$93` |
+| `SPECIAL_BLACK_ONYX` | `$94` |
+| `SPECIAL_FIRE_CRYSTAL` | `$95` |
+
+Note that item IDs are distinct from sprite IDs and item icon indices.
 
 ---
 
