@@ -31,6 +31,7 @@ See the [documentation](./docs/user-guide.md) for a detailed overview of the edi
 - [Building from Source](#building-from-source)
 - [Editor Capabilities](#editor-capabilities)
 - [Recommended Workflow](#recommended-workflow)
+- [Contributing](#contributing)
 - [Credits](#credits)
 - [Community & Related Projects](#community--related-projects)
 - [Curiosa](#curiosa)
@@ -137,6 +138,18 @@ faxanadu-scripts/
 The textual project files should ideally be kept in a version control system such as git. ROMs can be built from them using either the GUI or `eoe-cli`, making automated builds possible as well.
 
 Working directly on a ROM is fine for small or experimental changes, but we recommend treating output ROMs as transient build artifacts.
+
+<hr>
+
+## Contributing
+
+Please target all pull requests at the `dev` branch rather than `master`.
+
+The `dev` branch is the main development branch. It is merged into `master` whenever a new version is tagged and released.
+
+For larger changes, it is recommended to open an issue or discuss the proposed changes on Discord before starting implementation.
+
+Bug reports and feature requests are also welcome through GitHub Issues.
 
 <hr>
 
