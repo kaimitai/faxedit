@@ -848,5 +848,8 @@
     <ClCompile Include="src\fh\DynamicTilemapChanges.cpp">
       <Filter>Source Files\fh</Filter>
     </ClCompile>
+    <ClCompile Include="src\fh\ItemSpriteBehaviorHack.cpp">
+      <Filter>Source Files\fh</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>
