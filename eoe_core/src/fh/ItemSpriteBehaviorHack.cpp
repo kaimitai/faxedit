@@ -92,15 +92,34 @@ namespace {
 		// restore the current sprite slot
 		code.ldx_abs(fh::RAM::CurrentEntitySlot);
 
+		code.cmp_imm(static_cast<byte>(InitPredicate::NotOwned));
+		code.beq("@not_owned");
+		code.cmp_imm(static_cast<byte>(InitPredicate::FlagClear));
+		code.beq("@flag_clear");
 		code.cmp_imm(static_cast<byte>(InitPredicate::Random));
 		code.beq("@random");
 		code.cmp_imm(static_cast<byte>(InitPredicate::CanAcquire));
 		code.beq("@can_acquire");
-		code.cmp_imm(static_cast<byte>(InitPredicate::NotOwned));
-		code.beq("@not_owned");
 
 		// default: always initialize
 		code.jmp("@success");
+
+		// check if flag is clear
+		code.label("@flag_clear");
+		code.jsr("LookupInitParameter");
+
+		code.tax();
+		code.lsr_a(3);
+		code.tay();
+
+		code.txa();
+		code.and_imm(0x07);
+		code.tax();
+
+		code.lda_abs_y(fh::RAM::Flags);
+		code.and_abs_x("BitmaskTable");
+		code.beq("@success");
+		code.jmp("InitFailure");
 
 		// vanilla visit-based condition
 		code.label("@random");
@@ -114,7 +133,6 @@ namespace {
 		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_VANILLA_FAR_CALL));
 		code.db(12);
 		code.dw(can_acquire_addr - 1);
-		code.ldx_abs(fh::RAM::CurrentEntitySlot);
 		code.cpy_imm(0);
 		code.beq("@success");
 		code.jmp("InitFailure");
@@ -125,13 +143,13 @@ namespace {
 		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_VANILLA_FAR_CALL));
 		code.db(12);
 		code.dw(not_owned_addr - 1);
-		code.ldx_abs(fh::RAM::CurrentEntitySlot);
 		code.cpy_imm(0);
 		code.beq("@success");
 		code.jmp("InitFailure");
 
 		// initialization succeeded
 		code.label("@success");
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
 		code.jsr(fh::ROM::Sprites_MaybeResetPhaseAndEnable);
 		code.jmp("ContinuousCheck");
 
@@ -141,10 +159,15 @@ namespace {
 		code.jsr("LookupSprite");
 		code.lda_abs_x("InitParameterTable");
 		code.rts();
+
+		code.label("BitmaskTable");
+		code.db(0x01); code.db(0x02); code.db(0x04); code.db(0x08);
+		code.db(0x10); code.db(0x20); code.db(0x40); code.db(0x80);
 	}
 
 	void append_init_failure(klib::Asm6502& code) {
 		code.label("InitFailure");
+		code.ldx_abs(fh::RAM::CurrentEntitySlot);
 
 		// look up the configured failure action
 		code.lda_abs_x(fh::RAM::EntitySlotActive);
