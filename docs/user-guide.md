@@ -101,10 +101,14 @@ This is the screen used for file operations and data analysis.
 The tilemaps are stored in four different banks in ROM (or more for expanded ROMs), but the tilemaps for all screens for any world need to be fully contained within one bank. The editor will tell you which banks it used for which worlds, and report on used and available space.
 
 Some Keyboard shortcuts are always availabe when a ROM is loaded:
-* Ctrl + S: Save xml
-* Ctrl + Shift + L: Load xml
-* Ctrl + P: Patch ROM
-* Ctrl + Shift + P: Patch ROM in-place (patch the loaded ROM directly, not recommended)
+* `Ctrl + S`: Save xml
+* `Ctrl + Shift + L`: Load xml
+* `Ctrl + P`: Patch ROM
+* `Ctrl + Shift + P`: Patch ROM in-place (patch the loaded ROM directly - not recommended!)
+
+For use with the [Randumizer](https://github.com/Notlobb/Randumizer)'s community screen feature, we also offer:
+* `Ctrl + R`: Copy the current screen, including its tilemap and sprites
+* `Ctrl + Shift + R`:  Paste a screen in the Randumizer format
 
 <hr>
 

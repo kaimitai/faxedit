@@ -660,6 +660,9 @@ void fe::MainWindow::clipboard_paste_randumizer(void) {
 				);
 
 	// validate sprites
+	if (l_clip.m_sprites.size() > 8)
+		throw std::runtime_error("Clipboard contains more than 8 sprites");
+
 	for (const auto& sprite : l_clip.m_sprites) {
 		if (sprite[0] >= m_cache.m_sprite_count)
 			throw std::runtime_error(std::format("Invalid sprite ID {:02X}", sprite[0]));
