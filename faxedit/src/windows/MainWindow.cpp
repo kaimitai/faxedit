@@ -147,6 +147,10 @@ void fe::MainWindow::draw(SDL_Renderer* p_rnd) {
 			else if (ImGui::IsKeyReleased(ImGuiKey_B)) {
 				m_settings.m_show_adjacent_screens = !m_settings.m_show_adjacent_screens;
 			}
+			else if (l_ctrl && l_shift && ImGui::IsKeyPressed(ImGuiKey_R))
+				clipboard_paste_randumizer();
+			else if (l_ctrl && ImGui::IsKeyPressed(ImGuiKey_R))
+				clipboard_copy_randumizer();
 			else {
 				const auto& l_trav_screen{ m_game->m_chunks.at(get_selected_world()).m_screens.at(get_selected_screen()) };
 				std::optional<byte> l_dest;
@@ -586,7 +590,7 @@ void fe::MainWindow::clipboard_copy(void) {
 		l_clip.push_back(l_tmp);
 	}
 
-	m_clip_manager.copy_tilemap(l_clip);
+	m_clip_manager.copy_tilemap(get_selected_world(), l_clip);
 
 	add_message(std::format("Copied {}x{} rectangle to clipboard",
 		l_clip.at(0).size(), l_clip.size()), fe::MsgType::Info);
@@ -624,6 +628,59 @@ void fe::MainWindow::clipboard_paste(bool l_update_data) {
 		if (l_update_data)
 			add_message("Clipboard data pasted", fe::MsgType::Info);
 	}
+}
+
+// copy/paste for the Randumizer's internal format
+void fe::MainWindow::clipboard_copy_randumizer(void) {
+	const auto l_world{ get_selected_world() };
+	const auto& l_screen{ m_game->m_chunks.at(l_world).m_screens.at(get_selected_screen()) };
+
+	std::string l_suffix;
+	for (const auto& sprite : l_screen.m_sprite_set.m_sprites)
+		l_suffix += std::format("{:02X} {:02X} {:02X}\n",
+			sprite.m_id, sprite.m_x, sprite.m_y);
+
+	m_clip_manager.copy_tilemap(l_world, l_screen.m_tilemap, l_suffix);
+	add_message("Randumizer screen representation copied", fe::MsgType::Info);
+}
+
+void fe::MainWindow::clipboard_paste_randumizer(void) {
+	const auto l_clip{ m_clip_manager.paste_randumizer() };
+	const auto l_world{ get_selected_world() };
+	const auto l_screen_no{ get_selected_screen() };
+
+	// validate metatile indexes before modifying anything
+	const auto max_index{ m_game->m_chunks.at(l_world).m_metatiles.size() - 1 };
+	for (std::size_t j{ 0 }; j < l_clip.m_tilemap.size(); ++j)
+		for (std::size_t i{ 0 }; i < l_clip.m_tilemap[j].size(); ++i)
+			if (l_clip.m_tilemap[j][i] > max_index)
+				throw std::runtime_error(
+					std::format("Clipboard tilemap index {} at ({}, {}) exceeds max metatile-index {}",
+						l_clip.m_tilemap[j][i], i, j, max_index)
+				);
+
+	// validate sprites
+	for (const auto& sprite : l_clip.m_sprites) {
+		if (sprite[0] >= m_cache.m_sprite_count)
+			throw std::runtime_error(std::format("Invalid sprite ID {:02X}", sprite[0]));
+
+		if (sprite[1] > 15 || sprite[2] > 15)
+			throw std::runtime_error(std::format("Invalid sprite coordinates ({:X}, {:X})",
+				sprite[1], sprite[2]));
+	}
+
+	// prepare sprites
+	std::vector<fe::Sprite> l_sprites;
+	for (const auto& sprite : l_clip.m_sprites)
+		l_sprites.emplace_back(sprite[0], sprite[1], sprite[2]);
+
+	// apply tilemap and replace sprites
+	m_undo->apply_tilemap_edit(l_world, l_screen_no, 0, 0, l_clip.m_tilemap);
+
+	auto& l_screen{ m_game->m_chunks.at(l_world).m_screens.at(l_screen_no) };
+	l_screen.m_sprite_set.m_sprites = std::move(l_sprites);
+
+	add_message("Randumizer screen representation pasted", fe::MsgType::Info);
 }
 
 // this function copies the selection on a format where it can be used in the

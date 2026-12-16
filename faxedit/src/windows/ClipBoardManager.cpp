@@ -14,16 +14,21 @@ std::string fe::ClipboardManager::get_clipboard_text(void) const {
 	return text;
 }
 
-void fe::ClipboardManager::copy_tilemap(const std::vector<std::vector<byte>>& p_tilemap) const {
+void fe::ClipboardManager::copy_tilemap(std::size_t p_world_no, const std::vector<std::vector<byte>>& p_tilemap,
+	const std::string& p_suffix) const {
 	std::string clp_txt{
-		std::format("{} w={} h={}\n",
+		std::format("{} world={} w={} h={}\n",
 		HEADER_TILEMAP,
+		p_world_no,
 		p_tilemap.empty() ? 0 : p_tilemap[0].size(),
 		p_tilemap.size())
 	};
 
 	for (const auto& bytes : p_tilemap)
 		clp_txt += to_hex_string(bytes) + "\n";
+
+	if (!p_suffix.empty())
+		clp_txt += p_suffix;
 
 	SDL_SetClipboardText(clp_txt.c_str());
 }
@@ -188,4 +193,53 @@ fe::ClipBoardType fe::ClipboardManager::string_to_clp_type(const std::string& to
 		return fe::ClipBoardType::Palette;
 	else
 		throw std::runtime_error(std::format("Invalid clipboard data type '{}'", token));
+}
+
+fe::Randumizer_screen fe::ClipboardManager::paste_randumizer(void) const {
+	Randumizer_screen result;
+	const auto lines{ split_lines(get_clipboard_text()) };
+
+	bool header_checked{ false };
+
+	for (const auto& rawline : lines) {
+		const auto line{ fe::xml::trim_whitespace(rawline) };
+		if (line.empty())
+			continue;
+
+		const auto tokens{ tokenize(line) };
+		if (tokens.empty())
+			continue;
+
+		if (!header_checked) {
+			validate_header_type(tokens.at(0), fe::ClipBoardType::Tilemap);
+			header_checked = true;
+			continue;
+		}
+
+		if (result.m_tilemap.size() < 13) {
+			if (tokens.size() != 16)
+				throw std::runtime_error("Invalid Randumizer tilemap row");
+
+			std::vector<byte> bytes;
+			for (const auto& token : tokens)
+				bytes.push_back(parse_hex_byte(token));
+
+			result.m_tilemap.push_back(std::move(bytes));
+		}
+		else {
+			if (tokens.size() != 3)
+				throw std::runtime_error("Invalid Randumizer sprite entry");
+
+			result.m_sprites.push_back({
+				parse_hex_byte(tokens[0]),
+				parse_hex_byte(tokens[1]),
+				parse_hex_byte(tokens[2])
+				});
+		}
+	}
+
+	if (!header_checked || result.m_tilemap.size() != 13)
+		throw std::runtime_error("Incomplete Randumizer tilemap");
+
+	return result;
 }

@@ -232,6 +232,9 @@ namespace fe {
 		Size4 get_selection_dims(void) const;
 		void clipboard_copy(void);
 		void clipboard_paste(bool l_update_data = true);
+		// randumizer copy/paste
+		void clipboard_copy_randumizer(void);
+		void clipboard_paste_randumizer(void);
 		// helper for the tilemap change
 		void clipboard_copy_tilemap_changes(bool p_incl_header);
 
