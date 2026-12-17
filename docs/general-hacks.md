@@ -3689,6 +3689,7 @@ during the slide.
 | `flip` | `true` | repaint onto the other page when the room is on the wrong one; `false` scrolls only the transitions that are already aligned |
 | `bias` | `32` | scroll calibration line, 0 to 255; lower it by 1 or 2 if the picture sits 2 px low during the slide |
 | `flag` | none | extended flag `n`, 0 to 247: the hack is on only while the flag is set; while it is clear every hooked site behaves as stock |
+| `enemies` | `false` | both rooms' enemies, townsfolk and bosses stay on screen while a screen scrolls, sideways or vertically; needs `sram=true` |
 | `bank` | `9` | ROM bank for the banked part, not 12, 14 or a string bank; `15` puts it after the rest, which needs more free space than a stock ROM has |
 | `addr` | `auto` | CPU address for the banked part; not with `bank=15` |
 | `sram` | `false` | Add SRAM backing |
@@ -3703,6 +3704,25 @@ ROM that is below the SRAM backing area at $A700, unless another hack's
 `sram=true` code already fills the start of that area; then the install is
 refused, and `addr` or `sram=true` places it.
 
+With `enemies=true` the sprites of both rooms stay on screen while a
+screen scrolls, sideways or vertically. The destination room's sprites are
+drawn once when the scroll starts and then moved with the room every
+frame, so they are seen coming instead of appearing when the scroll ends;
+its items and effects are left out. The source room's sprites slide out
+with it. For that the destination room's sprite graphics are loaded beside
+the source room's in tiles $90-$FF; when the two do not fit there, the
+source room's sprites vanish as in the stock game. The two rooms share the
+48 sprite entries the hero does not use, the source room first.
+
+It applies to every smooth scroll, also the sideways ones and also while
+`flag` is clear. It adds 848 bytes of SRAM, changes four calls in bank 15
+($DBBE, $DBC7, $DBCA in the scroll loop and $C291 in the sprite graphics
+loader) and one in bank 14 ($ACD4, the mattock drop, which reads the
+room's first graphics tile instead of assuming $90). It is refused with
+AtlasDevQueueLess, in either order, as the pair is untested. After
+songbirder's "enemies while scrolling". Installs on the same ROMs as the
+scroll itself; tested in play on US revision 0 only.
+
 Uses 11 bytes of RAM at $04E2-$04EC and the unused zero page byte $9C,
 which holds the mirroring in force. Tested in play on US
 revision 0 only.
@@ -3711,6 +3731,7 @@ revision 0 only.
 AtlasDevVerticalScroll
 AtlasDevVerticalScroll flip=false flag=24
 AtlasDevVerticalScroll sram=true
+AtlasDevVerticalScroll sram=true enemies=true
 ```
 
 <hr>

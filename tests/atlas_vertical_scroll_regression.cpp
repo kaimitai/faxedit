@@ -13,7 +13,7 @@
 // pins install_AtlasDevVerticalScroll: both parts at $fcce and $8000 by
 // hash, the fourteen hook sites, the parameter bytes, the flag gate, the
 // refusals and the shared ram; then the placements: bank and addr, bank=15
-// and sram=true.
+// and sram=true; then enemies=true.
 namespace {
 	constexpr word ORG{ 0xfcce };
 	constexpr std::size_t ROM_SIZE{ 0x40010 };
@@ -259,6 +259,64 @@ namespace {
 		install(a, "AtlasDevFrameScheduler\nAtlasDevJumpControl\nAtlasDevVerticalScroll");
 		require(hex(a, 15, 0xca1f, 1) == "20" && hex(a, 15, 0xe3cd, 1) == "4c", "scheduler, jump and scroll install together");
 	}
+	// enemies=true: the five extra hook sites, all into the sram code; without
+	// it they stay stock; it needs sram=true and stock sprite loading
+	const std::vector<Site> ENEMY_SITES{
+		{ 15, 0xdbbe, { 0x20, 0x30, 0xc1 } },
+		{ 15, 0xdbc7, { 0x20, 0x8d, 0xc2 } },
+		{ 15, 0xdbca, { 0x20, 0x25, 0xca } },
+		{ 15, 0xc28d, { 0xad, 0x78, 0x03, 0x48, 0x20, 0x6f, 0xcd, 0xa2, 0x07 } },
+		{ 15, 0xcd6f, { 0xa9, 0x09, 0x85, 0x99, 0xa9, 0x00, 0x85, 0x98, 0x60 } },
+		{ 15, 0xcdaa, { 0xb9, 0x1b, 0xce } },
+		{ 15, 0xc2a6, { 0x20, 0xb5, 0xcd } },
+		{ 14, 0x8bd2, { 0xad, 0xc7, 0x03, 0x10, 0x40, 0xae, 0x78, 0x03 } },
+		{ 14, 0xb544, { 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 } },
+		{ 14, 0xacd4, { 0xa9, 0x90, 0x9d, 0x2c, 0x03, 0x4c, 0x8b, 0xa8 } },
+	};
+	std::vector<byte> vanilla_rom_with_enemy_sites() {
+		auto rom{ vanilla_rom() };
+		for (const auto& s : ENEMY_SITES) put(rom, s.bank, s.cpu, s.orig);
+		return rom;
+	}
+	void install_sram(std::vector<byte>& rom, const std::string& spec) {
+		const auto cfg{ config(rom, "us") };
+		fh::HackManager manager;
+		manager.init_sram_state(cfg);
+		manager.install_general_hacks(cfg, rom, 15, ORG, 0xfff0, hacks(spec), nullptr);
+	}
+	void test_enemies() {
+		const auto in_sram = [](const std::vector<byte>& rom, byte bank, word cpu) {
+			const auto b{ bytes(rom, bank, cpu, 3) };
+			const word target{ static_cast<word>(b[1] | (b[2] << 8)) };
+			return b[0] == 0x20 && target >= SRAM_CODE && target < 0x8000;
+		};
+		auto rom{ vanilla_rom_with_enemy_sites() };
+		install_sram(rom, "AtlasDevVerticalScroll sram=true enemies=true");
+		for (const word site : { 0xdbbe, 0xdbc7, 0xdbca, 0xc291 })
+			require(in_sram(rom, 15, static_cast<word>(site)), "enemies=true: a scroll loop or loader call does not reach the sram code");
+		require(in_sram(rom, 14, 0xacd4) && hex(rom, 14, 0xacd7, 5) == "eaea4c8ba8", "enemies=true: the mattock drop's tile base");
+		require(hex(rom, 15, 0xc28d, 4) == "ad780348" && hex(rom, 15, 0xc294, 2) == "a207", "enemies=true: the loader around its reset call");
+
+		auto plain{ vanilla_rom_with_enemy_sites() };
+		install_sram(plain, "AtlasDevVerticalScroll sram=true");
+		for (const auto& s : ENEMY_SITES)
+			require(bytes(plain, s.bank, s.cpu, s.orig.size()) == s.orig, "without enemies=true its sites stay stock");
+
+		auto expect_throw = [](std::vector<byte> p_rom, const std::string& spec, const std::string& needle) {
+			try { install_sram(p_rom, spec); }
+			catch (const std::runtime_error& e) {
+				require(std::string{ e.what() }.find(needle) != std::string::npos, spec + ": " + e.what());
+				return;
+			}
+			require(false, spec + " did not throw");
+		};
+		expect_throw(vanilla_rom_with_enemy_sites(), "AtlasDevVerticalScroll enemies=true", "needs sram=true");
+		// a replaced sprite upload (as AtlasDevQueueLess leaves it) is refused
+		auto other{ vanilla_rom_with_enemy_sites() };
+		put(other, 15, 0xc2a6, { 0x20, 0x00, 0x70 });
+		expect_throw(other, "AtlasDevVerticalScroll sram=true enemies=true", "hook site $c2a6");
+		expect_throw(vanilla_rom(), "AtlasDevVerticalScroll sram=true enemies=true", "is not stock");
+	}
 }
 
 int main() {
@@ -271,6 +329,7 @@ int main() {
 		test_post_clients_refused_both_orders();
 		test_scheduler_core_and_jump_coexist();
 		test_placements();
+		test_enemies();
 	}
 	catch (const std::exception& e) {
 		std::cerr << "atlas_vertical_scroll_regression: " << e.what() << '\n';

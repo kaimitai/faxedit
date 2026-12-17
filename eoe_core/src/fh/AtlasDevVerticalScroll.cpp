@@ -97,12 +97,14 @@ namespace {
 		bool up{ true }, down{ true }, flip{ true };
 		int bias{ 32 };
 		int flag{ NO_FLAG };
+		bool enemies{ false };
 	};
 
 	// entry points one part calls in the other; zero on the sizing pass
 	struct Links {
 		word gate{}, arm{}, tile{}, attr{}, plya{}, end{};  // banked
 		word camy{}, exit{}, draw{}, stage{};               // resident
+		word en_end{}, en_data{};                           // enemies=true: its scroll exit and its tile table
 		word update_rom_bank{};                             // the engine's bank switch
 	};
 
@@ -122,7 +124,48 @@ namespace {
 	constexpr word MMC1_UpdateROMBank_reset{ 0xcc40 };                // the retry's control reset
 	constexpr word MMC1_EnsurePRG_reset{ 0xcc93 };                    // the nmi's control reset
 
+	// enemies=true: the smooth driver's sprite tile load and its per-frame wait
+	constexpr word Game_MainLoop_loadSpriteImages{ 0xdbc7 };
+	constexpr word Game_MainLoop_scrollWait{ 0xdbca };
+	constexpr word GameLoop_LoadSpriteImages{ 0xc28d };
+	constexpr word CurrentSprite_UpdateState{ 0x8bd2 };               // bank 14
+	constexpr word SPRITE_CATEGORIES_BY_ENTITY{ 0xb544 };             // bank 14
+	constexpr word CurrentSprites_Entities{ 0x02cc }, CurrentSpriteIndex{ 0x0378 };
+	constexpr word Sprites_UpdatesPaused{ 0x0426 }, OAM{ 0x0700 };
+	constexpr byte EN_DX{ 0x02 }, EN_DY{ 0x04 };                      // Sprite_Draw's scratch words
+	constexpr byte EN_FIRST_SLOT{ 8 };                                // the hero owns entries 1-7 of each half
+	constexpr byte EN_TILES{ 48 };                                    // entries 8-31 and 40-63
+	constexpr std::size_t EN_HEAD{ 10 };
+	constexpr std::size_t EN_DATA_SIZE{ EN_HEAD + 3 * EN_TILES };     // state, then y, x and oam entry per tile
+	constexpr word Game_MainLoop_clearSprites{ 0xdbbe };              // the smooth driver drops the source room's sprites
+	constexpr word Screen_ClearSprites{ 0xc130 };
+	constexpr word GameLoop_LoadSpriteImages_slots{ 0xc294 };         // past its vram address reset
+	constexpr word Sprites_ResetPPUAddr{ 0xcd6f };                    // $0900, tile $90
+	constexpr word SPRITES_PPU_TILE_COUNTS{ 0xce1b };                 // tiles per entity
+	constexpr word CurrentSprites_PPUOffsets{ 0x032c };               // each slot's first tile
+	constexpr byte ZP_SpritePPUAddr{ 0x98 };
+	constexpr byte EN_TILE_BASE{ 0x90 };
+	constexpr byte NEST_ENTITY{ 0x30 }, NEST_COMPANION{ 0x09 };
+	constexpr word GameLoop_LoadSpriteImages_reset{ 0xc291 };         // its jsr Sprites_ResetPPUAddr
+	constexpr word Sprite_ReplaceWithMattock_base{ 0xacd4 };          // bank 14: lda #$90 / sta CurrentSprites_PPUOffsets,x
+
 	struct Site { byte bank; word cpu; std::vector<byte> orig; };
+
+	// vanilla bytes enemies=true relies on
+	const std::vector<Site> ENEMY_SITES{
+		{ FIXED_BANK, Game_MainLoop_loadSpriteImages, { 0x20, 0x8d, 0xc2 } },
+		{ FIXED_BANK, Game_MainLoop_scrollWait, { 0x20, 0x25, 0xca } },
+		{ FIXED_BANK, Game_MainLoop_clearSprites, { 0x20, 0x30, 0xc1 } },
+		{ FIXED_BANK, GameLoop_LoadSpriteImages, { 0xad, 0x78, 0x03, 0x48, 0x20, 0x6f, 0xcd, 0xa2, 0x07 } },
+		{ FIXED_BANK, Sprites_ResetPPUAddr, { 0xa9, 0x09, 0x85, 0x99, 0xa9, 0x00, 0x85, 0x98, 0x60 } },
+		// the loader's own read of the tile count table; the counts themselves change with the sprite graphics
+		{ FIXED_BANK, 0xcdaa, { 0xb9, 0x1b, 0xce } },
+		// the stock per-sprite upload
+		{ FIXED_BANK, 0xc2a6, { 0x20, 0xb5, 0xcd } },
+		{ OVERLAY_BANK, SPRITE_CATEGORIES_BY_ENTITY, { 0x00, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 } },
+		{ OVERLAY_BANK, Sprite_ReplaceWithMattock_base, { 0xa9, 0x90, 0x9d, 0x2c, 0x03, 0x4c, 0x8b, 0xa8 } },
+		{ OVERLAY_BANK, CurrentSprite_UpdateState, { 0xad, 0xc7, 0x03, 0x10, 0x40, 0xae, 0x78, 0x03 } },
+	};
 
 	// vanilla bytes at every hooked site
 	const std::vector<Site> SITES{
@@ -154,6 +197,7 @@ namespace {
 		s.flip = h.bool_or("flip", true);
 		s.bias = static_cast<int>(h.word_or("bias", 32));
 		s.flag = h.has_param("flag") ? static_cast<int>(h.get_word("flag")) : NO_FLAG;
+		s.enemies = h.bool_or("enemies", false);
 		if (!s.up && !s.down)
 			throw std::runtime_error("AtlasDevVerticalScroll: up=false down=false installs nothing");
 		if (s.bias < 0 || s.bias > 255)
@@ -163,8 +207,8 @@ namespace {
 		return s;
 	}
 
-	void require_pristine(const std::vector<byte>& rom) {
-		for (const auto& s : SITES) {
+	void require_pristine(const std::vector<byte>& rom, const std::vector<Site>& sites = SITES) {
+		for (const auto& s : sites) {
 			const auto off{ klib::Asm6502::get_file_offset(s.bank, s.cpu) };
 			if (off + s.orig.size() > rom.size())
 				throw std::runtime_error("AtlasDevVerticalScroll: rom image too small");
@@ -505,7 +549,447 @@ namespace {
 		a.pla();
 		a.tax();
 		a.jsr(far.update_rom_bank);
+		// every smooth scroll, sideways or vertical, leaves through here
+		a.jmp(s.enemies ? far.en_end : ROM::Game_MainLoop);
+	}
+
+	// enemies=true, after songbirder's "enemies while scrolling":
+	// the smooth driver loads the destination room's sprites before it
+	// scrolls and then draws only the hero. here they are drawn once, each
+	// tile's place is kept, and every scroll frame the tiles are put back
+	// displaced by how far the room still has to travel. items and effects
+	// of the destination room stay out: a fountain would flow and a hidden
+	// item would show.
+	//
+	// the source room keeps its sprites too, displaced the other way. both
+	// rooms' graphics must then be in vram at once: the destination room's
+	// tiles go after the source room's, or below them, when there is room in
+	// tiles $90-$ff; when there is not, the source room's sprites are
+	// dropped as in the stock game.
+	void emit_enemies(klib::Asm6502& a, const Links& near) {
+		const word N{ near.en_data };                          // tiles kept, both rooms
+		const word NO{ static_cast<word>(near.en_data + 1) };  // of which the source room: entries 0 to NO-1
+		const word FIRST{ static_cast<word>(near.en_data + 2) };
+		const word LIM{ static_cast<word>(near.en_data + 3) };
+		const word SO{ static_cast<word>(near.en_data + 4) };  // the sprite slot after the source room's tiles
+		const word OS{ static_cast<word>(near.en_data + 5) }, OE{ static_cast<word>(near.en_data + 6) }; // its vram tiles
+		const word CAM{ static_cast<word>(near.en_data + 7) };
+		const word ALL{ static_cast<word>(near.en_data + 8) }; // draw items and effects too, keep the tiles shown
+		const word BASE{ static_cast<word>(near.en_data + 9) };
+		const word TY{ static_cast<word>(near.en_data + EN_HEAD) };
+		const word TX{ static_cast<word>(TY + EN_TILES) }, TE{ static_cast<word>(TX + EN_TILES) };
+
+		// replaces the driver's jsr Screen_ClearSprites: the source room
+		// is drawn once more, everything in it, and its tiles kept
+		a.label("@en_old");
+		a.lda_imm(0x01);
+		a.sta_abs(ALL);
+		a.lda_zp(RAM::ZP_Sprites_StartSlotRange);
+		a.pha();
+		a.lda_imm(0x00);
+		a.sta_zp(RAM::ZP_Sprites_StartSlotRange);   // slot n is oam entry n
+		a.lda_imm(EN_FIRST_SLOT);
+		a.sta_zp(RAM::ZP_Sprites_SpriteSlot);
+		a.inc_abs(Sprites_UpdatesPaused);           // draw, do not move
+		a.jsr("@en_draw");
+		a.dec_abs(Sprites_UpdatesPaused);
+		a.pla();
+		a.sta_zp(RAM::ZP_Sprites_StartSlotRange);
+		a.lda_zp(RAM::ZP_Sprites_SpriteSlot);
+		a.sta_zp(RAM::ZP_Temp00);
+		a.sta_abs(SO);
+		a.lda_imm(EN_FIRST_SLOT);
+		a.ldy_imm(0x00);
+		a.jsr("@en_record");
+		a.tya();
+		a.sta_abs(NO);
+		a.sta_abs(N);
+		// the vram tiles its sprites own: lowest base to highest end
+		a.lda_imm(0xff);
+		a.sta_abs(OS);
+		a.lda_imm(0x00);
+		a.sta_abs(OE);
+		a.sta_abs(ALL);
+		a.ldx_imm(0x07);
+		a.label("@en_o_slot");
+		a.ldy_abs_x(CurrentSprites_Entities);
+		a.bmi("@en_o_next");
+		a.lda_abs_x(CurrentSprites_PPUOffsets);
+		a.cmp_abs(OS);
+		a.bcs("@en_o_end");
+		a.sta_abs(OS);
+		a.label("@en_o_end");
+		a.clc();
+		a.adc_abs_y(SPRITES_PPU_TILE_COUNTS);
+		a.bcs("@en_o_top");
+		a.cpy_imm(NEST_ENTITY);                     // the nest also loads its companion
+		a.bne("@en_o_max");
+		a.clc();
+		a.adc_abs(static_cast<word>(SPRITES_PPU_TILE_COUNTS + NEST_COMPANION));
+		a.bcc("@en_o_max");
+		a.label("@en_o_top");
+		a.lda_imm(0xff);
+		a.label("@en_o_max");
+		a.cmp_abs(OE);
+		a.bcc("@en_o_next");
+		a.sta_abs(OE);
+		a.label("@en_o_next");
+		a.dex();
+		a.bpl("@en_o_slot");
+		a.jmp(Screen_ClearSprites);
+
+		// tiles from slot a up to the slot in ZP_Temp00 into the table from
+		// entry y; the destination room's are hidden until the scroll places them
+		a.label("@en_record");
+		a.sta_zp(RAM::ZP_Sprites_SpriteSlot);
+		a.label("@en_r_tile");
+		a.lda_zp(RAM::ZP_Sprites_SpriteSlot);
+		a.cmp_zp(RAM::ZP_Temp00);
+		a.beq("@en_r_done");
+		a.cpy_imm(EN_TILES);                        // the table is full
+		a.bcs("@en_r_done");
+		a.asl_a();
+		a.asl_a();
+		a.tax();
+		a.sta_abs_y(TE);
+		a.lda_abs_x(OAM);
+		a.sta_abs_y(TY);
+		a.lda_abs_x(static_cast<word>(OAM + 3));
+		a.sta_abs_y(TX);
+		a.lda_abs(ALL);
+		a.bne("@en_r_shown");
+		a.lda_imm(0xf0);
+		a.sta_abs_x(OAM);
+		a.label("@en_r_shown");
+		a.iny();
+		a.jsr(ROM::Sprites_IncNextSpriteSlot);
+		a.jmp("@en_r_tile");
+		a.label("@en_r_done");
+		a.rts();
+
+		// replaces the driver's jsr GameLoop_LoadSpriteImages: the entered
+		// room's graphics beside the source room's, then its sprites drawn
+		// without running them, kept and hidden
+		a.label("@en_prepare");
+		a.lda_imm(0xff);
+		a.sta_abs(FIRST);
+		a.lda_abs(NO);
+		a.beq("@en_p_std");
+		a.lda_imm(0x00);                            // the tiles the destination room needs
+		a.sta_zp(RAM::ZP_Temp00);
+		a.ldx_imm(0x07);
+		a.label("@en_p_need");
+		a.ldy_abs_x(CurrentSprites_Entities);
+		a.bmi("@en_p_nnext");
+		a.lda_zp(RAM::ZP_Temp00);
+		a.clc();
+		a.adc_abs_y(SPRITES_PPU_TILE_COUNTS);
+		a.bcs("@en_p_nofit");
+		a.cpy_imm(NEST_ENTITY);
+		a.bne("@en_p_nsum");
+		a.clc();
+		a.adc_abs(static_cast<word>(SPRITES_PPU_TILE_COUNTS + NEST_COMPANION));
+		a.bcs("@en_p_nofit");
+		a.label("@en_p_nsum");
+		a.sta_zp(RAM::ZP_Temp00);
+		a.label("@en_p_nnext");
+		a.dex();
+		a.bpl("@en_p_need");
+		a.lda_abs(OE);                              // after the source room's, up to tile $ff
+		a.clc();
+		a.adc_zp(RAM::ZP_Temp00);
+		a.bcc("@en_p_after");
+		a.beq("@en_p_after");
+		a.lda_imm(EN_TILE_BASE);                    // or below them, from the stock base
+		a.clc();
+		a.adc_zp(RAM::ZP_Temp00);
+		a.bcs("@en_p_nofit");
+		a.cmp_abs(OS);
+		a.beq("@en_p_below");
+		a.bcs("@en_p_nofit");
+		a.label("@en_p_below");
+		a.lda_imm(EN_TILE_BASE);
+		a.bne("@en_p_load");
+		a.label("@en_p_after");
+		a.lda_abs(OE);
+		a.label("@en_p_load");
+		a.sta_abs(BASE);
+		a.jsr("@en_load");
+		a.jmp("@en_p_draw");
+		// no room for both: the source room's sprites go, as stock
+		a.label("@en_p_nofit");
+		a.ldy_abs(NO);
+		a.label("@en_p_hide");
+		a.ldx_abs_y(static_cast<word>(TE - 1));
+		a.lda_imm(0xf0);
+		a.sta_abs_x(OAM);
+		a.dey();
+		a.bne("@en_p_hide");
+		a.tya();
+		a.sta_abs(NO);
+		a.label("@en_p_std");
+		a.lda_imm(EN_FIRST_SLOT);
+		a.sta_abs(SO);
+		a.jsr(GameLoop_LoadSpriteImages);           // through @en_reset: BASE is the stock tile
+		a.label("@en_p_draw");
+		a.lda_zp(RAM::ZP_Sprites_StartSlotRange);
+		a.pha();
+		a.lda_imm(0x00);
+		a.sta_zp(RAM::ZP_Sprites_StartSlotRange);
+		a.lda_abs(SO);
+		a.sta_zp(RAM::ZP_Sprites_SpriteSlot);
+		a.inc_abs(Sprites_UpdatesPaused);
+		a.jsr("@en_draw");
+		a.dec_abs(Sprites_UpdatesPaused);
+		a.pla();
+		a.sta_zp(RAM::ZP_Sprites_StartSlotRange);
+		a.lda_zp(RAM::ZP_Sprites_SpriteSlot);       // the slot after the last tile
+		a.sta_zp(RAM::ZP_Temp00);
+		a.lda_abs(SO);
+		a.ldy_abs(NO);
+		a.jsr("@en_record");
+		a.tya();
+		a.sta_abs(N);
+		a.rts();
+		// GameLoop_LoadSpriteImages from tile BASE: its own head with the
+		// vram address moved, then its body, which returns to our caller
+		a.label("@en_load");
+		a.lda_abs(CurrentSpriteIndex);
+		a.pha();
+		a.jsr(Sprites_ResetPPUAddr);
+		a.lda_abs(BASE);
+		a.lsr_a();
+		a.lsr_a();
+		a.lsr_a();
+		a.lsr_a();
+		a.sta_zp(ZP_SpritePPUAddr + 1);
+		a.lda_abs(BASE);
+		a.asl_a();
+		a.asl_a();
+		a.asl_a();
+		a.asl_a();
+		a.sta_zp(ZP_SpritePPUAddr);
+		a.jmp(GameLoop_LoadSpriteImages_slots);
+		// every other load of a room's sprite graphics starts at the stock
+		// tile: replaces GameLoop_LoadSpriteImages' jsr Sprites_ResetPPUAddr
+		a.label("@en_reset");
+		a.lda_imm(EN_TILE_BASE);
+		a.sta_abs(BASE);
+		a.jmp(Sprites_ResetPPUAddr);
+		// the mattock drop takes the room's first graphics tile, which the
+		// stock code has as a constant $90
+		a.label("@en_mattock");
+		a.lda_abs(BASE);
+		a.sta_abs_x(CurrentSprites_PPUOffsets);
+		a.rts();
+
+		// replaces the driver's per-frame jsr WaitForNextFrame
+		a.label("@en_frame");
+		a.jsr("@en_hoff");
+		a.jmp(ROM::WaitForNextFrame);
+
+		// the displacement for the scroll in progress, then the tiles
+		a.label("@en_hoff");
+		a.ldx_zp(RAM::ZP_Screen_ScrollDirection);   // 0 left, 1 right, 2 up, 3 down
+		a.cpx_imm(0x02);
+		a.bcs("@en_voff");
+		a.dex();                                    // right 0, left $ff: the high byte
+		a.stx_zp(EN_DX + 1);
+		a.lda_imm(0x00);
+		a.sta_zp(EN_DY);
+		a.sta_zp(EN_DY + 1);
+		a.sec();
+		a.sbc_zp(RAM::ZP_PPU_ScrollX);              // 0 - camera, both ways
+		a.sta_zp(EN_DX);
+		a.bne("@en_place");
+		a.label("@en_out");
+		a.rts();                                    // the camera has not moved yet
+		a.label("@en_voff");
+		a.jsr(near.camy);                           // a = how far the slide has gone
+		a.sta_abs(CAM);
+		a.tax();
+		a.bne("@en_v_go");
+		// not started, and the hero is not drawn yet: only the source room's
+		// tiles, where they were
+		a.sta_zp(EN_DX);
+		a.sta_zp(EN_DX + 1);
+		a.sta_zp(EN_DY);
+		a.sta_zp(EN_DY + 1);
+		a.sta_abs(LIM);
+		a.ldy_abs(NO);
+		a.beq("@en_out");
+		a.jmp("@en_run");
+		a.label("@en_v_go");
+		a.ldx_imm(0x00);
+		a.eor_imm(0xff);                            // a descent: 208 - camera below
+		a.sec();
+		a.adc_imm(0xd0);
+		a.ldy_abs(DIR);
+		a.beq("@en_set");
+		a.eor_imm(0xff);                            // an ascent: the same distance above
+		a.adc_imm(0x00);
+		a.bcs("@en_set");                           // 0 stays 0
+		a.dex();
+		a.label("@en_set");
+		a.sta_zp(EN_DY);
+		a.stx_zp(EN_DY + 1);
+		a.lda_imm(0x00);
+		a.sta_zp(EN_DX);
+		a.sta_zp(EN_DX + 1);
+
+		// the destination room's tiles at their place plus the displacement, then
+		// the source room's the other way. when the hero's own tiles ran past
+		// entry 7 the sprites are dropped for this scroll
+		a.label("@en_place");
+		a.lda_zp(RAM::ZP_Sprites_SpriteSlot);
+		a.cmp_imm(EN_FIRST_SLOT);
+		a.beq("@en_pl_go");
+		a.and_imm(0x1f);
+		a.cmp_imm(EN_FIRST_SLOT);
+		a.bcc("@en_pl_go");
+		a.lda_imm(0x00);
+		a.sta_abs(N);
+		a.sta_abs(NO);
+		a.label("@en_pl_go");
+		a.ldy_abs(N);
+		a.cpy_abs(NO);
+		a.beq("@en_pl_old");
+		a.lda_abs(NO);
+		a.sta_abs(LIM);
+		a.jsr("@en_run");
+		a.label("@en_pl_old");
+		a.ldy_abs(NO);
+		a.beq("@en_pl_out");
+		a.lda_abs(MODE);
+		a.bne("@en_pl_vert");
+		a.lda_zp(EN_DX + 1);                        // sideways: a screen the other way
+		a.eor_imm(0xff);
+		a.sta_zp(EN_DX + 1);
+		a.jmp("@en_pl_orun");
+		a.label("@en_pl_vert");
+		a.lda_abs(DIR);
+		a.bne("@en_pl_up");
+		a.lda_imm(0x00);                            // a descent: camera above where it was
+		a.sec();
+		a.sbc_abs(CAM);
+		a.ldx_imm(0xff);
+		a.bne("@en_pl_vset");
+		a.label("@en_pl_up");
+		a.lda_abs(CAM);                             // an ascent: camera below
+		a.ldx_imm(0x00);
+		a.label("@en_pl_vset");
+		a.sta_zp(EN_DY);
+		a.stx_zp(EN_DY + 1);
+		a.label("@en_pl_orun");
+		a.lda_imm(0x00);
+		a.sta_abs(LIM);
+		a.ldy_abs(NO);
+		// entries y down to LIM + 1; off the picture or inside the hud a tile is hidden
+		a.label("@en_run");
+		a.ldx_abs_y(static_cast<word>(TE - 1));
+		a.lda_abs_y(static_cast<word>(TX - 1));
+		a.clc();
+		a.adc_zp(EN_DX);
+		a.sta_abs_x(static_cast<word>(OAM + 3));
+		a.lda_zp(EN_DX + 1);
+		a.adc_imm(0x00);
+		a.bne("@en_pl_hide");
+		a.lda_abs_y(static_cast<word>(TY - 1));
+		a.clc();
+		a.adc_zp(EN_DY);
+		a.sta_zp(RAM::ZP_Temp00);
+		a.lda_zp(EN_DY + 1);
+		a.adc_imm(0x00);
+		a.bne("@en_pl_hide");
+		a.lda_zp(RAM::ZP_Temp00);
+		a.cmp_imm(0x1f);                            // above this the tile reaches into the hud
+		a.bcs("@en_pl_show");
+		a.label("@en_pl_hide");
+		a.lda_imm(0xf0);
+		a.label("@en_pl_show");
+		a.sta_abs_x(OAM);
+		a.dey();
+		a.cpy_abs(LIM);
+		a.bne("@en_run");
+		a.label("@en_pl_out");
+		a.rts();
+
+		// a ramp frame. the first is the scroll loop's last frame, hero
+		// already drawn; the others draw him as the repaint does
+		a.label("@en_ramp");
+		a.inc_abs(FIRST);
+		a.beq("@en_redraw");
+		a.tya();
+		a.pha();
+		a.jsr(ROM::Screen_ResetSpritesForGamePlay);
+		a.ldx_imm(DRAW_BANK);
+		a.jsr(near.draw);
+		a.pla();
+		a.tay();
+		a.label("@en_redraw");
+		a.tya();
+		a.pha();
+		a.lda_abs(MODE);
+		a.bne("@en_rd_landed");
+		// mode 0 is the parity repaint before a slide: the source room
+		// is still live, so its sprites are drawn as a paused game draws them
+		a.ldx_imm(DRAW_BANK);
+		a.jsr(near.update_rom_bank);
+		a.inc_abs(Sprites_UpdatesPaused);
+		a.inc_abs(ALL);
+		a.jsr("@en_draw");
+		a.dec_abs(ALL);
+		a.dec_abs(Sprites_UpdatesPaused);
+		a.ldx_imm(BANK9);
+		a.jsr(near.update_rom_bank);
+		a.jmp("@en_rd_wait");
+		a.label("@en_rd_landed");
+		a.jsr("@en_voff");
+		a.label("@en_rd_wait");
+		a.pla();
+		a.tay();
+		a.jmp(ROM::WaitForNextFrame);
+
+		// the scroll is over: the destination room's tiles at their own place for
+		// the one frame before the main loop draws the sprites itself
+		a.label("@en_end");
+		a.lda_imm(0x00);
+		a.sta_abs(NO);
+		a.tax();
+		a.jsr("@en_set");
 		a.jmp(ROM::Game_MainLoop);
+
+		// Sprites_UpdateAllStates; unless ALL is set, without the effects
+		// (category 3) and the items (5). with updates paused the per-sprite
+		// routine only draws
+		a.label("@en_draw");
+		a.lda_abs(CurrentSpriteIndex);
+		a.pha();
+		a.ldx_imm(0x07);
+		a.label("@en_d_loop");
+		a.stx_abs(CurrentSpriteIndex);
+		a.ldy_abs_x(CurrentSprites_Entities);
+		a.bmi("@en_d_update");                      // empty: the routine's own early out
+		a.lda_abs(ALL);
+		a.bne("@en_d_update");
+		a.lda_abs_y(SPRITE_CATEGORIES_BY_ENTITY);
+		a.sec();
+		a.sbc_imm(0x03);
+		a.and_imm(0xfd);                            // 3 and 5 come out 0
+		a.beq("@en_d_skip");
+		a.label("@en_d_update");
+		a.jsr(CurrentSprite_UpdateState);
+		a.label("@en_d_skip");
+		a.ldx_abs(CurrentSpriteIndex);
+		a.dex();
+		a.bpl("@en_d_loop");
+		a.pla();
+		a.sta_abs(CurrentSpriteIndex);
+		a.rts();
+
+		a.label("@en_data");
+		for (std::size_t i{ 0 }; i < EN_DATA_SIZE; ++i)
+			a.db(0x00);
 	}
 
 	// the banked part
@@ -770,7 +1254,10 @@ namespace {
 		a.lda_abs_y("@vs_ramp");
 		a.beq("@e_paint");
 		a.sta_abs(CAMOVR);
-		a.jsr(ROM::WaitForNextFrame);
+		if (s.enemies)
+			a.jsr("@en_ramp");
+		else
+			a.jsr(ROM::WaitForNextFrame);
 		a.iny();
 		a.bne("@e_ramp");
 		a.label("@e_paint");
@@ -795,7 +1282,10 @@ namespace {
 		a.ldx_imm(DRAW_BANK);
 		a.jsr(near.draw);
 		a.jsr("@vs_stage");
-		a.jsr(ROM::WaitForNextFrame);
+		if (s.enemies)
+			a.jsr("@en_redraw");
+		else
+			a.jsr(ROM::WaitForNextFrame);
 		a.inc_abs(PAYLOAD);
 		a.lda_abs(PAYLOAD);
 		a.cmp_imm(PAYLOADS);
@@ -842,6 +1332,9 @@ namespace {
 		a.label("@vs_park");
 		a.db(0x00);
 		a.db(0xc0);
+
+		if (s.enemies)
+			emit_enemies(a, near);
 	}
 
 	// resident and banked may be the same piece, the resident part first
@@ -869,6 +1362,11 @@ word fh::HackManager::install_AtlasDevVerticalScroll(const fe::Config& p_config,
 	if (p_hack.string_or("mode", "") == "vanilla")
 		return cpu_addr;
 	require_pristine(p_rom);
+	if (s.enemies) {
+		if (!p_hack.bool_or("sram", false))
+			throw std::runtime_error("AtlasDevVerticalScroll: enemies=true needs sram=true");
+		require_pristine(p_rom, ENEMY_SITES);
+	}
 	if (post_client_installed(p_rom))
 		throw std::runtime_error("AtlasDevVerticalScroll: shares ram $04e2-$04ec with the scheduler POST clients "
 			"(AtlasDevDayNightCycle, AtlasDevInfectedTint, AtlasDevTimeOfDay)");
@@ -905,11 +1403,15 @@ word fh::HackManager::install_AtlasDevVerticalScroll(const fe::Config& p_config,
 	const auto far_at = [&](const std::string& p_name) { return placed.label_addr(p_name, place.addr); };
 	const Links links{ far_at("@vs_gate"), far_at("@vs_arm"), far_at("@vs_tile"), far_at("@vs_attr"), far_at("@vs_plya"),
 		far_at("@vs_end"), at("@vs_camy"), at("@tramp_exit"), at("@tramp_draw"), at("@tramp_stage"),
+		s.enemies ? far_at("@en_end") : word{}, s.enemies ? far_at("@en_data") : word{},
 		cfg_word(p_config, c::ID_ROM_MMC1_UPDATEROMBANK) };
 	const word armer{ at(s.flag == NO_FLAG ? "@tramp_arm" : "@gate") };
 	const word gate{ at("@stub_gate") }, tile{ at("@stub_tile") }, attr{ at("@stub_attr") }, publish{ at("@vs_pub") };
 	const word pre{ at("@vs_pre") };
 	const word end{ at("@tramp_end") }, player{ at("@vs_ply") }, overlay{ at("@vs_ovl") }, mirror{ at("@mirr_v") };
+	const word en_prepare{ s.enemies ? far_at("@en_prepare") : word{} }, en_frame{ s.enemies ? far_at("@en_frame") : word{} },
+		en_old{ s.enemies ? far_at("@en_old") : word{} },
+		en_reset{ s.enemies ? far_at("@en_reset") : word{} }, en_mattock{ s.enemies ? far_at("@en_mattock") : word{} };
 	emit(resident, placed, s, together ? BANK9 : place.bank, links);
 
 	// every check is complete; mutate
@@ -946,6 +1448,13 @@ word fh::HackManager::install_AtlasDevVerticalScroll(const fe::Config& p_config,
 	write_hook(OVERLAY_BANK, Player_DrawShield_tail, false, overlay, 0);
 	write_hook(OVERLAY_BANK, Player_DrawWeapon_tail, false, overlay, 0);
 	write_hook(FIXED_BANK, MMC1_Init_control, true, sram ? cpu_addr : mirror, 18);
+	if (s.enemies) {
+		write_hook(FIXED_BANK, Game_MainLoop_loadSpriteImages, true, en_prepare, 0);
+		write_hook(FIXED_BANK, Game_MainLoop_scrollWait, true, en_frame, 0);
+		write_hook(FIXED_BANK, Game_MainLoop_clearSprites, true, en_old, 0);
+		write_hook(FIXED_BANK, GameLoop_LoadSpriteImages_reset, true, en_reset, 0);
+		write_hook(OVERLAY_BANK, Sprite_ReplaceWithMattock_base, true, en_mattock, 2);
+	}
 	// the bank switch's two mmc1 resets restore the mirroring in force
 	hook.lda_zp(CTRL);
 	hook.apply_hack_and_clear(p_rom, FIXED_BANK, MMC1_UpdateROMBank_reset);

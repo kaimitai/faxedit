@@ -149,7 +149,7 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevNashControl, { "hide", "windup", "attack", "throw", "flag", "mode" } },
 		{ fh::GeneralHackLib::AtlasDevExecutionHoodControl, { "walk", "length", "pause", "flag", "mode" } },
 		{ fh::GeneralHackLib::AtlasDevShadowEuraControl, { "walk", "pause", "fire1", "fire2", "step", "body", "flag", "mode" } },
-		{ fh::GeneralHackLib::AtlasDevVerticalScroll, { "up", "down", "flip", "bias", "flag", "bank", "addr", "sram", "mode" } },
+		{ fh::GeneralHackLib::AtlasDevVerticalScroll, { "up", "down", "flip", "bias", "flag", "enemies", "bank", "addr", "sram", "mode" } },
 		{ fh::GeneralHackLib::AtlasDevFaxOptions, { "bank", "addr", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevWindowFrame, { "style", "band", "corner", "diamond", "tl", "top", "tr", "side", "bl", "br" } },
 		{ fh::GeneralHackLib::AtlasDevItemBonus, { "weapon_attack", "armor_attack", "shield_attack", "weapon_defense",
