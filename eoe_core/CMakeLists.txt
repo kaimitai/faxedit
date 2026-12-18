@@ -137,6 +137,7 @@ add_library(eoe_core STATIC
     src/fh/AtlasDevWindowFrame.cpp
     src/fh/AtlasDevItemBonus.cpp
     src/fh/AtlasDevFlickerShare.cpp
+    src/fh/AtlasDevShieldFront.cpp
     src/fh/AtlasDevLargeGolds.cpp
     src/fh/AtlasDevTriggerLayer.cpp
     src/fh/AtlasDevNewGameWarp.cpp

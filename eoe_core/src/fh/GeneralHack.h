@@ -59,6 +59,7 @@ namespace fh {
 		AtlasDevWindowFrame,
 		AtlasDevItemBonus,
 		AtlasDevFlickerShare,
+		AtlasDevShieldFront,
 		AtlasDevLargeGolds,
 		AtlasDevTriggerLayer,
 		AtlasDevNewGameWarp,

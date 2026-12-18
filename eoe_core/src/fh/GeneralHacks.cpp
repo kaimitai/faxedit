@@ -1748,6 +1748,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::AtlasDevFlickerShare:
 			cpu_addr = install_AtlasDevFlickerShare(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::AtlasDevShieldFront:
+			cpu_addr = install_AtlasDevShieldFront(p_config, patched_rom, cpu_addr, hack);
+			break;
 		case fh::GeneralHackLib::AtlasDevLargeGolds:
 			cpu_addr = install_AtlasDevLargeGolds(p_config, patched_rom, cpu_addr, hack);
 			break;

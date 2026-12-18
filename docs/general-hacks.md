@@ -109,6 +109,7 @@ This document describes the hacks in the current library and their parameters. I
   - [AtlasDevItemBonus](#atlasdevitembonus)
   - [AtlasDevItemTimers](#atlasdevitemtimers)
   - [AtlasDevFlickerShare](#atlasdevflickershare)
+  - [AtlasDevShieldFront](#atlasdevshieldfront)
   - [AtlasDevLargeGolds](#atlasdevlargegolds)
   - [AtlasDevTriggerLayer](#atlasdevtriggerlayer)
   - [AtlasDevNewGameWarp](#atlasdevnewgamewarp)
@@ -239,6 +240,7 @@ Every hack in the library, grouped by what it changes.
 | [AtlasDevLadderCrown](#atlasdevladdercrown) | stand on a ladder top and walk off it |
 | [AtlasDevLandingTuck](#atlasdevlandingtuck) | a short crouch pose on landing |
 | [AtlasDevBloodcasting](#atlasdevbloodcasting) | spells cast with health when the mana runs short |
+| [AtlasDevShieldFront](#atlasdevshieldfront) | the shield stays in front of a redrawn hero |
 
 ### Items
 
@@ -4017,6 +4019,42 @@ changes too.
 ```
 AtlasDevFlickerShare
 AtlasDevFlickerShare flag=60
+```
+
+<hr>
+
+### AtlasDevShieldFront
+
+Keeps the shield in front of the hero's body. The game gives sprites to the
+two halves of the sprite table by turns and swaps the halves every frame, so
+the shield only stays in front of the body tiles that land in its own half.
+The stock hero is laid out so that this mostly works. A redrawn hero with an
+empty cell in the head row has one tile less before the torso, the torso
+moves to the other half, and a few pixels flicker between shield and armor.
+The stock game does the same on the lower shield tile with the larger shields.
+
+With this hack the shield is drawn twice, one copy in each half, so it is in
+front of every body tile whatever the frames look like. The hero's frames can
+have any number of tiles and any empty cells. So can the shield's: the helper
+looks at where the first copy ended and skips one sprite only when the second
+copy would otherwise start in the same half.
+
+| | |
+| --- | --- |
+| space | 21 bytes of bank 14 |
+| ram | none |
+| roms | US, US rev A, EU, JP |
+| switch | none |
+| order | any |
+| refused with | none |
+
+With the stock shields it costs three of the 64 sprites while a shield is
+worn: two for the second copy and one that is skipped. Without a shield, and
+during a dialogue, it costs nothing. The lines of the shield carry one more
+sprite each.
+
+```
+AtlasDevShieldFront
 ```
 
 <hr>

@@ -228,6 +228,7 @@
     <ClCompile Include="src\fh\AtlasDevWindowFrame.cpp" />
     <ClCompile Include="src\fh\AtlasDevItemBonus.cpp" />
     <ClCompile Include="src\fh\AtlasDevFlickerShare.cpp" />
+    <ClCompile Include="src\fh\AtlasDevShieldFront.cpp" />
     <ClCompile Include="src\fh\AtlasDevLargeGolds.cpp" />
     <ClCompile Include="src\fh\AtlasDevTriggerLayer.cpp" />
     <ClCompile Include="src\fh\AtlasDevNewGameWarp.cpp" />

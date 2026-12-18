@@ -34,6 +34,7 @@ namespace {
 		fh::GeneralHackLib::AtlasDevYareekaControl,
 		fh::GeneralHackLib::AtlasDevItemBonus,
 		fh::GeneralHackLib::AtlasDevFlickerShare,
+		fh::GeneralHackLib::AtlasDevShieldFront,
 	}},
 	{ 15, {
 		fh::GeneralHackLib::KillSwitch,	fh::GeneralHackLib::SameWorldTransPal2Mus,
@@ -155,6 +156,7 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevItemBonus, { "weapon_attack", "armor_attack", "shield_attack", "weapon_defense",
 			"armor_defense", "shield_defense", "flag", "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevFlickerShare, { "flag", "mode", "sram" } },
+		{ fh::GeneralHackLib::AtlasDevShieldFront, {} },
 		{ fh::GeneralHackLib::AtlasDevLargeGolds, { "spend", "add", "flag", "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevTriggerLayer, { "world", "screen", "script", "hold", "repeat", "test", "below",
 			"atleast", "any", "none", "not", "atmost", "odds", "ifflag", "ifnotflag", "flag", "sram" } },

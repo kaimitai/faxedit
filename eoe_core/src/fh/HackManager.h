@@ -535,6 +535,8 @@ namespace fh {
 			const fh::GeneralHack& p_hack);
 		word install_AtlasDevFlickerShare(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack);
+		word install_AtlasDevShieldFront(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
+			const fh::GeneralHack& p_hack);
 		word install_AtlasDevLargeGolds(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack);
 		word install_AtlasDevTriggerLayer(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
