@@ -1634,6 +1634,67 @@ This door hack can also be applied via the GUI for non-randomizer ROMs, giving m
 
 # Changelog
 
+### 2026-12-xx: version beta-9.6 - "New Horizons"
+
+A major update expanding the possibilities for custom sprites, programmable items, dynamic environments, and advanced scripting.
+
+#### New Features
+
+##### Sprite Graphics and Animation
+- Edit sprite update handlers and animation start frames directly in the sprite metadata editor.
+- Repurpose unused sprite IDs with custom graphics and animation sequences.
+- Add new NPC animation frames, up to the 256-frame limit.
+- Validate animation frame overlaps, CHR compatibility, and handler requirements.
+- Add an optional dedicated shield-climbing animation frame, removing the dependency on the Hand Dagger's walking animation.
+
+##### Dynamic Tilemap Changes
+- Support multiple independently flag-controlled tilemap changes on the same screen.
+- Add the `ApplyTilemapChanges` script opcode to trigger tilemap changes directly, regardless of flag state (while preserving compatibility with existing projects using the original tilemap change system)
+
+##### New Script Capabilities
+- **Sprite detection:** `IfAnyEnemy`, `IfAnyBoss`, `IfAnyEnemyOrBoss`, and `IfAnySpriteOfType`.
+- **Location checks:** `IfWorldAndScreen`.
+- **Music control:** `SetDefaultMusic`
+- **Dynamic dialogue:** `AtlasDevSayText`, `AtlasDevSayWord`, and `AtlasDevMsgWaitDismiss`.
+- **Camera control:** `AtlasDevPanCamera` and `AtlasDevPanCameraEx`.
+- **Inventory checks:** `AtlasDevIfInventoryFull`, supporting item-specific inventory checks.
+- **Item Acquisition:** `IfNotGetItem` and `IfNotGetItemSilent` for conditional item acquisition, branching if the item cannot be acquired, for example if the inventory is full.
+
+##### New General Hacks and Gameplay Extensions
+- **ItemPickupScripts:** Execute custom iScripts when collecting items, with different scripts assignable to individual instances.
+- **ItemSpriteBehavior:** Control item sprite initialization, visibility, and removal through configurable conditions.
+  - Support custom overworld items, including boss-locked rewards and ownership-dependent item visibility.
+- **AtlasDevTriggerLayer:** Execute scripts when configured screen conditions are met.
+- **AtlasDevItemTimers:** Display Hour Glass and Ointment countdowns through the HUD timer.
+- **AtlasDevNewGameWarp:** Warp to a configured stage after completing the game.
+- **AtlasDevDebugPages:** Display live game-state information on pause-screen pages.
+- **AtlasDevGhostTrail:** New visual effect.
+- **AtlasDevTownsfolkPanic:** New NPC behavior.
+- **AtlasDevBloodcasting:** Allow spells to consume health when mana is insufficient.
+- **AtlasDevShieldFront:** Keep the shield visually in front of the player regardless of custom animation frames.
+
+#### Improvements and Bug Fixes
+- Fix sprite processing corruption when enemy death scripts spawn or modify entities.
+- Fix left/right Ctrl handling when selecting CHR tiles in the metatile editor.
+- Improve `AtlasDevScreenTransition` left-blink positioning.
+- Fix a rare hang in `AtlasDevFastBlink`.
+- Make `AtlasDevSpawnEntity` and `AtlasDevDropItem` more robust when invoked from trigger scripts.
+- `AtlasDevVerticalScroll`: General improvements, and support keeping sprites from both rooms active during vertical scrolling.
+- The GUI will remember the selected screen and renderer palette independently for each world (with a **Default** button to restore the original render palette)
+- Add advanced fog CHR remapping for defining which chr-tiles will get the fog-effect for any tileset and metatile subset.
+- Add options to disable the default XP rewards from Gloves and Ointment independently.
+- Add Randumizer-compatible screen copy/paste:
+  - `Ctrl+R`: Export screen data.
+  - `Ctrl+Shift+R`: Import screen data.
+
+#### Compatibility and Infrastructure
+- Add support for the new randumizer SUROM region (`randum-512`)
+- Expand SRAM backing and expanded-ROM compatibility across several AtlasDev hacks.
+- Improve compatibility between the frame scheduler and other installed hacks.
+- Improve cross-bank hack dependency management.
+
+---
+
 ### 2026-11-23: version beta-9.5 - "Post-Mortem"
 
 **Sprite Metadata Editor** (`Game Metadata > Sprites`)

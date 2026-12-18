@@ -438,31 +438,79 @@ FastStart gold=2000 ring_of_elf=false
 
 ### QuestFlagItemDrops
 
-The wyvern's mattock and the stone dropper's wing boots normally depend on quest flags, which makes the drops unrepeatable. With this hack the drop check asks whether the player actually has the item in inventory or equipped, so a lost item can be earned again.
+Changes the behavior of two bScript behaviors responsible for quest-related item drops:
+
+- `Behavior_ItemMattockQuest` (entrypoint 91)
+- `Behavior_ItemWingBootsQuest` (entrypoint 92)
+
+By default, these behaviors check quest flags to determine whether the corresponding item should drop. Since quest flags remain set after an item is obtained, the drops cannot normally be repeated, even if the player subsequently loses the item. (for the Mattock, the corresponding quest flag is cleared on player death, **unless this hack is installed**)
+
+This hack patches the underlying implementations of these behaviors to check whether the player currently owns the corresponding item (in inventory or selected item) instead of consulting the quest flag. Consequently, lost items can be obtained again.
+
+The original BScript definitions remain unchanged:
+
+```text
+.entrypoint 91 ; Mattock (for quest)
+  Behavior_ItemMattockQuest
+  End
+
+.entrypoint 92 ; Wing Boots (for quest)
+  Behavior_ItemWingBootsQuest
+  End
+```
 
 | parameter | default | meaning |
 | --- | --- | --- |
-| `type` | `both` | which drops to change: `both`, `mattock` or `wing_boots` |
+| `type` | `both` | Behaviors to patch: `both`, `mattock` or `wing_boots` |
 | `sram` | `false` | Add SRAM backing |
 
 ```text
 QuestFlagItemDrops type=mattock
 ```
 
-When either of these hacks is installed, the corresponding quest flag can be reused for other things.
+Because the patched behaviors no longer consult their original quest flags, those flags become available for other purposes.
+
+---
 
 ### BossLockedItems
 
-Boss-locked item sprites appear regardless of which boss guards the screen, so custom screens can combine any boss with any locked item. Optionally the item stays hidden until every enemy sprite on the screen has been removed.
+Changes the behavior of several BScript semi-opcodes responsible for boss-locked item sprites:
+
+- `Behavior_ItemBattleSuit` (entrypoint 88)
+- `Behavior_ItemBattleHelmet` (entrypoint 89)
+- `Behavior_ItemDragonSlayer` (entrypoint 90)
+- `Behavior_ItemBlackOnyx` (entrypoint 73)
+- `Behavior_ItemPendant` (entrypoint 74)
+- `Behavior_ItemMattockQuest` (entrypoint 91)
+- `Behavior_ItemWingBootsQuest` (entrypoint 92)
+
+By default, these behaviors check for the presence of specific, hardcoded boss sprite IDs to determine whether the corresponding item should be visible. This restricts which bosses can guard particular items.
+
+This hack replaces those checks with a generic test for the presence of **any boss sprite** on the current screen. The item remains hidden while a boss is present and becomes visible once no bosses remain.
+
+Unlike initialization checks, this visibility condition is evaluated continuously, allowing the item to appear as soon as the boss is defeated.
+
+Optionally, the visibility condition can be extended to include ordinary enemies, requiring all enemy and boss sprites to be cleared before the item becomes visible.
+
+The original BScript definitions remain unchanged. Only the underlying behavior implementations are patched.
 
 | parameter | default | meaning |
 | --- | --- | --- |
-| `enemies` | `true` | keep the item hidden until all enemies are cleared |
+| `enemies` | `true` | Also require all ordinary enemies to be cleared before revealing the item |
 | `sram` | `false` | Add SRAM backing |
 
 ```text
 BossLockedItems enemies=false
 ```
+
+#### Compatibility with [QuestFlagItemDrops](#questflagitemdrops)
+
+`BossLockedItems` and `QuestFlagItemDrops` both modify `Behavior_ItemMattockQuest` and `Behavior_ItemWingBootsQuest`, but affect different checks:
+
+1. **Initialization (QuestFlagItemDrops):** When entering a screen, determine whether the item sprite should be removed entirely. By default, this checks a quest flag; with `QuestFlagItemDrops`, it checks whether the player currently owns the item.
+2. **Continuous visibility (BossLockedItems):** While the sprite exists, determine whether it should remain hidden. By default, this checks for a specific boss; with `BossLockedItems`, it checks for any boss, optionally including ordinary enemies.
+
+The two hacks are independent and can be installed together. For example, a quest Mattock can be configured to reappear when the player no longer owns one, while remaining hidden until the screen's enemies and bosses have been defeated.
 
 ---
 
@@ -932,7 +980,59 @@ The hack only changes sprite behavior. It does not change sprite graphics,
 sprite types or what happens when an item is picked up. Custom item pickup
 logic can be implemented using [ItemPickupScripts](#itempickupscripts).
 
-The hack installs code in PRG banks 12 and 14, unless SRAM is used.
+#### Repurposing Unused Sprites
+
+Sprite IDs **0, 22, 37 and 41** are particularly good candidates for
+custom items. In the vanilla game, these are unused, glitched sprites
+without usable graphics.
+
+The sprite metadata editor allows these IDs to be assigned new update
+handlers and animation frames, while the graphics editor can provide
+their appearance.
+
+Combined with `ItemSpriteBehavior` and `ItemPickupScripts`, these unused
+IDs can become fully functional custom overworld items.
+
+**bScript integration**
+
+This hack replaces the implementation of a bScript behavior semi-opcode,
+rather than introducing a separate sprite scripting mechanism.
+
+By default, it replaces `Behavior_NOP` (ID 5), an unused vanilla behavior.
+The replacement handler is shared by all configured sprites and selects
+the appropriate conditions based on the current sprite ID.
+
+With `assign_scripts=true` (default), the hack also redirects the bScript
+entrypoints of all configured sprites to a single shared script:
+
+```text
+.entrypoint XX ; Any configured sprite
+  Behavior_NOP
+  End
+```
+
+This replaces their existing bScript assignments.
+
+With `assign_scripts=false`, existing bScripts remain unchanged, allowing
+the replacement behavior to be invoked manually. Only sprite IDs listed
+in `data` should invoke it.
+
+The `behavior_id` parameter selects which behavior implementation to
+replace. Choosing an existing, actively used behavior will affect every
+bScript that invokes it.
+
+Unlike `QuestFlagItemDrops` and `BossLockedItems`, which patch existing
+behavior implementations without changing bScript assignments,
+`ItemSpriteBehavior` can also perform this reassignment automatically.
+
+**Scope and compatibility**
+
+The hack controls sprite initialization and visibility only. It does not
+modify sprite graphics, sprite types or item pickup effects.
+
+Custom pickup logic can be implemented separately using `ItemPickupScripts`.
+
+The hack installs code in PRG banks 12 and 14 unless SRAM backing is enabled.
 
 #### Item IDs
 
