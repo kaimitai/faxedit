@@ -705,8 +705,9 @@ void klib::Asm6502::lsr_a(std::size_t count) {
 }
 
 
-void klib::Asm6502::asl_a(void) {
-	emit(OP_ASL_A);
+void klib::Asm6502::asl_a(std::size_t count) {
+	for (std::size_t i{ 0 }; i < count; ++i)
+		emit(OP_ASL_A);
 }
 
 void klib::Asm6502::asl_abs(word p_addr) {

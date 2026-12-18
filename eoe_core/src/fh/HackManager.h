@@ -32,7 +32,7 @@ namespace fh {
 		IfAddrEquals, IfAddrBetween, SetAddr,
 		Respawn, MsgEx, MsgNoskipEx, MsgPromptEx, IfMsgPromptEx,
 		ClearSelectedItem, ShowItem, GetItemSilent, IfNotGetItem, IfNotGetItemSilent, SetDefaultMusic,
-		IfAnyEnemy, IfAnyBoss, IfAnyEnemyOrBoss, IfAnySpriteOfType,
+		IfAnyEnemy, IfAnyBoss, IfAnyEnemyOrBoss, IfAnySpriteOfType, SpawnEntityWithIScript,
 		AtlasDevSetVar, AtlasDevAddVar, AtlasDevSubVar,
 		AtlasDevIfVarEqual, AtlasDevIfVarLess, AtlasDevIfVarGreaterEqual, AtlasDevRandomVar, AtlasDevCopyVar,
 		AtlasDevShakeScreen, AtlasDevFadeOut, AtlasDevFadeIn,
@@ -184,6 +184,7 @@ namespace fh {
 		word apply_IfAnyBoss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
 		word apply_IfAnyEnemyOrBoss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
 		word apply_IfAnySpriteOfType(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const;
+		word apply_SpawnEntityWithIScript(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 
 		word apply_AtlasDevSetVar(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const;
 		word apply_AtlasDevAddVar(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const;

@@ -2004,6 +2004,7 @@
 			<entry key="IfAnyBoss" value="Flow=Jump" />
 			<entry key="IfAnyEnemyOrBoss" value="Flow=Jump" />
 			<entry key="IfAnySpriteOfType" value="Args=Byte,Flow=Jump" />
+			<entry key="SpawnEntityWithIScript" value="Args=Byte+Byte+Byte" />
 			<entry key="AtlasDevSetVar" value="Args=Byte+Byte" />
 			<entry key="AtlasDevAddVar" value="Args=Byte+Byte" />
 			<entry key="AtlasDevSubVar" value="Args=Byte+Byte" />

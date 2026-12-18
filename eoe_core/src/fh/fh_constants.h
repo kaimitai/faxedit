@@ -445,6 +445,8 @@ namespace fh {
 		constexpr word Arg_DeltaY_Full{ 0x0377 };
 		constexpr word CurrentEntitySlot{ 0x0378 };
 		constexpr word SpriteUpdateCounter{ 0x0383 };
+		constexpr word CurrentSprite_XPos{ 0x0389 };
+		constexpr word CurrentSprite_YPos{ 0x038a };
 		constexpr word CurrentSprite_Entity{ 0x038b };
 		constexpr word EntityHealth{ 0x0344 };
 		constexpr word EntityHitStun{ 0x034c };      // vanilla's own i-frame counter

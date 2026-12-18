@@ -1652,13 +1652,15 @@ A major update expanding the possibilities for custom sprites, programmable item
 - Add the `ApplyTilemapChanges` script opcode to trigger tilemap changes directly, regardless of flag state (while preserving compatibility with existing projects using the original tilemap change system)
 
 ##### New Script Capabilities
+
 - **Sprite detection:** `IfAnyEnemy`, `IfAnyBoss`, `IfAnyEnemyOrBoss`, and `IfAnySpriteOfType`.
+- **Sprite spawning:** `SpawnEntityWithIScript` for dynamically spawning sprites with individually assigned iScripts.
 - **Location checks:** `IfWorldAndScreen`.
-- **Music control:** `SetDefaultMusic`
+- **Music control:** `SetDefaultMusic`.
 - **Dynamic dialogue:** `AtlasDevSayText`, `AtlasDevSayWord`, and `AtlasDevMsgWaitDismiss`.
 - **Camera control:** `AtlasDevPanCamera` and `AtlasDevPanCameraEx`.
 - **Inventory checks:** `AtlasDevIfInventoryFull`, supporting item-specific inventory checks.
-- **Item Acquisition:** `IfNotGetItem` and `IfNotGetItemSilent` for conditional item acquisition, branching if the item cannot be acquired, for example if the inventory is full.
+- **Item acquisition:** `IfNotGetItem` and `IfNotGetItemSilent` for conditional item acquisition, branching if the item cannot be acquired, for example if the inventory is full.
 
 ##### New General Hacks and Gameplay Extensions
 - **ItemPickupScripts:** Execute custom iScripts when collecting items, with different scripts assignable to individual instances.

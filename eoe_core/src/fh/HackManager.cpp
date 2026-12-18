@@ -4810,6 +4810,57 @@ word fh::HackManager::apply_AtlasDevSpawnEntity(const fe::Config& p_config,
 		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
 }
 
+// based on AtlasDevSpawnEntity
+// takes script index as param, and assumes valid inputs
+// TODO: share code with AtlasDevSpawnEntity
+word fh::HackManager::apply_SpawnEntityWithIScript(const fe::Config& p_config, std::vector<byte>& p_rom,
+	word cpu_addr) const {
+	klib::Asm6502 code;
+
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.sta_abs(RAM::CurrentSprite_Entity);
+	code.ldx_imm(0x07);
+	code.label("@scan");
+	code.lda_abs_x(RAM::EntitySlotActive);
+	code.cmp_imm(0xff);
+	code.beq("@slot");
+	code.dex();
+	code.bpl("@scan");
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // discard position
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // discard script index
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	code.label("@slot");
+	// the allocator leaves the new slot in $0378; a trigger clears the slot
+	// in $0378 when its script ends, so it is put back
+	code.lda_abs(RAM::CurrentEntitySlot);
+	code.pha(); // push current sprite
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.pha(); // push position
+	code.and_imm(0xf0);
+	code.sta_abs(RAM::CurrentSprite_YPos);
+	code.pla();
+	code.asl_a(4);
+	code.sta_abs(RAM::CurrentSprite_XPos);
+	code.jsr(cfg_word(p_config, c::ID_ROM_VANILLA_FAR_CALL));
+	code.db(ROM::TransitionBank);
+	code.dw(ROM::EntityAllocate - 1);
+	code.ldx_abs(RAM::CurrentEntitySlot); // LDX allocated slot
+	code.lda_imm(0x00);
+	code.sta_abs_x(RAM::EntityHitStun);
+	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
+	code.sta_abs_x(RAM::EntityScriptRoot);
+	code.jsr(ROM::EntityChrPass);
+
+	// restore current sprite
+	code.pla();
+	code.sta_abs(RAM::CurrentEntitySlot);
+	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
+
+	return get_next_cpu_addr(cpu_addr,
+		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+}
+
 word fh::HackManager::apply_AtlasDevDropItem(const fe::Config& p_config,
 	std::vector<byte>& p_rom, word cpu_addr) const {
 	klib::Asm6502 code;
@@ -6677,6 +6728,9 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			break;
 		case HackLib::IfAnySpriteOfType:
 			cpu_addr = apply_IfAnySpriteOfType(p_config, p_rom, cpu_addr, sprite_type_lookup_addr.value());
+			break;
+		case HackLib::SpawnEntityWithIScript:
+			cpu_addr = apply_SpawnEntityWithIScript(p_config, p_rom, cpu_addr);
 			break;
 
 		case HackLib::AtlasDevSetVar:
