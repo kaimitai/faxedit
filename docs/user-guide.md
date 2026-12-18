@@ -1634,7 +1634,7 @@ This door hack can also be applied via the GUI for non-randomizer ROMs, giving m
 
 # Changelog
 
-### 2026-12-xx: version beta-9.6 - "Community"
+### 2026-12-18: version beta-9.6 - "Community"
 
 A major update expanding the possibilities for custom sprites, programmable items, dynamic environments, and advanced scripting.
 
