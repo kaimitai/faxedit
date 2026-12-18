@@ -1634,7 +1634,7 @@ This door hack can also be applied via the GUI for non-randomizer ROMs, giving m
 
 # Changelog
 
-### 2026-12-xx: version beta-9.6 - "New Horizons"
+### 2026-12-xx: version beta-9.6 - "Community"
 
 A major update expanding the possibilities for custom sprites, programmable items, dynamic environments, and advanced scripting.
 
@@ -1668,10 +1668,10 @@ A major update expanding the possibilities for custom sprites, programmable item
 - **AtlasDevItemTimers:** Display Hour Glass and Ointment countdowns through the HUD timer.
 - **AtlasDevNewGameWarp:** Warp to a configured stage after completing the game.
 - **AtlasDevDebugPages:** Display live game-state information on pause-screen pages.
-- **AtlasDevGhostTrail:** New visual effect.
-- **AtlasDevTownsfolkPanic:** New NPC behavior.
+- **AtlasDevGhostTrail:** A faint copy of the hero trails behind him as he walks.
+- **AtlasDevTownsfolkPanic:** Townsfolk hurry about with a mark over their heads.
 - **AtlasDevBloodcasting:** Allow spells to consume health when mana is insufficient.
-- **AtlasDevShieldFront:** Keep the shield visually in front of the player regardless of custom animation frames.
+- **AtlasDevShieldFront:** Keep the shield in front of the hero's body, with stock or redrawn hero frames.
 
 #### Improvements and Bug Fixes
 - Fix sprite processing corruption when enemy death scripts spawn or modify entities.
@@ -1679,7 +1679,7 @@ A major update expanding the possibilities for custom sprites, programmable item
 - Improve `AtlasDevScreenTransition` left-blink positioning.
 - Fix a rare hang in `AtlasDevFastBlink`.
 - Make `AtlasDevSpawnEntity` and `AtlasDevDropItem` more robust when invoked from trigger scripts.
-- `AtlasDevVerticalScroll`: General improvements, and support keeping sprites from both rooms active during vertical scrolling.
+- `AtlasDevVerticalScroll`: Fix the scroll split, and add enemies=true to keep the sprites of both rooms on screen while a screen scrolls, horizontally or vertically.
 - The GUI will remember the selected screen and renderer palette independently for each world (with a **Default** button to restore the original render palette)
 - Add advanced fog CHR remapping for defining which chr-tiles will get the fog-effect for any tileset and metatile subset.
 - Add options to disable the default XP rewards from Gloves and Ointment independently.
