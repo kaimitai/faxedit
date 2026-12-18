@@ -14,14 +14,16 @@ std::string fe::ClipboardManager::get_clipboard_text(void) const {
 	return text;
 }
 
-void fe::ClipboardManager::copy_tilemap(std::size_t p_world_no, const std::vector<std::vector<byte>>& p_tilemap,
+void fe::ClipboardManager::copy_tilemap(std::size_t p_world_no, std::size_t p_screen_no,
+	const std::vector<std::vector<byte>>& p_tilemap,
 	const std::string& p_suffix) const {
 	std::string clp_txt{
-		std::format("{} world={} w={} h={}\n",
-		HEADER_TILEMAP,
-		p_world_no,
-		p_tilemap.empty() ? 0 : p_tilemap[0].size(),
-		p_tilemap.size())
+		std::format("{} world={} screen={} w={} h={}\n",
+			HEADER_TILEMAP,
+			p_world_no,
+			p_screen_no,
+			p_tilemap.empty() ? 0 : p_tilemap[0].size(),
+			p_tilemap.size())
 	};
 
 	for (const auto& bytes : p_tilemap)
@@ -227,14 +229,30 @@ fe::Randumizer_screen fe::ClipboardManager::paste_randumizer(void) const {
 			result.m_tilemap.push_back(std::move(bytes));
 		}
 		else {
-			if (tokens.size() != 3)
-				throw std::runtime_error("Invalid Randumizer sprite entry");
+			switch (tokens.size()) {
+			case 1:
+				result.m_event_handler_id = parse_hex_byte(tokens[0]);
+				break;
 
-			result.m_sprites.push_back({
-				parse_hex_byte(tokens[0]),
-				parse_hex_byte(tokens[1]),
-				parse_hex_byte(tokens[2])
-				});
+			case 3:
+			case 4: {
+				Randumizer_sprite sprite{
+					parse_hex_byte(tokens[0]),
+					parse_hex_byte(tokens[1]),
+					parse_hex_byte(tokens[2]),
+					std::nullopt
+				};
+
+				if (tokens.size() == 4)
+					sprite.m_script_id = parse_hex_byte(tokens[3]);
+
+				result.m_sprites.push_back(sprite);
+				break;
+			}
+
+			default:
+				throw std::runtime_error("Invalid Randumizer sprite entry");
+			}
 		}
 	}
 

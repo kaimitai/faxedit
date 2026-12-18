@@ -1,7 +1,7 @@
 #ifndef FE_CLIPBOARD_MANAGER_H
 #define FE_CLIPBOARD_MANAGER_H
 
-#include <array>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -12,9 +12,15 @@ namespace fe {
 
 	enum class ClipBoardType { Tilemap, Palette };
 
+	struct Randumizer_sprite {
+		byte m_id, m_x, m_y;
+		std::optional<byte> m_script_id;
+	};
+
 	struct Randumizer_screen {
 		std::vector<std::vector<byte>> m_tilemap;
-		std::vector<std::array<byte, 3>> m_sprites;
+		std::vector<Randumizer_sprite> m_sprites;
+		std::optional<byte> m_event_handler_id;
 	};
 
 	class ClipboardManager {
@@ -32,7 +38,8 @@ namespace fe {
 		ClipboardManager(void) = default;
 
 		// tilemap
-		void copy_tilemap(std::size_t p_world_no, const std::vector<std::vector<byte>>& p_tilemap,
+		void copy_tilemap(std::size_t p_world_no, std::size_t p_screen_no,
+			const std::vector<std::vector<byte>>& p_tilemap,
 			const std::string& p_suffix = std::string()) const;
 		std::vector<std::vector<byte>> paste_tilemap() const;
 		Randumizer_screen paste_randumizer(void) const;
