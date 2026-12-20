@@ -193,6 +193,7 @@ namespace fh {
 		constexpr word Game_Start_ClearXP_Hi{ 0xdb39 };
 		constexpr word Game_UpdateForScroll{ 0xdd0f };
 		constexpr word Screen_Load{ 0xdd46 };
+		constexpr word Game_SpawnInTemple_LDA_OutsidePalette{ 0xdd84 };
 		constexpr word Game_SpawnInTemple_LDA_Palette{ 0xdd90 };
 		constexpr word Game_SpawnInTemple_SetFacing{ 0xdda6 };
 		constexpr word EndGameScreen{ 0xddde };

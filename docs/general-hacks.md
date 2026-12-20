@@ -1323,26 +1323,29 @@ The `sugata_damage` parameter of the `Misc` hack controls HP damage, while the `
 
 ### BuildingScreenConfig
 
-Configures which building screens are used for spawn points, the direction the player faces when entering or exiting buildings, and the building screen used for the endgame sequence.
+Configures which building screens are used for spawn points, the palette used when exiting a building after spawning, the direction the player faces when entering or exiting buildings, and the building screen used for the endgame sequence.
 
 Spawn points can be redirected to arbitrary building screens. The palette, music, tileset, and starting position are loaded from the selected building scene's existing data.
 
 | parameter | default | meaning |
 | --- | --- | --- |
 | `spawns` | `none` | Spawn point mappings in the form `spawn:screen`. Separate multiple mappings with `+` |
+| `exit_palettes` | `none` | Spawn point exit palette mappings in the form `spawn:palette`. Separate multiple mappings with `+` |
 | `right` | `none` | Building screen indices that should be entered facing right instead of left. Separate indices with `+` |
 | `end_screen` | `none` | Building screen index to use for the endgame return to the King's room |
 | `sram` | `false` | Add SRAM backing |
 
-Spawn points not listed in `spawns` use building screen 1 (Guru Temple/Church).
+If `spawns` is specified, spawn points not listed in the mappings use building screen 1 (Guru Temple/Church).
+
+When entering a building normally, the game stores the current overworld palette and restores it when exiting. When spawning in a building, however, the default palette of the destination world is used instead. The `exit_palettes` parameter allows this palette to be overridden per spawn point. Spawn points not listed in `exit_palettes` use their respective world's default palette. Normal building entry and exit behavior is unaffected.
 
 By default, the player faces left when entering buildings and right when exiting. Screens listed in `right` reverse this behavior: the player enters facing right and exits facing left. The same rules apply when spawning in a temple.
 
 If `end_screen` is specified, the endgame sequence uses the selected building screen's palette, music, tileset, and starting position instead of the hardcoded values. The facing direction also follows `right`, although the scripted movement during the endgame may override it.
 
-If `right` or `end_screen` is omitted, the corresponding vanilla behavior is preserved.
+The `spawns`, `exit_palettes`, `right`, and `end_screen` parameters can be used independently. If a parameter is omitted, the corresponding vanilla behavior is preserved.
 
-`BuildingScreenConfig spawns=0:5+1:6+2:0 right=0+6 end_screen=0 sram=true`
+`BuildingScreenConfig spawns=0:5+1:6+2:0 exit_palettes=1:12+2:15 right=0+6 end_screen=0 sram=true`
 
 In this example:
 
@@ -1350,9 +1353,17 @@ In this example:
 - Spawn point 1 uses building screen 6
 - Spawn point 2 uses building screen 0
 - All other spawn points use screen 1
+- When exiting a building after spawning at spawn point 1 or 2, palette 12 or 15 is used, respectively
+- All other spawn points use their respective world's default exit palette
 - Building screens 0 and 6 are entered facing right and exited facing left
 - The endgame sequence uses building screen 0
 - The hack's runtime code and tables are stored in SRAM
+
+To override exit palettes without changing any other building or spawn behavior:
+
+`BuildingScreenConfig exit_palettes=2:15+4:0`
+
+In this example, spawn point 2 uses exit palette 15 and spawn point 4 uses exit palette 0. All other behavior is unchanged.
 
 ---
 

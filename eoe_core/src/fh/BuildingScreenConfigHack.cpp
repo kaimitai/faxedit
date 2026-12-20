@@ -19,7 +19,6 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 	const auto bld_scene_pos{ klib::Asm6502::read_word(p_rom, p_config.pointer(fe::c::ID_BLD_SCENE_POS_PTR).first) };
 	const auto bld_scene_music{ klib::Asm6502::read_word(p_rom, p_config.pointer(fe::c::ID_BLD_SCENE_MUSIC_PTR).first) };
 
-	const auto spawns{ p_hack.split_twice_bytes("spawns", 2) };
 	const bool sram_install{ p_hack.bool_or("sram", false) };
 	const bool install_end_screen{ p_hack.has_param("end_screen") };
 
@@ -35,23 +34,50 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 	}
 
 
-	std::vector<byte> spawn_screens(p_game ? p_game->m_spawn_locations.size() : 8, 1);
-	for (const auto& spawn : spawns)
-		spawn_screens.at(spawn.at(0)) = spawn.at(1);
+	const bool install_spawns{ p_hack.has_param("spawns") };
+	std::vector<byte> spawn_screens;
+
+	if (install_spawns) {
+		spawn_screens.resize(p_game ? p_game->m_spawn_locations.size() : 8, 1);
+		for (const auto& spawn : p_hack.split_twice_bytes("spawns", 2))
+			spawn_screens.at(spawn.at(0)) = spawn.at(1);
+	}
+
+	const bool install_exit_palettes{ p_hack.has_param("exit_palettes") };
+	std::vector<byte> exit_palettes;
+
+	if (install_exit_palettes) {
+		if (!p_game)
+			throw std::runtime_error("BuildingScreenConfig requires game data when using parameter exit_palettes");
+
+		for (const auto& spawn : p_game->m_spawn_locations)
+			exit_palettes.push_back(static_cast<byte>(p_game->get_default_palette_no(spawn.m_world, spawn.m_screen)));
+		for (const auto& entry : p_hack.split_twice_bytes("exit_palettes", 2))
+			exit_palettes.at(entry.at(0)) = entry.at(1);
+	}
 
 	klib::Asm6502 code;
 
-	// load position
-	code.lda_abs_x(bld_scene_pos);
-	code.sta_zp(RAM::ZP_TransitionStartPos);
-	// load tileset
-	code.lda_abs_x(bld_scene_tileset);
-	code.sta_abs(RAM::BuildingTileset);
+	if (install_spawns) {
+		// load position
+		code.lda_abs_x(bld_scene_pos);
+		code.sta_zp(RAM::ZP_TransitionStartPos);
+		// load tileset
+		code.lda_abs_x(bld_scene_tileset);
+		code.sta_abs(RAM::BuildingTileset);
 
-	code.rts();
-	code.label("@spawn_screens");
-	for (byte b : spawn_screens)
-		code.db(b);
+		code.rts();
+
+		code.label("@spawn_screens");
+		for (byte b : spawn_screens)
+			code.db(b);
+	}
+
+	if (install_exit_palettes) {
+		code.label("@exit_palettes");
+		for (byte palette : exit_palettes)
+			code.db(palette);
+	}
 
 	if (install_directions) {
 		// entry path
@@ -83,36 +109,41 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 	word hack_addr{ cpu_addr };
 	word next_cpu_addr{ cpu_addr };
 
-	const auto lookup_table_offset{ code.label_position("@spawn_screens") };
+	const auto lookup_table_offset{ install_spawns ? code.label_position("@spawn_screens") : 0 };
 	const auto set_direction_offset{ install_directions ? code.label_position("@set_direction") : 0 };
 	const auto exit_direction_offset{ install_directions ? code.label_position("@exit_direction") : 0 };
+	const auto exit_palettes_offset{ install_exit_palettes ? code.label_position("@exit_palettes") : 0 };
 
-	if (sram_install)
-		hack_addr = install_sram_hack(p_rom, code);
-	else
-		next_cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 15, cpu_addr);
+	if (install_spawns || install_exit_palettes || install_directions) {
+		if (sram_install)
+			hack_addr = install_sram_hack(p_rom, code);
+		else
+			next_cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 15, cpu_addr);
+	}
 
 	const word lookup_table_addr{ static_cast<word>(lookup_table_offset + hack_addr) };
 	const word set_direction_addr{ static_cast<word>(hack_addr + set_direction_offset) };
 	const word exit_direction_addr{ static_cast<word>(hack_addr + exit_direction_offset) };
 
-	// hook - do as much work as we can on "this side"
-	// assumes X holds spawn point index
-	// store building screen index and use this to lookup the scene data
-	code.lda_abs_x(lookup_table_addr);
-	code.sta_zp(RAM::ZP_TransitionScreen);
-	code.tax();
+	if (install_spawns) {
+		// hook - do as much work as we can on "this side"
+		// assumes X holds spawn point index
+		// store building screen index and use this to lookup the scene data
+		code.lda_abs_x(lookup_table_addr);
+		code.sta_zp(RAM::ZP_TransitionScreen);
+		code.tax();
 
-	// load palette index
-	code.lda_abs_x(bld_scene_palette);
-	code.sta_zp(RAM::ZP_TransitionPalette);
-	// load music index
-	code.lda_abs_x(bld_scene_music);
-	code.sta_abs(RAM::World_DefaultMusic);
-	// lookup the other two values in the new routine
-	code.jsr(hack_addr);
-	code.nop(2);
-	code.apply_hack_and_clear(p_rom, 15, ROM::Game_SpawnInTemple_LDA_Palette);
+		// load palette index
+		code.lda_abs_x(bld_scene_palette);
+		code.sta_zp(RAM::ZP_TransitionPalette);
+		// load music index
+		code.lda_abs_x(bld_scene_music);
+		code.sta_abs(RAM::World_DefaultMusic);
+		// lookup the other two values in the new routine
+		code.jsr(hack_addr);
+		code.nop(2);
+		code.apply_hack_and_clear(p_rom, 15, ROM::Game_SpawnInTemple_LDA_Palette);
+	}
 
 	// direction override hooks
 	if (install_directions) {
@@ -126,6 +157,13 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 		code.jsr(exit_direction_addr);
 		code.nop();
 		code.apply_hack_and_clear(p_rom, 15, ROM::ExitBuilding_SetFacing);
+	}
+
+	// override the saved overworld palette when spawning in a building
+	if (install_exit_palettes) {
+		const word exit_palettes_addr{ static_cast<word>(exit_palettes_offset + hack_addr) };
+		code.lda_abs_x(exit_palettes_addr);
+		code.apply_hack_and_clear(p_rom, 15, ROM::Game_SpawnInTemple_LDA_OutsidePalette);
 	}
 
 	if (install_end_screen) {
