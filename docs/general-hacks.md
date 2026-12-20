@@ -52,6 +52,7 @@ This document describes the hacks in the current library and their parameters. I
   - [PermaDoors](#permadoors)
   - [FlagDoorRequirements](#flagdoorrequirements)
   - [OintmentFix](#ointmentfix)
+  - [ManaBurn](#manaburn)
   - [BuildingScreenConfig](#buildingscreenconfig)
   - [BankedStrings](#bankedstrings)
   - [StageDoorDirection](#stagedoordirection)
@@ -274,6 +275,7 @@ Every hack in the library, grouped by what it changes.
 | [AtlasDevEnemyHud](#atlasdevenemyhud) | a health bar for the last enemy hit |
 | [AtlasDevStatusWard](#atlasdevstatusward) | a timed status effect pushes monsters away, or pulls them in |
 | [AtlasDevFlickerShare](#atlasdevflickershare) | two big monsters take turns when they run out of sprites |
+| [ManaBurn](#manaburn) | enemies deal mana damage in addition to damage to health |
 
 ### Monsters
 
@@ -1268,6 +1270,57 @@ OintmentFix sugata=false
 
 ---
 
+### ManaBurn
+
+Allows enemies, bosses and enemy magic to drain the player's mana in addition to dealing normal HP damage.
+
+Mana damage is configured per sprite and is independent of the sprite's normal damage value. Armor and the Black Onyx do not reduce mana damage. Mana cannot be reduced below zero.
+
+Sugata's screen-wide flash attack can be assigned a separate mana damage value, independent of his contact damage.
+
+The hack is compatible with `OintmentFix`, regardless of the order in which the two hacks are installed. If OintmentFix is configured to protect against Sugata's flash attack, it also prevents the associated mana damage.
+
+| parameter | default | meaning |
+| --------- | ------- | ------- |
+| `data` | none | Pairs of sprite IDs and their associated mana damage values |
+| `sugata` | `0` | Mana damage dealt by Sugata's screen-wide flash attack |
+| `sram` | `false` | Add SRAM backing |
+
+Both `data` and `sugata` are optional. Only the code required for the configured damage sources is installed.
+
+The format of the `data` parameter is `sprite_id:mana_damage`, with multiple entries separated by `+`. Sprites not listed in `data` deal no mana damage.
+
+```text
+ManaBurn data=42:5+10:10
+```
+
+This makes Monodron (sprite 42) deal 5 MP damage and the Wyvern's (and King Grieve's) projectile (sprite 10) deal 10 MP damage, in addition to their normal HP damage.
+
+To also make Sugata's flash attack drain 20 MP:
+
+```text
+ManaBurn data=42:5+10:10 sugata=20
+```
+
+To configure both HP and MP damage for Sugata's flash attack, and make the Ointment protect against both:
+
+```text
+Misc sugata_damage=15
+ManaBurn sugata=20
+OintmentFix
+```
+
+To make Sugata's flash attack deal only mana damage:
+
+```text
+Misc sugata_damage=0
+ManaBurn sugata=20
+```
+
+The `sugata_damage` parameter of the `Misc` hack controls HP damage, while the `sugata` parameter of ManaBurn controls MP damage.
+
+---
+
 ### BuildingScreenConfig
 
 Configures which building screens are used for spawn points, the direction the player faces when entering or exiting buildings, and the building screen used for the endgame sequence.
@@ -1480,6 +1533,7 @@ A collection of small gameplay and quality-of-life tweaks that do not warrant th
 | `preserve_elixir` | `false` | Keep the Elixir after (automatic) use |
 | `glove_xp` | `true` | Award 100 XP when picking up a Glove |
 | `ointment_xp` | `true` | Award 100 XP when picking up an Ointment |
+| `sugata_damage` | `none` | HP damage (0-255) dealt by Sugata's screen-wide flash attack (vanilla: 10) |
 
 Any parameter may be omitted to leave the corresponding game behavior unchanged.
 

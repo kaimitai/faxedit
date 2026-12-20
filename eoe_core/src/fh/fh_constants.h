@@ -81,6 +81,7 @@ namespace fh {
 		constexpr word Sprite_SetBehaviorNotReady{ 0xa88b };
 		constexpr word Sprite_HideSprite{ 0xa8bf };
 		constexpr word Sprite_SetVisible{ 0xa8ce };
+		constexpr word SpriteBehavior_FlashDamage_HP{ 0xab59 };
 		constexpr word SpriteBehavior_FlashDamage_JSR_ReduceHP{ 0xab5d };
 		constexpr word BossDeath_ClearSprite{ 0xabb2 };
 		constexpr word EnemyDeath_ClearSprite{ 0xabe8 };
@@ -696,6 +697,10 @@ namespace fh {
 
 		constexpr char ID_ISCRIPT_RG2_START[]{ "iscript_data_rg2_start" };
 		constexpr char ID_COMMAND_BYTE_COUNT_OFFSET[]{ "command_byte_count_offset" };
+
+		// names of shared addresses
+		constexpr char ADDR_SUGATA_MANABURN[]{ "SugataManaburn" };
+		constexpr char ADDR_SUGATA_OINTMENT[]{ "SugataOintment" };
 	}
 }
 

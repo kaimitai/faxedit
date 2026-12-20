@@ -550,14 +550,15 @@ word fh::HackManager::install_OintmentFix(const fe::Config& p_config, std::vecto
 	else
 		cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 14, cpu_addr);
 
-	const word secondary_address{ sram ? sram_hack_addr() : cpu_addr };
+	if (sugata) {
+		const word sugata_addr{ sram ? sram_hack_addr() : cpu_addr };
+		const word damage_addr{ get_shared_address_or_null(c::ADDR_SUGATA_MANABURN).value_or(ROM::Player_ReduceHP) };
 
-	if (sugata || poison) {
 		code.lda_abs(RAM::TimedEffectTimers);
-		code.bpl("@ointment_active_damage");
-		code.jmp(ROM::Player_ReduceHP);
+		code.bpl("@return");
+		code.jmp(damage_addr);
 
-		code.label("@ointment_active_damage");
+		code.label("@return");
 		code.rts();
 
 		if (sram)
@@ -565,23 +566,38 @@ word fh::HackManager::install_OintmentFix(const fe::Config& p_config, std::vecto
 		else
 			cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 14, cpu_addr);
 
-		if (sugata) {
-			code.jsr(secondary_address);
-			code.apply_hack_and_clear(p_rom, 14, ROM::SpriteBehavior_FlashDamage_JSR_ReduceHP);
+		set_shared_address(c::ADDR_SUGATA_OINTMENT, sugata_addr);
+
+		code.jsr(sugata_addr);
+		code.apply_hack_and_clear(p_rom, 14, ROM::SpriteBehavior_FlashDamage_JSR_ReduceHP);
+	}
+
+	if (poison) {
+		const word poison_addr{ sram ? sram_hack_addr() : cpu_addr };
+
+		code.lda_abs(RAM::TimedEffectTimers);
+		code.bpl("@return");
+		code.jmp(ROM::Player_ReduceHP);
+
+		code.label("@return");
+		code.rts();
+
+		if (sram)
+			install_sram_hack(p_rom, code);
+		else
+			cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 14, cpu_addr);
+
+		if (sram) {
+			code.jmp(poison_addr);
+		}
+		else {
+			code.jsr(cfg_word(p_config, c::ID_ROM_VANILLA_FAR_CALL));
+			code.db(14);
+			code.dw(poison_addr - 1);
+			code.rts();
 		}
 
-		if (poison) {
-			if (sram) {
-				code.jmp(secondary_address);
-			}
-			else {
-				code.jsr(cfg_word(p_config, c::ID_ROM_VANILLA_FAR_CALL));
-				code.db(14);
-				code.dw(secondary_address - 1);
-				code.rts();
-			}
-			code.apply_hack_and_clear(p_rom, 15, ROM::Player_PickUpPoison_ReduceHP);
-		}
+		code.apply_hack_and_clear(p_rom, 15, ROM::Player_PickUpPoison_ReduceHP);
 	}
 
 	return cpu_addr;
@@ -1023,6 +1039,11 @@ word fh::HackManager::install_Misc(const fe::Config& p_config, std::vector<byte>
 	if (disable_ointment_xp) {
 		code.rts();
 		code.apply_hack_and_clear(p_rom, 15, ROM::Player_PickUpOintment_AddXP);
+	}
+
+	if (p_hack.has_param("sugata_damage")) {
+		code.db(p_hack.get_byte("sugata_damage"));
+		code.apply_hack_and_clear(p_rom, 14, ROM::SpriteBehavior_FlashDamage_HP);
 	}
 
 	return cpu_addr;
