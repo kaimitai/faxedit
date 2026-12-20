@@ -12,6 +12,10 @@
 #include "fm/song/MMLSongCollection.h"
 #include "common/midifile/MidiFile.h"
 
+namespace fh {
+	class HackManager;
+}
+
 using byte = unsigned char;
 
 namespace fe::script {
@@ -38,6 +42,10 @@ namespace fe::script {
 		const std::map<byte, fi::Opcode>& p_opcodes);
 
 	// iScripts
+	std::vector<byte> asm_iscripts(const fe::Config& p_config, const std::vector<byte>& p_rom,
+		const std::vector<std::string>& p_asm, const fi::ScriptOpcodeInfo& p_opcode_info,
+		bool p_strict, fh::HackManager& p_hack_mgr,
+		const MessageCallback& p_message = nullptr);
 	std::vector<byte> asm_iscripts(const Config& p_config, const std::vector<byte>& p_rom,
 		const std::vector<std::string>& p_asm, const fi::ScriptOpcodeInfo& p_opcode_info,
 		bool p_strict, const MessageCallback& p_message = nullptr);

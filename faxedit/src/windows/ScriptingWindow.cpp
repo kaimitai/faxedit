@@ -6,6 +6,7 @@
 #include "common/klib/Kfile.h"
 #include "fe/fe_app_constants.h"
 #include "fe/script/ScriptManager.h"
+#include "fh/HackManager.h"
 
 void fe::MainWindow::draw_scripting_window(void) {
 	static bool ls_shop_data_as_comments{ true };
@@ -225,7 +226,7 @@ void fe::MainWindow::draw_scripting_window(void) {
 	ImGui::End();
 }
 
-void fe::MainWindow::assemble_iscripts(const fe::Config& p_config) {
+void fe::MainWindow::assemble_iscripts(const fe::Config& p_config, fh::HackManager& p_hack_mgr) {
 	const auto l_opcode_info{ fe::script::get_iscript_opcode_info(p_config) };
 
 	auto xrom{
@@ -234,6 +235,7 @@ void fe::MainWindow::assemble_iscripts(const fe::Config& p_config) {
 			klib::file::read_file_as_strings(get_script_path("iscript", "asm")),
 			l_opcode_info,
 			false,
+			p_hack_mgr,
 			m_msg_callback)
 	};
 
@@ -245,6 +247,11 @@ void fe::MainWindow::assemble_iscripts(const fe::Config& p_config) {
 	// cannot reasonably fail as assembly already verified the script layer from all entrypoints
 	if (!refresh_iscript_cache(m_game->m_rom_data))
 		throw std::runtime_error("iScript assembly succeeded, but GUI cache refresh failed");
+}
+
+void fe::MainWindow::assemble_iscripts(const fe::Config& p_config) {
+	fh::HackManager hack_mgr;
+	assemble_iscripts(p_config, hack_mgr);
 }
 
 void fe::MainWindow::assemble_bscripts(const fe::Config& p_config) {
@@ -300,7 +307,8 @@ void fe::MainWindow::compile_mml(const fe::Config& p_config) {
 		throw std::runtime_error("MML compilation succeeded, but GUI cache refresh failed");
 }
 
-void fe::MainWindow::build_scripts_for_patch(const fe::Config& p_config) {
+void fe::MainWindow::build_scripts_for_patch(const fe::Config& p_config,
+	fh::HackManager& p_hack_mgr) {
 	if (m_settings.m_pre_patch_mscripts) {
 		if (std::filesystem::exists(get_script_path("mscript", "asm")))
 			assemble_mscripts(p_config);
@@ -319,7 +327,7 @@ void fe::MainWindow::build_scripts_for_patch(const fe::Config& p_config) {
 	}
 	if (m_settings.m_pre_patch_iscripts) {
 		if (std::filesystem::exists(get_script_path("iscript", "asm")))
-			assemble_iscripts(p_config);
+			assemble_iscripts(p_config, p_hack_mgr);
 	}
 }
 

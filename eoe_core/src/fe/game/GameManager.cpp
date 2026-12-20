@@ -706,6 +706,7 @@ std::vector<byte> fe::game::patch_rom(
 	const Config& p_config,
 	Game& p_game,
 	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
 	const MessageCallback& p_message) {
 	bool l_good{ true };
 
@@ -914,8 +915,7 @@ std::vector<byte> fe::game::patch_rom(
 
 	// install general hacks, if any
 	if (!general_hacks.empty()) {
-		fh::HackManager hack_mgr;
-		hack_mgr.set_project_hacks(general_hacks);
+		p_hack_mgr.set_project_hacks(general_hacks);
 
 		// if the rom has, or will have, SRAM support - prepare cursor for code-from-sram
 		if (fe::ROM_Manager::is_sram_enabled(x_rom) ||
@@ -923,7 +923,7 @@ std::vector<byte> fe::game::patch_rom(
 				[](const auto& hack) {
 					return hack.get_type() == fh::GeneralHackLib::SRAM;
 				}) != general_hacks.end())
-			hack_mgr.init_sram_state(p_config);
+			p_hack_mgr.init_sram_state(p_config);
 
 		for (byte bank : { 12, 14, 15 }) {
 			const auto bank_hacks{ fh::filter_general_hacks(bank, general_hacks) };
@@ -936,7 +936,7 @@ std::vector<byte> fe::game::patch_rom(
 
 			const auto [free_start, free_end] = general_hack_ranges.at(bank);
 
-			const auto hack_report{ hack_mgr.install_general_hacks(p_config, x_rom, bank,
+			const auto hack_report{ p_hack_mgr.install_general_hacks(p_config, x_rom, bank,
 				free_start, free_end, bank_hacks, &p_game) };
 
 			send_message(p_message, { std::format("Installed general hacks in bank {} ({}/{} bytes)",
@@ -968,14 +968,43 @@ std::vector<byte> fe::game::patch_rom(
 	}
 }
 
+std::vector<byte> fe::game::patch_rom(
+	const Config& p_config,
+	Game& p_game,
+	const RomPatchOptions& p_options,
+	const MessageCallback& p_message) {
+	fh::HackManager hack_mgr;
+	return patch_rom(p_config, p_game, p_options, hack_mgr, p_message);
+}
+
+void fe::game::patch_rom_to_file(
+	const Config& p_config,
+	Game& p_game,
+	const std::string& p_filepath,
+	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
+	const MessageCallback& p_message) {
+	klib::file::write_bytes_to_file(patch_rom(p_config, p_game, p_options, p_hack_mgr, p_message), p_filepath);
+	send_message(p_message, { "ROM file written to " + p_filepath, MsgType::Success });
+}
+
 void fe::game::patch_rom_to_file(
 	const Config& p_config,
 	Game& p_game,
 	const std::string& p_filepath,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	klib::file::write_bytes_to_file(patch_rom(p_config, p_game, p_options, p_message), p_filepath);
-	send_message(p_message, { "ROM file written to " + p_filepath, MsgType::Success });
+	fh::HackManager hack_mgr;
+	patch_rom_to_file(p_config, p_game, p_filepath, p_options, hack_mgr, p_message);
+}
+
+std::vector<byte> fe::game::generate_ips(
+	const Config& p_config,
+	Game& p_game,
+	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
+	const MessageCallback& p_message) {
+	return klib::ips::generate_patch(p_game.m_rom_data, patch_rom(p_config, p_game, p_options, p_hack_mgr, p_message));
 }
 
 std::vector<byte> fe::game::generate_ips(
@@ -983,7 +1012,20 @@ std::vector<byte> fe::game::generate_ips(
 	Game& p_game,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	return klib::ips::generate_patch(p_game.m_rom_data, patch_rom(p_config, p_game, p_options, p_message));
+	fh::HackManager hack_mgr;
+	return generate_ips(p_config, p_game, p_options, hack_mgr, p_message);
+}
+
+void fe::game::generate_ips_to_file(
+	const Config& p_config,
+	Game& p_game,
+	const std::string& p_filepath,
+	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
+	const MessageCallback& p_message) {
+	const auto ips{ generate_ips(p_config, p_game, p_options, p_hack_mgr, p_message) };
+	klib::file::write_bytes_to_file(ips, p_filepath);
+	send_message(p_message, { std::format("ips patch written to {} ({} bytes)",	p_filepath, ips.size()), MsgType::Success });
 }
 
 void fe::game::generate_ips_to_file(
@@ -992,9 +1034,8 @@ void fe::game::generate_ips_to_file(
 	const std::string& p_filepath,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	const auto ips{ generate_ips(p_config, p_game, p_options, p_message) };
-	klib::file::write_bytes_to_file(ips, p_filepath);
-	send_message(p_message, { std::format("ips patch written to {} ({} bytes)",	p_filepath, ips.size()), MsgType::Success });
+	fh::HackManager hack_mgr;
+	generate_ips_to_file(p_config, p_game, p_filepath, p_options, hack_mgr, p_message);
 }
 
 /***** ROM PATCHING - END ******/

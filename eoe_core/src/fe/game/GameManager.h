@@ -13,6 +13,10 @@ namespace pugi {
 	class xml_document;
 }
 
+namespace fh {
+	class HackManager;
+}
+
 namespace fe::game {
 
 	struct LoadedGame {
@@ -107,6 +111,21 @@ namespace fe::game {
 		const Config& p_config,
 		Game& p_game,
 		const RomPatchOptions& p_options,
+		fh::HackManager& p_hack_mgr,
+		const MessageCallback& p_message = nullptr);
+
+	std::vector<byte> patch_rom(
+		const Config& p_config,
+		Game& p_game,
+		const RomPatchOptions& p_options,
+		const MessageCallback& p_message = nullptr);
+
+	void patch_rom_to_file(
+		const Config& p_config,
+		Game& p_game,
+		const std::string& p_filepath,
+		const RomPatchOptions& p_options,
+		fh::HackManager& p_hack_mgr,
 		const MessageCallback& p_message = nullptr);
 
 	void patch_rom_to_file(
@@ -120,6 +139,21 @@ namespace fe::game {
 		const Config& p_config,
 		Game& p_game,
 		const RomPatchOptions& p_options,
+		fh::HackManager& p_hack_mgr,
+		const MessageCallback& p_message = nullptr);
+
+	std::vector<byte> generate_ips(
+		const Config& p_config,
+		Game& p_game,
+		const RomPatchOptions& p_options,
+		const MessageCallback& p_message = nullptr);
+
+	void generate_ips_to_file(
+		const Config& p_config,
+		Game& p_game,
+		const std::string& p_filepath,
+		const RomPatchOptions& p_options,
+		fh::HackManager& p_hack_mgr,
 		const MessageCallback& p_message = nullptr);
 
 	void generate_ips_to_file(
