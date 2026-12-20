@@ -11,6 +11,7 @@
 #include "common/klib/Kfile.h"
 #include "common/klib/Kstring.h"
 #include "fe/script/ScriptManager.h"
+#include "fh/HackManager.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -80,6 +81,7 @@ void fi::Cli::print_help(void) const {
 	std::cout << "  Project build options:\n";
 	std::cout << "    -skip, --skip <list>         Comma-separated list of subsystems to omit from patching (see the docs)\n";
 	std::cout << "    -aco, --allow-cin-overflow   Allow cinematic data to grow into iScript region 2\n";
+	std::cout << "    -iscript, --iscript <file>   Assemble iScripts before ROM patching in the same build operation\n";
 }
 
 fi::Cli::Cli(int argc, char** argv) :
@@ -175,8 +177,25 @@ void fi::Cli::project_to_nes(const std::string& p_xml_filename, const std::strin
 	const std::string& p_source_rom_filename) {
 	const auto rom{ load_rom_and_config(p_source_rom_filename) };
 	auto game{ fe::game::load_game_xml_from_file(m_config, p_xml_filename, rom, print_message) };
+
+	fh::HackManager hack_mgr{ fh::HackManager::create(m_config, game.m_rom_data) };
+
+	// if an iScript asm file was given, assemble it first and share hack manager state with rom patching
+	if (!m_iscript_filename.empty()) {
+		const auto opcode_defs{ fe::script::get_iscript_opcode_info(m_config) };
+
+		game.m_rom_data = fe::script::asm_iscripts(
+			m_config,
+			game.m_rom_data,
+			klib::file::read_file_as_strings(m_iscript_filename),
+			opcode_defs,
+			m_strict,
+			hack_mgr,
+			print_message);
+	}
+
 	fe::game::patch_rom_to_file(m_config, game, p_out_filename,
-		get_rom_patch_options(), print_message);
+		get_rom_patch_options(), hack_mgr, print_message);
 }
 
 void fi::Cli::nes_to_project(const std::string& p_nes_filename, const std::string& p_xml_filename,
@@ -390,6 +409,13 @@ void fi::Cli::parse_arguments(int arg_start, int argc, char** argv) {
 					m_patch_skips.push_back(option);
 				}
 			}
+		}
+		else if (argvi == appc::CLI_ISCRIPT.first ||
+			argvi == appc::CLI_ISCRIPT.second) {
+			if (i + 1 >= argc)
+				throw std::runtime_error("iScript option was used, but no assembly file was specified");
+
+			m_iscript_filename = argv[++i];
 		}
 		else
 			set_flag(argvi);
