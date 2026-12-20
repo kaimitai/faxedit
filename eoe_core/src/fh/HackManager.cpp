@@ -12,6 +12,28 @@
 #include <set>
 #include <stdexcept>
 
+fh::HackManager::HackManager(void) :
+	m_combined_build{ false }
+{
+}
+
+bool fh::HackManager::is_combined_build(void) const {
+	return m_combined_build;
+}
+
+fh::HackManager fh::HackManager::create(const fe::Config& p_config, const std::vector<byte>& p_rom,
+	bool p_combined_build) {
+	HackManager hack_mgr;
+	hack_mgr.m_combined_build = p_combined_build;
+	const auto general_hacks{ fh::parse_general_hacks(p_config.string_or_empty(fe::c::ID_GENERAL_HACKS)) };
+	hack_mgr.set_project_hacks(general_hacks);
+
+	if (fe::ROM_Manager::is_sram_enabled(p_rom) || hack_mgr.has_project_hack(GeneralHackLib::SRAM))
+		hack_mgr.init_sram_state(p_config);
+
+	return hack_mgr;
+}
+
 void fh::HackManager::init_sram_state(const fe::Config& p_config) {
 	const word sram_addr{ get_SRAM_savefile_end_addr() };
 	const word rom_addr{ cfg_word(p_config, c::ID_SRAM_CODE_ADDR) };
@@ -7571,6 +7593,14 @@ void fh::HackManager::install_static_hack_flags_to_sram(const fe::Config& p_conf
 	code.apply_hack_and_clear(p_rom, 12, SRAM_Load_Hook);
 }
 
+// util
+void fh::HackManager::verify_combined_build(const std::string& p_txt) const {
+	if (!m_combined_build)
+		throw std::runtime_error(
+			std::format("{} requires a combined build (iScript assembly and subsequent ROM patching)", p_txt)
+		);
+}
+
 word fh::HackManager::cfg_word(const fe::Config& p_config, const std::string& p_id) {
 	return static_cast<word>(p_config.constant(p_id));
 }
@@ -7686,6 +7716,18 @@ void fh::HackManager::install_hack_surom_expansion(const fe::Config& p_config, s
 	p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
 }
 
+// general hack lookup
+const std::vector<fh::GeneralHack>& fh::HackManager::get_project_hacks(void) const {
+	return m_project_hacks;
+}
+
+bool fh::HackManager::has_project_hack(fh::GeneralHackLib p_type) const {
+	return std::any_of(m_project_hacks.begin(), m_project_hacks.end(),
+		[p_type](const auto& hack) {
+			return hack.get_type() == p_type;
+		});
+}
+
 void fh::HackManager::set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists) const {
 	const auto [it, inserted] { m_shared_addresses.try_emplace(p_addr_id, p_addr) };
 
@@ -7710,3 +7752,27 @@ std::optional<word> fh::HackManager::get_shared_address_or_null(const std::strin
 bool fh::HackManager::has_shared_address(const std::string& p_addr_id) const {
 	return m_shared_addresses.contains(p_addr_id);
 }
+
+void fh::HackManager::register_address_fixup(const std::string& p_name, std::size_t p_offset) const {
+	m_address_fixups[p_name].push_back(p_offset);
+}
+
+void fh::HackManager::resolve_address_fixups(const std::string& p_name, std::vector<byte>& p_rom, word p_addr) {
+	const auto it{ m_address_fixups.find(p_name) };
+
+	if (it == m_address_fixups.end())
+		return;
+
+	for (const auto offset : it->second) {
+		p_rom.at(offset) = static_cast<byte>(p_addr & 0xff);
+		p_rom.at(offset + 1) = static_cast<byte>(p_addr >> 8);
+	}
+
+	m_address_fixups.erase(it);
+}
+
+void fh::HackManager::verify_address_fixups(void) const {
+	if (!m_address_fixups.empty())
+		throw std::runtime_error("Unresolved address fixup: " + m_address_fixups.begin()->first);
+}
+

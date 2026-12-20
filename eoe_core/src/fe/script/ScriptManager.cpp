@@ -184,7 +184,7 @@ namespace {
 
 std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std::vector<byte>& p_rom,
 	const std::vector<std::string>& p_asm, const fi::ScriptOpcodeInfo& p_opcode_info,
-	bool p_strict, const MessageCallback& p_message) {
+	bool p_strict, fh::HackManager& p_hack_mgr, const MessageCallback& p_message) {
 	auto rom{ p_rom };
 	std::optional<word> l_tm_lookup_patch_addr;
 
@@ -199,7 +199,6 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 		if (p_strict)
 			throw std::runtime_error("Strict mode cannot be used with extended script library routines");
 
-		fh::HackManager hack_mgr;
 		std::vector<fh::HackLib> required_libs;
 		for (const auto& impl : p_opcode_info.required_impls) {
 			try {
@@ -212,13 +211,13 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 
 		const auto old_rg2_start{ l_iscript_rg2_start };
 
-		l_iscript_rg2_start = hack_mgr.apply_script_library(p_config, rom, l_iscript_rg2_start,
+		l_iscript_rg2_start = p_hack_mgr.apply_script_library(p_config, rom, l_iscript_rg2_start,
 			required_libs, p_opcode_info.base_opcode_count);
 
 		send_message(p_message, { std::format("Installed new script library routines ({} bytes)",
 			l_iscript_rg2_start - old_rg2_start), fe::MsgType::Success });
 
-		l_tm_lookup_patch_addr = hack_mgr.get_shared_address_or_null("tm_lookup_patch_addr");
+		l_tm_lookup_patch_addr = p_hack_mgr.get_shared_address_or_null("tm_lookup_patch_addr");
 	}
 
 	reader.read_asm(p_config, p_asm, l_iscript_rg2_start);
@@ -274,8 +273,7 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 
 	// add tilemap change subsystem if a [tilemap_changes] section was present in the asm
 	if (!tmchanges.empty()) {
-		fh::HackManager hack_mgr;
-		std::size_t tmsub_size{ hack_mgr.apply_tilemap_change_subsystem(p_config, rom, tmchanges, l_tm_lookup_patch_addr) };
+		std::size_t tmsub_size{ p_hack_mgr.apply_tilemap_change_subsystem(p_config, rom, tmchanges, l_tm_lookup_patch_addr) };
 		send_message(p_message, { std::format("Installed tilemap change subsystem ({} bytes)", tmsub_size), fe::MsgType::Success });
 	}
 	else if (l_tm_lookup_patch_addr) {
@@ -292,6 +290,13 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 	validate_iscript_layer(p_config, rom, p_opcode_info.opcodes);
 
 	return rom;
+}
+
+std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std::vector<byte>& p_rom,
+	const std::vector<std::string>& p_asm, const fi::ScriptOpcodeInfo& p_opcode_info,
+	bool p_strict, const MessageCallback& p_message) {
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_rom) };
+	return asm_iscripts(p_config, p_rom, p_asm, p_opcode_info, p_strict, hack_mgr, p_message);
 }
 
 void fe::script::asm_iscripts_to_file(const fe::Config& p_config, const std::vector<byte>& p_rom,

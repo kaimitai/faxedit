@@ -1371,6 +1371,8 @@ Scripts can be extracted from the currently loaded ROM and assembled back into i
 
 When disassembling scripts, existing script files will not be overwritten by default. Hold **Shift** while clicking the disassemble button to overwrite an existing file. This prevents accidentally overwriting script files containing user changes.
 
+When working on a project that uses [custom iScript opcodes](./advanced-modding.md), it is recommended to enable automatic iScript assembly when patching the ROM. Some custom opcodes and general hacks require both operations to be performed as part of the same build. See the [Patching](#patching) settings for details.
+
 For details about the script formats, language syntax and advanced ROM-hacking
 features, see the [Scripting Guide](./scripting-guide.md) and
 [Advanced Modding Guide](./advanced-modding.md).
@@ -1527,6 +1529,10 @@ Each checkbox controls one source type. If enabled, the corresponding source fil
 * **Miscellaneous** — Build the miscellaneous data source file
 * **MML** — Compile the MML music source file
 * **mScripts** — Assemble the low-level music script source file
+
+It is strongly recommended to enable **iScripts** when working on projects that involve more than standalone script editing. Some custom iScript opcodes and general hacks may need to share information during installation, which is only possible when iScript assembly and ROM patching are performed as part of the same build operation. Features that depend on this may fail if scripts are assembled and the ROM is patched separately.
+
+For command-line builds, the equivalent is the `--iscript` option of the `build-project` command, described in the [CLI Guide](./cli-guide.md).
 
 If both **MML** and **mScripts** are enabled and both music source files exist, mScripts are assembled first and MML is compiled afterward, so the MML output takes precedence.
 

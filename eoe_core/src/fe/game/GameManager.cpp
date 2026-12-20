@@ -706,10 +706,10 @@ std::vector<byte> fe::game::patch_rom(
 	const Config& p_config,
 	Game& p_game,
 	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
 	const MessageCallback& p_message) {
 	bool l_good{ true };
 
-	const auto general_hacks{ fh::parse_general_hacks(p_config.string_or_empty(fe::c::ID_GENERAL_HACKS)) };
 	// map from bank to [cpu addr begin, cpu addr end) for general hacks
 	std::map<byte, std::pair<std::size_t, std::size_t>> general_hack_ranges;
 
@@ -912,21 +912,14 @@ std::vector<byte> fe::game::patch_rom(
 		}
 	}
 
-	// install general hacks, if any
-	if (!general_hacks.empty()) {
-		fh::HackManager hack_mgr;
-		hack_mgr.set_project_hacks(general_hacks);
-
-		// if the rom has, or will have, SRAM support - prepare cursor for code-from-sram
-		if (fe::ROM_Manager::is_sram_enabled(x_rom) ||
-			std::find_if(general_hacks.begin(), general_hacks.end(),
-				[](const auto& hack) {
-					return hack.get_type() == fh::GeneralHackLib::SRAM;
-				}) != general_hacks.end())
-			hack_mgr.init_sram_state(p_config);
-
+	// install hacks
+	// TODO: Run the installer anyway in case custom iscript opcodes need new routines to be installed
+	// in other banks, even when no standalone general hacks are attached to them (like BankedStrings)
+	// do some other sort of lookup to determine that, and allow custom opcodes to take parameters
+	// like the general hacks do
+	if (!p_hack_mgr.get_project_hacks().empty()) {
 		for (byte bank : { 12, 14, 15 }) {
-			const auto bank_hacks{ fh::filter_general_hacks(bank, general_hacks) };
+			const auto bank_hacks{ fh::filter_general_hacks(bank, p_hack_mgr.get_project_hacks()) };
 			if (bank_hacks.empty())
 				continue;
 
@@ -936,7 +929,7 @@ std::vector<byte> fe::game::patch_rom(
 
 			const auto [free_start, free_end] = general_hack_ranges.at(bank);
 
-			const auto hack_report{ hack_mgr.install_general_hacks(p_config, x_rom, bank,
+			const auto hack_report{ p_hack_mgr.install_general_hacks(p_config, x_rom, bank,
 				free_start, free_end, bank_hacks, &p_game) };
 
 			send_message(p_message, { std::format("Installed general hacks in bank {} ({}/{} bytes)",
@@ -950,6 +943,8 @@ std::vector<byte> fe::game::patch_rom(
 			l_dyndata_bytes += hack_report.bank_used;
 		}
 	}
+
+	p_hack_mgr.verify_address_fixups();
 
 	// bank duplication - region-specific config and not a setting
 	// must be done after all other patching has completed
@@ -968,14 +963,43 @@ std::vector<byte> fe::game::patch_rom(
 	}
 }
 
+std::vector<byte> fe::game::patch_rom(
+	const Config& p_config,
+	Game& p_game,
+	const RomPatchOptions& p_options,
+	const MessageCallback& p_message) {
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
+	return patch_rom(p_config, p_game, p_options, hack_mgr, p_message);
+}
+
+void fe::game::patch_rom_to_file(
+	const Config& p_config,
+	Game& p_game,
+	const std::string& p_filepath,
+	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
+	const MessageCallback& p_message) {
+	klib::file::write_bytes_to_file(patch_rom(p_config, p_game, p_options, p_hack_mgr, p_message), p_filepath);
+	send_message(p_message, { "ROM file written to " + p_filepath, MsgType::Success });
+}
+
 void fe::game::patch_rom_to_file(
 	const Config& p_config,
 	Game& p_game,
 	const std::string& p_filepath,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	klib::file::write_bytes_to_file(patch_rom(p_config, p_game, p_options, p_message), p_filepath);
-	send_message(p_message, { "ROM file written to " + p_filepath, MsgType::Success });
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
+	patch_rom_to_file(p_config, p_game, p_filepath, p_options, hack_mgr, p_message);
+}
+
+std::vector<byte> fe::game::generate_ips(
+	const Config& p_config,
+	Game& p_game,
+	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
+	const MessageCallback& p_message) {
+	return klib::ips::generate_patch(p_game.m_rom_data, patch_rom(p_config, p_game, p_options, p_hack_mgr, p_message));
 }
 
 std::vector<byte> fe::game::generate_ips(
@@ -983,7 +1007,20 @@ std::vector<byte> fe::game::generate_ips(
 	Game& p_game,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	return klib::ips::generate_patch(p_game.m_rom_data, patch_rom(p_config, p_game, p_options, p_message));
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
+	return generate_ips(p_config, p_game, p_options, hack_mgr, p_message);
+}
+
+void fe::game::generate_ips_to_file(
+	const Config& p_config,
+	Game& p_game,
+	const std::string& p_filepath,
+	const RomPatchOptions& p_options,
+	fh::HackManager& p_hack_mgr,
+	const MessageCallback& p_message) {
+	const auto ips{ generate_ips(p_config, p_game, p_options, p_hack_mgr, p_message) };
+	klib::file::write_bytes_to_file(ips, p_filepath);
+	send_message(p_message, { std::format("ips patch written to {} ({} bytes)",	p_filepath, ips.size()), MsgType::Success });
 }
 
 void fe::game::generate_ips_to_file(
@@ -992,9 +1029,8 @@ void fe::game::generate_ips_to_file(
 	const std::string& p_filepath,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	const auto ips{ generate_ips(p_config, p_game, p_options, p_message) };
-	klib::file::write_bytes_to_file(ips, p_filepath);
-	send_message(p_message, { std::format("ips patch written to {} ({} bytes)",	p_filepath, ips.size()), MsgType::Success });
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
+	generate_ips_to_file(p_config, p_game, p_filepath, p_options, hack_mgr, p_message);
 }
 
 /***** ROM PATCHING - END ******/

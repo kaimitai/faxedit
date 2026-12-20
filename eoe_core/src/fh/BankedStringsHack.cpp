@@ -9,30 +9,8 @@
 
 namespace {
 	constexpr byte TempMessageBank{ fh::RAM::ZP_e5 };
-
-	constexpr word MsgLoadThunk{ fh::ROM::DEADCODE_TextBox_ClosePortrait };
-	constexpr word NextCharThunk{ fh::ROM::DEADCODE_TextBox_ClosePortrait + 3 };
-
-	constexpr bool INSTALL_VERIFICATION{ false };
-
-	void init_thunk_bytes(std::vector<byte>& p_rom) {
-		const auto msgload_offset{ klib::Asm6502::get_file_offset(12, MsgLoadThunk) };
-		const auto nextchar_offset{ klib::Asm6502::get_file_offset(12, NextCharThunk) };
-
-		for (std::size_t i{ 0 }; i < 3; ++i) {
-			p_rom.at(msgload_offset + i) = 0xff;
-			p_rom.at(nextchar_offset + i) = 0xff;
-		}
-	}
-
-	void verify_thunk_bytes(const std::vector<byte>& p_rom) {
-		const auto msgload_offset{ klib::Asm6502::get_file_offset(12, MsgLoadThunk) };
-		const auto nextchar_offset{ klib::Asm6502::get_file_offset(12, NextCharThunk) };
-
-		for (std::size_t i{ 0 }; i < 3; ++i)
-			if (p_rom.at(msgload_offset + i) != 0xff || p_rom.at(nextchar_offset + i) != 0xff)
-				throw std::runtime_error("BankedStrings thunk area is not uninitialized");
-	}
+	constexpr char MSGEX_LOAD_FIXUP[]{ "msgex-load" };
+	constexpr char MSGEX_NEXTCHAR_FIXUP[]{ "msgex-next" };
 
 	void copy_string_bank_code(const fe::Config& config, std::vector<byte>& rom) {
 		constexpr std::size_t BANK_SIZE{ 0x4000 };
@@ -71,8 +49,7 @@ namespace {
 
 word fh::HackManager::install_BankedStrings(const fe::Config& p_config, std::vector<byte>& p_rom,
 	word cpu_addr, const fh::GeneralHack& p_hack) {
-	if constexpr (INSTALL_VERIFICATION)
-		verify_thunk_bytes(p_rom);
+	verify_combined_build("BankedStrings");
 
 	const bool sram{ p_hack.bool_or("sram", false) };
 	const bool copy_bank{ p_hack.bool_or("copy", false) };
@@ -97,11 +74,9 @@ word fh::HackManager::install_BankedStrings(const fe::Config& p_config, std::vec
 	const word messages_load_banked_addr{ code.label_addr("Messages_Load-Banked", install_addr) };
 	const word txtbox_shownextchar_addr{ code.label_addr("TextBox_ShowNextChar-Banked", install_addr) };
 
-	// update thunks
-	klib::Asm6502 thunk_code;
-	thunk_code.jmp(messages_load_banked_addr);
-	thunk_code.jmp(txtbox_shownextchar_addr);
-	thunk_code.apply_hack_and_clear(p_rom, 12, MsgLoadThunk);
+	// fix up unresolved addresses in the opcodes using this hack
+	resolve_address_fixups(MSGEX_LOAD_FIXUP, p_rom, messages_load_banked_addr);
+	resolve_address_fixups(MSGEX_NEXTCHAR_FIXUP, p_rom, txtbox_shownextchar_addr);
 
 	// copy all non-string data from the original string bank to the others
 	if (copy_bank)
@@ -116,6 +91,8 @@ word fh::HackManager::install_BankedStrings(const fe::Config& p_config, std::vec
 }
 
 word fh::HackManager::apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
+	verify_combined_build("MsgEx");
+
 	klib::Asm6502 code;
 
 	// string bank
@@ -124,11 +101,13 @@ word fh::HackManager::apply_MsgEx(const fe::Config& p_config, std::vector<byte>&
 
 	// string index
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
-	code.jsr(MsgLoadThunk);
+	code.label("@msg_load");
+	code.jsr(0xffff);
 
 	code.label("@write_loop");
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_UPDATEPORTRAITANIMATION));
-	code.jsr(NextCharThunk);
+	code.label("@nextchar");
+	code.jsr(0xffff);
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_TEXT_CONTINUEGATE));
 	code.bcc("@not_dismissed");
@@ -138,13 +117,17 @@ word fh::HackManager::apply_MsgEx(const fe::Config& p_config, std::vector<byte>&
 	code.bne("@write_loop");
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
-	if constexpr (INSTALL_VERIFICATION)
-		init_thunk_bytes(p_rom);
+	register_address_fixup(MSGEX_LOAD_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
 
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
 word fh::HackManager::apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
+	verify_combined_build("MsgNoSkipEx");
+
 	klib::Asm6502 code;
 
 	// string bank
@@ -153,24 +136,30 @@ word fh::HackManager::apply_MsgNoskipEx(const fe::Config& p_config, std::vector<
 
 	// string index
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
-	code.jsr(MsgLoadThunk);
+	code.label("@msg_load");
+	code.jsr(0xffff);
 
 	code.label("@loop");
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_UPDATEPORTRAITANIMATION));
-	code.jsr(NextCharThunk);
+	code.label("@nextchar");
+	code.jsr(0xffff);
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_TEXT_CHECK_CONTINUEGATE));
 	code.bcc("@loop");
 
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
-	if constexpr (INSTALL_VERIFICATION)
-		init_thunk_bytes(p_rom);
+	register_address_fixup(MSGEX_LOAD_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
 
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
 word fh::HackManager::apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
+	verify_combined_build("MsgPromptEx");
+
 	klib::Asm6502 code;
 
 	// string bank
@@ -179,11 +168,13 @@ word fh::HackManager::apply_MsgPromptEx(const fe::Config& p_config, std::vector<
 
 	// string index
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
-	code.jsr(MsgLoadThunk);
+	code.label("@msg_load");
+	code.jsr(0xffff);
 
 	code.label("@message_loop");
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_UPDATEPORTRAITANIMATION));
-	code.jsr(NextCharThunk);
+	code.label("@nextchar");
+	code.jsr(0xffff);
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_TEXT_QUESTION_CONTINUEGATE));
 
@@ -198,13 +189,17 @@ word fh::HackManager::apply_MsgPromptEx(const fe::Config& p_config, std::vector<
 
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
-	if constexpr (INSTALL_VERIFICATION)
-		init_thunk_bytes(p_rom);
+	register_address_fixup(MSGEX_LOAD_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
 
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
 word fh::HackManager::apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const {
+	verify_combined_build("IfMsgPromptEx");
+
 	klib::Asm6502 code;
 
 	// string bank
@@ -213,11 +208,13 @@ word fh::HackManager::apply_IfMsgPromptEx(const fe::Config& p_config, std::vecto
 
 	// string index
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
-	code.jsr(MsgLoadThunk);
+	code.label("@msg_load");
+	code.jsr(0xffff);
 
 	code.label("@message_loop");
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_UPDATEPORTRAITANIMATION));
-	code.jsr(NextCharThunk);
+	code.label("@nextchar");
+	code.jsr(0xffff);
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_TEXT_QUESTION_CONTINUEGATE));
 
@@ -229,8 +226,10 @@ word fh::HackManager::apply_IfMsgPromptEx(const fe::Config& p_config, std::vecto
 
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
 
-	if constexpr (INSTALL_VERIFICATION)
-		init_thunk_bytes(p_rom);
+	register_address_fixup(MSGEX_LOAD_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
+		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
 
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
