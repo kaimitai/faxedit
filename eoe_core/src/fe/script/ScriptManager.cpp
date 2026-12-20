@@ -295,7 +295,7 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std::vector<byte>& p_rom,
 	const std::vector<std::string>& p_asm, const fi::ScriptOpcodeInfo& p_opcode_info,
 	bool p_strict, const MessageCallback& p_message) {
-	fh::HackManager hack_mgr;
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_rom) };
 	return asm_iscripts(p_config, p_rom, p_asm, p_opcode_info, p_strict, hack_mgr, p_message);
 }
 

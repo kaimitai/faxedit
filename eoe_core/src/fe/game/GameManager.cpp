@@ -710,7 +710,6 @@ std::vector<byte> fe::game::patch_rom(
 	const MessageCallback& p_message) {
 	bool l_good{ true };
 
-	const auto general_hacks{ fh::parse_general_hacks(p_config.string_or_empty(fe::c::ID_GENERAL_HACKS)) };
 	// map from bank to [cpu addr begin, cpu addr end) for general hacks
 	std::map<byte, std::pair<std::size_t, std::size_t>> general_hack_ranges;
 
@@ -913,20 +912,10 @@ std::vector<byte> fe::game::patch_rom(
 		}
 	}
 
-	// install general hacks, if any
-	if (!general_hacks.empty()) {
-		p_hack_mgr.set_project_hacks(general_hacks);
-
-		// if the rom has, or will have, SRAM support - prepare cursor for code-from-sram
-		if (fe::ROM_Manager::is_sram_enabled(x_rom) ||
-			std::find_if(general_hacks.begin(), general_hacks.end(),
-				[](const auto& hack) {
-					return hack.get_type() == fh::GeneralHackLib::SRAM;
-				}) != general_hacks.end())
-			p_hack_mgr.init_sram_state(p_config);
-
+	// install hacks
+	if (!p_hack_mgr.get_project_hacks().empty()) {
 		for (byte bank : { 12, 14, 15 }) {
-			const auto bank_hacks{ fh::filter_general_hacks(bank, general_hacks) };
+			const auto bank_hacks{ fh::filter_general_hacks(bank, p_hack_mgr.get_project_hacks()) };
 			if (bank_hacks.empty())
 				continue;
 
@@ -973,7 +962,7 @@ std::vector<byte> fe::game::patch_rom(
 	Game& p_game,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	fh::HackManager hack_mgr;
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
 	return patch_rom(p_config, p_game, p_options, hack_mgr, p_message);
 }
 
@@ -994,7 +983,7 @@ void fe::game::patch_rom_to_file(
 	const std::string& p_filepath,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	fh::HackManager hack_mgr;
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
 	patch_rom_to_file(p_config, p_game, p_filepath, p_options, hack_mgr, p_message);
 }
 
@@ -1012,7 +1001,7 @@ std::vector<byte> fe::game::generate_ips(
 	Game& p_game,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	fh::HackManager hack_mgr;
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
 	return generate_ips(p_config, p_game, p_options, hack_mgr, p_message);
 }
 
@@ -1034,7 +1023,7 @@ void fe::game::generate_ips_to_file(
 	const std::string& p_filepath,
 	const RomPatchOptions& p_options,
 	const MessageCallback& p_message) {
-	fh::HackManager hack_mgr;
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, p_game.m_rom_data) };
 	generate_ips_to_file(p_config, p_game, p_filepath, p_options, hack_mgr, p_message);
 }
 

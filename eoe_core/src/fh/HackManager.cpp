@@ -12,6 +12,17 @@
 #include <set>
 #include <stdexcept>
 
+fh::HackManager fh::HackManager::create(const fe::Config& p_config, const std::vector<byte>& p_rom) {
+	HackManager hack_mgr;
+	const auto general_hacks{ fh::parse_general_hacks(p_config.string_or_empty(fe::c::ID_GENERAL_HACKS)) };
+	hack_mgr.set_project_hacks(general_hacks);
+
+	if (fe::ROM_Manager::is_sram_enabled(p_rom) || hack_mgr.has_project_hack(GeneralHackLib::SRAM))
+		hack_mgr.init_sram_state(p_config);
+
+	return hack_mgr;
+}
+
 void fh::HackManager::init_sram_state(const fe::Config& p_config) {
 	const word sram_addr{ get_SRAM_savefile_end_addr() };
 	const word rom_addr{ cfg_word(p_config, c::ID_SRAM_CODE_ADDR) };
@@ -7684,6 +7695,18 @@ void fh::HackManager::install_hack_surom_expansion(const fe::Config& p_config, s
 
 	// update iNES header
 	p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
+}
+
+// general hack lookup
+const std::vector<fh::GeneralHack>& fh::HackManager::get_project_hacks(void) const {
+	return m_project_hacks;
+}
+
+bool fh::HackManager::has_project_hack(fh::GeneralHackLib p_type) const {
+	return std::any_of(m_project_hacks.begin(), m_project_hacks.end(),
+		[p_type](const auto& hack) {
+			return hack.get_type() == p_type;
+		});
 }
 
 void fh::HackManager::set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists) const {

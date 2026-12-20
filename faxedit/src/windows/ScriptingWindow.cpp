@@ -250,7 +250,7 @@ void fe::MainWindow::assemble_iscripts(const fe::Config& p_config, fh::HackManag
 }
 
 void fe::MainWindow::assemble_iscripts(const fe::Config& p_config) {
-	fh::HackManager hack_mgr;
+	fh::HackManager hack_mgr{ fh::HackManager::create(p_config, m_game->m_rom_data) };
 	assemble_iscripts(p_config, hack_mgr);
 }
 

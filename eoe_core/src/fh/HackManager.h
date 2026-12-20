@@ -569,6 +569,7 @@ namespace fh {
 
 	public:
 		HackManager(void) = default;
+		static HackManager create(const fe::Config& p_config, const std::vector<byte>& p_rom);
 		void init_sram_state(const fe::Config& p_config);
 		// reserves p_size bytes at the top of sram that no sram code may use
 		word reserve_sram_top(std::size_t p_size);
@@ -597,6 +598,10 @@ namespace fh {
 			std::size_t p_cpu_addr_start, std::size_t p_cpu_addr_end, const std::vector<GeneralHack>& p_hacks,
 			const fe::Game* p_game = nullptr);
 		static void install_hack_surom_expansion(const fe::Config& p_config, std::vector<byte>& p_rom);
+
+		// general hack lookup
+		const std::vector<GeneralHack>& get_project_hacks(void) const;
+		bool has_project_hack(GeneralHackLib p_type) const;
 
 		// general state helpers
 		void set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists = true) const;
