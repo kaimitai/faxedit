@@ -913,6 +913,10 @@ std::vector<byte> fe::game::patch_rom(
 	}
 
 	// install hacks
+	// TODO: Run the installer anyway in case custom iscript opcodes need new routines to be installed
+	// in other banks, even when no standalone general hacks are attached to them (like BankedStrings)
+	// do some other sort of lookup to determine that, and allow custom opcodes to take parameters
+	// like the general hacks do
 	if (!p_hack_mgr.get_project_hacks().empty()) {
 		for (byte bank : { 12, 14, 15 }) {
 			const auto bank_hacks{ fh::filter_general_hacks(bank, p_hack_mgr.get_project_hacks()) };
@@ -939,6 +943,8 @@ std::vector<byte> fe::game::patch_rom(
 			l_dyndata_bytes += hack_report.bank_used;
 		}
 	}
+
+	p_hack_mgr.verify_address_fixups();
 
 	// bank duplication - region-specific config and not a setting
 	// must be done after all other patching has completed

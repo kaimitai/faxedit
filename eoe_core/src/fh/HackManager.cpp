@@ -7593,6 +7593,14 @@ void fh::HackManager::install_static_hack_flags_to_sram(const fe::Config& p_conf
 	code.apply_hack_and_clear(p_rom, 12, SRAM_Load_Hook);
 }
 
+// util
+void fh::HackManager::verify_combined_build(const std::string& p_txt) const {
+	if (!m_combined_build)
+		throw std::runtime_error(
+			std::format("{} requires a combined build (iScript assembly and subsequent ROM patching)", p_txt)
+		);
+}
+
 word fh::HackManager::cfg_word(const fe::Config& p_config, const std::string& p_id) {
 	return static_cast<word>(p_config.constant(p_id));
 }
@@ -7744,3 +7752,27 @@ std::optional<word> fh::HackManager::get_shared_address_or_null(const std::strin
 bool fh::HackManager::has_shared_address(const std::string& p_addr_id) const {
 	return m_shared_addresses.contains(p_addr_id);
 }
+
+void fh::HackManager::register_address_fixup(const std::string& p_name, std::size_t p_offset) const {
+	m_address_fixups[p_name].push_back(p_offset);
+}
+
+void fh::HackManager::resolve_address_fixups(const std::string& p_name, std::vector<byte>& p_rom, word p_addr) {
+	const auto it{ m_address_fixups.find(p_name) };
+
+	if (it == m_address_fixups.end())
+		return;
+
+	for (const auto offset : it->second) {
+		p_rom.at(offset) = static_cast<byte>(p_addr & 0xff);
+		p_rom.at(offset + 1) = static_cast<byte>(p_addr >> 8);
+	}
+
+	m_address_fixups.erase(it);
+}
+
+void fh::HackManager::verify_address_fixups(void) const {
+	if (!m_address_fixups.empty())
+		throw std::runtime_error("Unresolved address fixup: " + m_address_fixups.begin()->first);
+}
+

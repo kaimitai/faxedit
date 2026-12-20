@@ -120,6 +120,8 @@ namespace fh {
 		word sram_hack_addr(void) const;
 		// internal state needed for different installers to communicate address info across passes
 		mutable std::unordered_map<std::string, word> m_shared_addresses;
+		// for a symbol, all ROM file offsets which should be patched with the resolved address of the symbol
+		mutable std::unordered_map<std::string, std::vector<std::size_t>> m_address_fixups;
 
 		// whether iScript assembly and ROM patching are performed
 		// within the same build operation using this manager.
@@ -616,7 +618,13 @@ namespace fh {
 		std::optional<word> get_shared_address_or_null(const std::string& p_addr_id) const;
 		bool has_shared_address(const std::string& p_addr_id) const;
 
+		// fixup helpers
+		void register_address_fixup(const std::string& p_name, std::size_t p_offset) const;
+		void resolve_address_fixups(const std::string& p_name, std::vector<byte>& p_rom, word p_addr);
+		void verify_address_fixups(void) const;
+
 		// util
+		void verify_combined_build(const std::string& p_txt) const;
 		static word cfg_word(const fe::Config& p_config, const std::string& p_id);
 		static byte cfg_byte(const fe::Config& p_config, const std::string& p_id);
 	};
