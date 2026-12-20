@@ -241,6 +241,7 @@
     <ClCompile Include="src\fh\HackManager.cpp" />
     <ClCompile Include="src\fh\HackPlacement.cpp" />
     <ClCompile Include="src\fh\ItemSpriteBehaviorHack.cpp" />
+    <ClCompile Include="src\fh\ManaBurnHack.cpp" />
     <ClCompile Include="src\fh\PermaDoorHack.cpp" />
     <ClCompile Include="src\fh\BuildingScreenConfigHack.cpp" />
     <ClCompile Include="src\fh\SramHack.cpp" />

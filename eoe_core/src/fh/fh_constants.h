@@ -59,7 +59,9 @@ namespace fh {
 		constexpr word Player_HandleTouchItem_JSR_Player_PickUp{ 0x88fe };
 		constexpr word Player_CheckHandlePressUpOnNPC_STA_CurrentSprite_Value{ 0x8988 };
 		constexpr word Player_HandleTouchTrigger_STA_CurrentSprite_Value{ 0x89f2 };
+		constexpr word Player_ApplyDamage_JMP_ReduceHP{ 0x8ad4 };
 		constexpr word SPRITE_GETBOUNDS_MASKMAN{ 0x8a75 };
+		constexpr word Player_ApplyDamage_LDA_Damage{ 0x8a7c };
 		constexpr word SpriteBehavior_MattockDroppedFromRipasheiku_LDA_Quests{ 0xa3f4 };
 		constexpr word SpriteBehavior_BattleSuit_CheckForBosses{ 0xa379 };
 		constexpr word SpriteBehavior_BattleHelmet_CheckForBosses{ 0xa3a9 };
@@ -89,6 +91,7 @@ namespace fh {
 		constexpr word BscriptPtrTable{ 0xad2d };
 		constexpr word SpriteBoundingBoxTable{ 0xb273 };
 		constexpr word SpriteTypeTable{ 0xb544 };
+		constexpr word SpriteDamageTable{ 0xb6d7 };
 		constexpr word PlayerDeath_ResetSelectedItemState_STA_CurrentShield{ 0xb7cc };
 		constexpr word Player_DrawWeapon{ 0xb7d6 };
 		constexpr word Maybe_Player_CalcAnimFrame{ 0xb927 };

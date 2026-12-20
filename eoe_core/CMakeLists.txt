@@ -159,6 +159,7 @@ add_library(eoe_core STATIC
     src/fh/ExtraTitleScreenChrHack.cpp
     src/fh/DynamicTilemapChanges.cpp
     src/fh/ItemSpriteBehaviorHack.cpp
+    src/fh/ManaBurnHack.cpp
 
     # fv
     src/fv/MiscWriter.cpp

@@ -19,6 +19,7 @@ namespace fh {
 		SRAM, BugFixes, ItemScripts, PermaDoors, OintmentFix, FlagDoorRequirements,
 		BuildingScreenConfig, OtherWorldTransPal2Mus, BankedStrings, Misc,
 		PushBlockScript, ExtraTitleScreenChr, EnemyScripts, ItemSpriteBehavior,
+		ManaBurn,
 		AtlasDevFrameScheduler, AtlasDevDayNightCycle, AtlasDevInfectedTint,
 		AtlasDevTimeOfDay, AtlasDevJumpControl, AtlasDevFallControl,
 		AtlasDevStatusWard,

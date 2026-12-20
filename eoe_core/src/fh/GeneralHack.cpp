@@ -26,6 +26,7 @@ namespace {
 		fh::GeneralHackLib::BossLockedItems, fh::GeneralHackLib::ConditionalScript,
 		fh::GeneralHackLib::OintmentFix, fh::GeneralHackLib::EnemyScripts,
 		fh::GeneralHackLib::ItemSpriteBehavior, fh::GeneralHackLib::FlexibleItems,
+		fh::GeneralHackLib::ManaBurn,
 		fh::GeneralHackLib::AtlasDevSirGawaineControl, fh::GeneralHackLib::AtlasDevWolfmanControl,
 		fh::GeneralHackLib::AtlasDevMaskmanControl,
 		fh::GeneralHackLib::AtlasDevHornetControl,
@@ -184,6 +185,7 @@ namespace {
 		{ fh::GeneralHackLib::ExtraTitleScreenChr, { "file", "data", "sram" }},
 		{ fh::GeneralHackLib::EnemyScripts, { "sram" }},
 		{ fh::GeneralHackLib::ItemSpriteBehavior, { "data", "behavior_id", "assign_scripts", "sram" }},
+		{ fh::GeneralHackLib::ManaBurn,{ "data", "sram" }},
 	};
 
 	void validate_general_hack_params(fh::GeneralHackLib p_type,
