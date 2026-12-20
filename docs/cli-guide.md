@@ -33,6 +33,7 @@ eoe-cli.exe xproj "C:\Faxanadu Project\faxanadu.nes" "C:\Faxanadu Project\faxana
 
 * [Usage](#usage)
 * [Project Builds](#project-builds)
+  * [Assembling iScripts During Project Builds](#assembling-iscripts-during-project-builds)
   * [Skipping Patch Subsystems](#skipping-patch-subsystems)
 * [Scripts](#scripts)
   * [IScripts](#iscripts)
@@ -93,6 +94,20 @@ eoe-cli bproj faxanadu.xml build.nes -s faxanadu.nes
         ▼
     build.nes
 ```
+
+### Assembling iScripts During Project Builds
+
+The `--iscript` (`-iscript`) option assembles an iScript file before patching the ROM, as part of the same build operation:
+
+```text
+eoe-cli bproj faxanadu.xml build.nes -s faxanadu.nes -iscript iscript.asm
+```
+
+This is the recommended way to build projects that include iScript modifications. Custom iScript opcodes and general hacks may need to share information during installation, which is only possible when both operations are performed as part of the same build.
+
+Standalone iScript assembly (`b`) is still supported and useful when working exclusively with scripts. However, assembling iScripts and patching the ROM in separate operations may not work with features that have dependencies between the two stages.
+
+The equivalent option in the GUI is the `iScripts` checkbox under `Settings > Advanced > Build Existing Script Files When Patching ROM`, which is enabled by default.
 
 ### Skipping Patch Subsystems
 
