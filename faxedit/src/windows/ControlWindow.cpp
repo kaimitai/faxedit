@@ -53,7 +53,8 @@ void fe::MainWindow::patch_nes_rom(bool p_in_place) {
 	try {
 		const auto tmp_config{ hot_reload_config() };
 
-		fh::HackManager hack_mgr{ fh::HackManager::create(tmp_config, m_game->m_rom_data) };
+		fh::HackManager hack_mgr{ fh::HackManager::create(tmp_config, m_game->m_rom_data,
+			will_assemble_iscripts()) };
 		build_scripts_for_patch(tmp_config, hack_mgr);
 
 		std::string l_out_file{ p_in_place ? m_loaded_rom_path : get_nes_path() };
@@ -146,7 +147,8 @@ void fe::MainWindow::draw_control_window(SDL_Renderer* p_rnd) {
 			try {
 				const auto tmp_config{ hot_reload_config() };
 
-				fh::HackManager hack_mgr{ fh::HackManager::create(tmp_config, m_game->m_rom_data) };
+				fh::HackManager hack_mgr{ fh::HackManager::create(tmp_config, m_game->m_rom_data,
+					will_assemble_iscripts()) };
 				build_scripts_for_patch(tmp_config, hack_mgr);
 
 				fe::game::generate_ips_to_file(tmp_config, m_game.value(), get_ips_path(),

@@ -121,6 +121,11 @@ namespace fh {
 		// internal state needed for different installers to communicate address info across passes
 		mutable std::unordered_map<std::string, word> m_shared_addresses;
 
+		// whether iScript assembly and ROM patching are performed
+		// within the same build operation using this manager.
+		// allows installers to enforce cross stage dependencies
+		bool m_combined_build;
+
 		// the project's whole general hack list, every bank group
 		std::vector<GeneralHack> m_project_hacks;
 
@@ -568,8 +573,10 @@ namespace fh {
 		std::size_t detect_screen_event_handler_count(const fe::Config& p_config, const std::vector<byte>& p_rom) const;
 
 	public:
-		HackManager(void) = default;
-		static HackManager create(const fe::Config& p_config, const std::vector<byte>& p_rom);
+		HackManager(void);
+		bool is_combined_build(void) const;
+		static HackManager create(const fe::Config& p_config, const std::vector<byte>& p_rom,
+			bool p_combined_build = false);
 		void init_sram_state(const fe::Config& p_config);
 		// reserves p_size bytes at the top of sram that no sram code may use
 		word reserve_sram_top(std::size_t p_size);

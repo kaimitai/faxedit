@@ -12,8 +12,19 @@
 #include <set>
 #include <stdexcept>
 
-fh::HackManager fh::HackManager::create(const fe::Config& p_config, const std::vector<byte>& p_rom) {
+fh::HackManager::HackManager(void) :
+	m_combined_build{ false }
+{
+}
+
+bool fh::HackManager::is_combined_build(void) const {
+	return m_combined_build;
+}
+
+fh::HackManager fh::HackManager::create(const fe::Config& p_config, const std::vector<byte>& p_rom,
+	bool p_combined_build) {
 	HackManager hack_mgr;
+	hack_mgr.m_combined_build = p_combined_build;
 	const auto general_hacks{ fh::parse_general_hacks(p_config.string_or_empty(fe::c::ID_GENERAL_HACKS)) };
 	hack_mgr.set_project_hacks(general_hacks);
 

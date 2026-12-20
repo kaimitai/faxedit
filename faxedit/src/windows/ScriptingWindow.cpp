@@ -226,6 +226,10 @@ void fe::MainWindow::draw_scripting_window(void) {
 	ImGui::End();
 }
 
+bool fe::MainWindow::will_assemble_iscripts(void) const {
+	return m_settings.m_pre_patch_iscripts && std::filesystem::exists(get_script_path("iscript", "asm"));
+}
+
 void fe::MainWindow::assemble_iscripts(const fe::Config& p_config, fh::HackManager& p_hack_mgr) {
 	const auto l_opcode_info{ fe::script::get_iscript_opcode_info(p_config) };
 
@@ -325,10 +329,8 @@ void fe::MainWindow::build_scripts_for_patch(const fe::Config& p_config,
 		if (std::filesystem::exists(get_script_path("bscript", "asm")))
 			assemble_bscripts(p_config);
 	}
-	if (m_settings.m_pre_patch_iscripts) {
-		if (std::filesystem::exists(get_script_path("iscript", "asm")))
-			assemble_iscripts(p_config, p_hack_mgr);
-	}
+	if (will_assemble_iscripts())
+		assemble_iscripts(p_config, p_hack_mgr);
 }
 
 std::filesystem::path fe::MainWindow::get_script_dir(void) const {

@@ -178,7 +178,7 @@ void fi::Cli::project_to_nes(const std::string& p_xml_filename, const std::strin
 	const auto rom{ load_rom_and_config(p_source_rom_filename) };
 	auto game{ fe::game::load_game_xml_from_file(m_config, p_xml_filename, rom, print_message) };
 
-	fh::HackManager hack_mgr{ fh::HackManager::create(m_config, game.m_rom_data) };
+	fh::HackManager hack_mgr{ fh::HackManager::create(m_config, game.m_rom_data, !m_iscript_filename.empty()) };
 
 	// if an iScript asm file was given, assemble it first and share hack manager state with rom patching
 	if (!m_iscript_filename.empty()) {
