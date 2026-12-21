@@ -104,7 +104,7 @@ namespace {
 		{ fh::GeneralHackLib::ItemPickupScripts, { "sram" }},
 		{ fh::GeneralHackLib::PoisonPickup, { "item", "sound", "script" }},
 		{ fh::GeneralHackLib::TextSpeed, { "mask", "sram" }},
-		{ fh::GeneralHackLib::BuildingScreenConfig, { "spawns", "right", "end_screen", "exit_palettes", "sram" }},
+		{ fh::GeneralHackLib::BuildingScreenConfig, { "spawns", "right", "end_screen", "exit_palettes", "exit_music", "pal2mus", "sram" }},
 		{ fh::GeneralHackLib::AtlasDevFrameScheduler, {} },
 		{ fh::GeneralHackLib::AtlasDevSpriteSpeed, { "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevPpuDrainUnroll, { "budget", "sram" } },

@@ -44,16 +44,38 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 	}
 
 	const bool install_exit_palettes{ p_hack.has_param("exit_palettes") };
-	std::vector<byte> exit_palettes;
+	const bool pal2mus{ p_hack.bool_or("pal2mus", false) };
+	const bool install_exit_music{ p_hack.has_param("exit_music") || pal2mus };
 
-	if (install_exit_palettes) {
+	std::vector<byte> exit_palettes, exit_music;
+
+	if (install_exit_palettes || install_exit_music) {
 		if (!p_game)
-			throw std::runtime_error("BuildingScreenConfig requires game data when using parameter exit_palettes");
+			throw std::runtime_error("BuildingScreenConfig requires game data when configuring exit palettes or music");
+	}
 
+	if (install_exit_palettes || pal2mus) {
 		for (const auto& spawn : p_game->m_spawn_locations)
-			exit_palettes.push_back(static_cast<byte>(p_game->get_default_palette_no(spawn.m_world, spawn.m_screen)));
-		for (const auto& entry : p_hack.split_twice_bytes("exit_palettes", 2))
-			exit_palettes.at(entry.at(0)) = entry.at(1);
+			exit_palettes.push_back(static_cast<byte>(
+				p_game->get_default_palette_no(spawn.m_world, spawn.m_screen)));
+
+		if (install_exit_palettes)
+			for (const auto& entry : p_hack.split_twice_bytes("exit_palettes", 2))
+				exit_palettes.at(entry.at(0)) = entry.at(1);
+	}
+
+	if (install_exit_music) {
+		for (const auto& spawn : p_game->m_spawn_locations)
+			exit_music.push_back(static_cast<byte>(
+				p_game->get_default_music_no(spawn.m_world, spawn.m_screen)));
+
+		if (pal2mus)
+			for (std::size_t i{ 0 }; i < exit_music.size(); ++i)
+				exit_music[i] = p_game->m_pal_to_music.get_music(exit_palettes.at(i)).value_or(exit_music[i]);
+
+		if (p_hack.has_param("exit_music"))
+			for (const auto& entry : p_hack.split_twice_bytes("exit_music", 2))
+				exit_music.at(entry.at(0)) = entry.at(1);
 	}
 
 	klib::Asm6502 code;
@@ -77,6 +99,12 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 		code.label("@exit_palettes");
 		for (byte palette : exit_palettes)
 			code.db(palette);
+	}
+
+	if (install_exit_music) {
+		code.label("@exit_music");
+		for (byte music : exit_music)
+			code.db(music);
 	}
 
 	if (install_directions) {
@@ -113,8 +141,9 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 	const auto set_direction_offset{ install_directions ? code.label_position("@set_direction") : 0 };
 	const auto exit_direction_offset{ install_directions ? code.label_position("@exit_direction") : 0 };
 	const auto exit_palettes_offset{ install_exit_palettes ? code.label_position("@exit_palettes") : 0 };
+	const auto exit_music_offset{ install_exit_music ? code.label_position("@exit_music") : 0 };
 
-	if (install_spawns || install_exit_palettes || install_directions) {
+	if (install_spawns || install_exit_palettes || install_exit_music || install_directions) {
 		if (sram_install)
 			hack_addr = install_sram_hack(p_rom, code);
 		else
@@ -164,6 +193,13 @@ word fh::HackManager::install_BuildingScreenConfig(const fe::Config& p_config, s
 		const word exit_palettes_addr{ static_cast<word>(exit_palettes_offset + hack_addr) };
 		code.lda_abs_x(exit_palettes_addr);
 		code.apply_hack_and_clear(p_rom, 15, ROM::Game_SpawnInTemple_LDA_OutsidePalette);
+	}
+
+	// override the saved overworld music when spawning in a building
+	if (install_exit_music) {
+		const word exit_music_addr{ static_cast<word>(exit_music_offset + hack_addr) };
+		code.lda_abs_x(exit_music_addr);
+		code.apply_hack_and_clear(p_rom, 15, ROM::Game_SpawnInTemple_LDA_OutsideMusic);
 	}
 
 	if (install_end_screen) {

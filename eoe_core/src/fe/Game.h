@@ -127,6 +127,7 @@ namespace fe {
 
 		std::size_t get_default_tileset_no(std::size_t p_chunk_no, std::size_t p_screen_no) const;
 		std::size_t get_default_palette_no(std::size_t p_chunk_no, std::size_t p_screen_no) const;
+		std::size_t get_default_music_no(std::size_t p_chunk_no, std::size_t p_screen_no) const;
 		std::size_t get_building_screen_count(void) const;
 
 		std::size_t detect_spawn_count(const fe::Config& p_config) const;

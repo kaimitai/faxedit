@@ -1361,7 +1361,7 @@ Resistance is applied after the Magical Rod damage bonus. The hack stores the re
 
 ### BuildingScreenConfig
 
-Configures which building screens are used for spawn points, the palette used when exiting a building after spawning, the direction the player faces when entering or exiting buildings, and the building screen used for the endgame sequence.
+Configures which building screens are used for spawn points, the palette and music used when exiting a building after spawning, the direction the player faces when entering or exiting buildings, and the building screen used for the endgame sequence.
 
 Spawn points can be redirected to arbitrary building screens. The palette, music, tileset, and starting position are loaded from the selected building scene's existing data.
 
@@ -1369,21 +1369,37 @@ Spawn points can be redirected to arbitrary building screens. The palette, music
 | --- | --- | --- |
 | `spawns` | `none` | Spawn point mappings in the form `spawn:screen`. Separate multiple mappings with `+` |
 | `exit_palettes` | `none` | Spawn point exit palette mappings in the form `spawn:palette`. Separate multiple mappings with `+` |
+| `exit_music` | `none` | Spawn point exit music mappings in the form `spawn:music`. Separate multiple mappings with `+` |
+| `pal2mus` | `false` | Automatically determine exit music from the exit palette using the game's palette-to-music mappings |
 | `right` | `none` | Building screen indices that should be entered facing right instead of left. Separate indices with `+` |
 | `end_screen` | `none` | Building screen index to use for the endgame return to the King's room |
 | `sram` | `false` | Add SRAM backing |
 
 If `spawns` is specified, spawn points not listed in the mappings use building screen 1 (Guru Temple/Church).
 
-When entering a building normally, the game stores the current overworld palette and restores it when exiting. When spawning in a building, however, the default palette of the destination world is used instead. The `exit_palettes` parameter allows this palette to be overridden per spawn point. Spawn points not listed in `exit_palettes` use their respective world's default palette. Normal building entry and exit behavior is unaffected.
+When entering a building normally, the game stores the current overworld palette and restores it when exiting. When spawning in a building, however, the default palette of the destination world is used instead. The `exit_palettes` parameter allows this palette to be overridden per spawn point. Spawn points not listed in `exit_palettes` use their respective world's default palette.
+
+Similarly, `exit_music` allows the music played when exiting a building after spawning to be overridden per spawn point.
+
+If `pal2mus=true`, the exit music is automatically determined using the game's palette-to-music mappings. This takes into account any palette overrides specified in `exit_palettes`. If a palette has multiple music mappings, the first matching entry is used. If no mapping exists for the palette, the default music of the spawn point's destination is used instead.
+
+The exit music is determined in the following order of precedence:
+
+1. An explicit mapping in `exit_music`
+2. The first matching palette-to-music mapping, if `pal2mus=true`
+3. The default music of the spawn point's destination world and screen
+
+The `pal2mus` parameter can be used without specifying either `exit_palettes` or `exit_music`. The palette-to-music mappings are resolved when patching the ROM, rather than at runtime.
+
+The exit palette and music overrides only apply when spawning in a building, whether after death or when loading a saved game. Normal building entry and exit behavior is unaffected.
 
 By default, the player faces left when entering buildings and right when exiting. Screens listed in `right` reverse this behavior: the player enters facing right and exits facing left. The same rules apply when spawning in a temple.
 
 If `end_screen` is specified, the endgame sequence uses the selected building screen's palette, music, tileset, and starting position instead of the hardcoded values. The facing direction also follows `right`, although the scripted movement during the endgame may override it.
 
-The `spawns`, `exit_palettes`, `right`, and `end_screen` parameters can be used independently. If a parameter is omitted, the corresponding vanilla behavior is preserved.
+The `spawns`, `exit_palettes`, `exit_music`, `pal2mus`, `right`, and `end_screen` parameters can be used independently. If neither `exit_music` nor `pal2mus=true` is specified, the vanilla exit music behavior is preserved. Similarly, omitting the other overrides preserves their corresponding vanilla behavior.
 
-`BuildingScreenConfig spawns=0:5+1:6+2:0 exit_palettes=1:12+2:15 right=0+6 end_screen=0 sram=true`
+`BuildingScreenConfig spawns=0:5+1:6+2:0 exit_palettes=1:12+2:15 exit_music=2:5 pal2mus=true right=0+6 end_screen=0 sram=true`
 
 In this example:
 
@@ -1393,6 +1409,8 @@ In this example:
 - All other spawn points use screen 1
 - When exiting a building after spawning at spawn point 1 or 2, palette 12 or 15 is used, respectively
 - All other spawn points use their respective world's default exit palette
+- Spawn point 2 uses music 5 when exiting the building
+- All other spawn points use music determined by their exit palette, falling back to the default music if no mapping exists
 - Building screens 0 and 6 are entered facing right and exited facing left
 - The endgame sequence uses building screen 0
 - The hack's runtime code and tables are stored in SRAM
@@ -1402,6 +1420,18 @@ To override exit palettes without changing any other building or spawn behavior:
 `BuildingScreenConfig exit_palettes=2:15+4:0`
 
 In this example, spawn point 2 uses exit palette 15 and spawn point 4 uses exit palette 0. All other behavior is unchanged.
+
+To automatically select exit music based on the exit palettes:
+
+`BuildingScreenConfig exit_palettes=2:15+4:0 pal2mus=true`
+
+This applies the same palette overrides as the previous example, but also determines the exit music for all spawn points using the game's palette-to-music mappings.
+
+To override exit music without changing exit palettes or any other building or spawn behavior:
+
+`BuildingScreenConfig exit_music=2:5+4:3`
+
+In this example, spawn point 2 uses exit music 5 and spawn point 4 uses exit music 3. All other spawn points use their default music.
 
 ---
 

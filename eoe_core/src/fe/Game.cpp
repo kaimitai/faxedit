@@ -1081,6 +1081,13 @@ std::size_t fe::Game::get_default_palette_no(std::size_t p_chunk_no, std::size_t
 		return m_chunks.at(p_chunk_no).m_scene.m_palette;
 }
 
+std::size_t fe::Game::get_default_music_no(std::size_t p_chunk_no, std::size_t p_screen_no) const {
+	if (p_chunk_no == c::CHUNK_IDX_BUILDINGS)
+		return m_building_scenes.at(p_screen_no).m_music;
+	else
+		return m_chunks.at(p_chunk_no).m_scene.m_music;
+}
+
 std::size_t fe::Game::get_building_screen_count(void) const {
 	return m_chunks.at(c::CHUNK_IDX_BUILDINGS).m_screens.size();
 }
