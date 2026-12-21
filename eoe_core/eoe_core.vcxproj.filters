@@ -857,5 +857,8 @@
     <ClCompile Include="src\fh\ManaBurnHack.cpp">
       <Filter>Source Files\fh</Filter>
     </ClCompile>
+    <ClCompile Include="src\fh\MagicResistanceHack.cpp">
+      <Filter>Source Files\fh</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

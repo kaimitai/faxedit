@@ -41,6 +41,9 @@ namespace fh {
 		constexpr word GameLoop_RunScreenEventHandlers{ 0xef4b };
 
 		// bank 14 addresses
+		constexpr word Player_HitEnemyWithMagic_CheckMagicType{ 0x81d5 };
+		constexpr word Player_HitEnemyWithMagic_NotDeluge{ 0x81d9 };
+		constexpr word Player_HitEnemyWithMagic_ReduceEnemyHP{ 0x81fd };
 		constexpr word HitEnemyWithMagic_JMP_BossDeath{ 0x8227 };
 		constexpr word HitEnemyWithMagic_JMP_EnemyDeath{ 0x822a };
 		constexpr word Sprite_CalcDistanceXToPlayer{ 0x82f8 };
@@ -303,8 +306,11 @@ namespace fh {
 
 	namespace RAM {
 		constexpr byte ZP_Temp00{ 0x00 };
-		constexpr byte ZP_Temp_Addr_L{ 0x02 };
-		constexpr byte ZP_Temp_Addr_U{ 0x03 };
+		constexpr byte ZP_Temp01{ 0x01 };
+		constexpr byte ZP_Temp02{ 0x02 };
+		constexpr byte ZP_Temp_Addr_L{ ZP_Temp02 };
+		constexpr byte ZP_Temp03{ 0x03 };
+		constexpr byte ZP_Temp_Addr_U{ ZP_Temp03 };
 		constexpr byte ZP_Temp07{ 0x07 };
 		constexpr byte ZP_Temp08{ 0x08 };
 		// PPUMASK shadow copied to $2001 by the NMI.

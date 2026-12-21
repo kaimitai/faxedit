@@ -53,6 +53,7 @@ This document describes the hacks in the current library and their parameters. I
   - [FlagDoorRequirements](#flagdoorrequirements)
   - [OintmentFix](#ointmentfix)
   - [ManaBurn](#manaburn)
+  - [MagicResistance](#magicresistance)
   - [BuildingScreenConfig](#buildingscreenconfig)
   - [BankedStrings](#bankedstrings)
   - [StageDoorDirection](#stagedoordirection)
@@ -276,6 +277,7 @@ Every hack in the library, grouped by what it changes.
 | [AtlasDevStatusWard](#atlasdevstatusward) | a timed status effect pushes monsters away, or pulls them in |
 | [AtlasDevFlickerShare](#atlasdevflickershare) | two big monsters take turns when they run out of sprites |
 | [ManaBurn](#manaburn) | enemies deal mana damage in addition to damage to health |
+| [MagicResistance](#magicresistance) | give enemies resistance to Deluge magic |
 
 ### Monsters
 
@@ -1318,6 +1320,42 @@ ManaBurn sugata=20
 ```
 
 The `sugata_damage` parameter of the `Misc` hack controls HP damage, while the `sugata` parameter of ManaBurn controls MP damage.
+
+---
+
+### MagicResistance
+
+Extends the game's magic resistance system to support resistance to Deluge.
+
+In the original game, enemies can have 0%, 50% or 100% resistance to Thunder, Fire, Death and Tilte. Deluge is excluded from the resistance calculation and always deals full damage.
+
+This hack allows Deluge resistance to be configured per sprite, with four possible resistance levels: 0%, 25%, 50% and 100%. The resistance calculation for the other four spells remains unchanged.
+
+| parameter | default | meaning |
+| --------- | ------- | ------- |
+| `deluge` | required | Deluge resistance mappings in the form `sprite_id:percentage`. Separate multiple mappings with `+` |
+| `sram` | `false` | Add SRAM backing |
+
+The supported resistance values are:
+
+| value | resistance |
+| ----- | ---------- |
+| `0` | No resistance |
+| `25` | Reduce damage by 25% |
+| `50` | Reduce damage by 50% |
+| `100` | Full immunity |
+
+Sprites not listed in `deluge` retain their original behavior (no Deluge resistance).
+
+The resistance values for Thunder, Fire, Death and Tilte can be edited per sprite via the [Misc interface](./scripting-guide.md#miscellaneous-data), without installing this hack.
+
+```text
+MagicResistance deluge=42:50+71:100
+```
+
+This gives sprite 42 (Monodron) 50% resistance to Deluge and sprite 71 (Zozura) full immunity.
+
+Resistance is applied after the Magical Rod damage bonus. The hack stores the resistance values in a packed lookup table using two bits per sprite.
 
 ---
 

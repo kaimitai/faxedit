@@ -448,6 +448,8 @@ namespace fh {
 			word cpu_addr, const fh::GeneralHack& p_hack);
 		word install_ManaBurn(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack& p_hack);
+		word install_MagicResistance(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const fh::GeneralHack& p_hack);
 		// bank 15
 		word install_AtlasDevFrameScheduler(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack&) const;

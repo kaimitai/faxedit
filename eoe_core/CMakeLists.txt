@@ -160,6 +160,7 @@ add_library(eoe_core STATIC
     src/fh/DynamicTilemapChanges.cpp
     src/fh/ItemSpriteBehaviorHack.cpp
     src/fh/ManaBurnHack.cpp
+    src/fh/MagicResistanceHack.cpp
 
     # fv
     src/fv/MiscWriter.cpp

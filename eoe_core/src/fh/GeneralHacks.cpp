@@ -1596,6 +1596,9 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::ManaBurn:
 			cpu_addr = install_ManaBurn(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::MagicResistance:
+			cpu_addr = install_MagicResistance(p_config, patched_rom, cpu_addr, hack);
+			break;
 		case fh::GeneralHackLib::FlagDoorRequirements:
 			cpu_addr = install_FlagDoorRequirements(p_config, patched_rom, cpu_addr, hack);
 			break;

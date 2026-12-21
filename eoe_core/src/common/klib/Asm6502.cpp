@@ -159,6 +159,7 @@ namespace {
 	constexpr byte OP_BMI{ 0x30 };
 	constexpr byte OP_SEC{ 0x38 };
 	constexpr byte OP_AND_ABS_Y{ 0x39 };
+	constexpr byte OP_LSR_ZP{ 0x46 };
 	constexpr byte OP_PHA{ 0x48 };
 	constexpr byte OP_EOR_IMM{ 0x49 };
 	constexpr byte OP_LSR_A{ 0x4a };
@@ -704,6 +705,10 @@ void klib::Asm6502::lsr_a(std::size_t count) {
 		emit(OP_LSR_A);
 }
 
+void klib::Asm6502::lsr_zp(byte p_addr) {
+	emit(OP_LSR_ZP);
+	emit(p_addr);
+}
 
 void klib::Asm6502::asl_a(std::size_t count) {
 	for (std::size_t i{ 0 }; i < count; ++i)

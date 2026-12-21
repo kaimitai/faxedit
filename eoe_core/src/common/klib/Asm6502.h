@@ -205,6 +205,7 @@ namespace klib {
 
 		//shifts
 		void lsr_a(std::size_t count = 1);
+		void lsr_zp(byte p_addr);
 		void asl_a(std::size_t count = 1);
 		void asl_abs(word p_addr);
 		void rol_a(void);
