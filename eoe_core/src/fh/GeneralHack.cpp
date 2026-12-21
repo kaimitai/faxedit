@@ -178,7 +178,7 @@ namespace {
 			"glove_xp", "ointment_xp", "sugata_damage" }},
 		{ fh::GeneralHackLib::ConditionalScript, { "trigger", "npc", "sram" }},
 		{ fh::GeneralHackLib::ItemScripts, { "data", "clear", "sram" }},
-		{ fh::GeneralHackLib::PermaDoors, { "bank", "addr", "sound", "script", "sram" }},
+		{ fh::GeneralHackLib::PermaDoors, { "bank", "addr", "sound", "sfx", "script", "sram" }},
 		{ fh::GeneralHackLib::OintmentFix, { "sugata", "poison", "sram" }},
 		{ fh::GeneralHackLib::FlagDoorRequirements, { "data", "bank", "addr", "sram" }},
 		{ fh::GeneralHackLib::BankedStrings, { "copy", "sram" }},

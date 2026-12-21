@@ -1131,6 +1131,7 @@ Keeps doors unlocked after they have been opened with a key. An alternative to t
 | `bank`    | 15               | Which bank to install the majority of the hack in     |
 | `addr`    | none, calculated | Which CPU address in that bank to install the hack in |
 | `sound`   | `false`          | Play the vanilla unlock sound when reusing an already unlocked door |
+| `sfx`     | `none`           | Sound effect ID to play when reusing an already unlocked door. Overrides `sound` |
 | `script`  | `$ff (disabled)` | iScript to run when entering an already unlocked door |
 | `sram`    | `false`          | Add SRAM backing |
 
@@ -1140,11 +1141,17 @@ Bank 9 is a good choice for vanilla ROMs, while expanded ROMs can use one of the
 
 If `addr` is not given for another bank, free space will be automatically deduced, if possible. `addr` is ignored when using bank 15.
 
+By default, no sound effect is played when entering a previously unlocked door. Setting `sound=true` plays the vanilla unlock sound (SFX 6). Alternatively, the `sfx` parameter can be used to specify a custom sound effect ID. Specifying `sfx` implicitly enables sound playback, regardless of the value of `sound`. The sound played when first unlocking a door is unaffected.
+
 The optional `script` parameter runs an iScript when entering a previously unlocked door. This allows custom dialogue or events to occur when revisiting a door, without requiring the player to unlock it again. The script does not run when the door is first unlocked.
 
 ```text
 PermaDoors bank=28 sound=true
 ```
+
+To play sound effect 9 (coin pickup) instead of the vanilla unlock sound when reusing an already unlocked door while also enabling SRAM-backing:
+
+`PermaDoors sfx=9 sram=true`
 
 Works with [AtlasDevSmartKeys](#atlasdevsmartkeys) when PermaDoors is listed first: a door opened with a carried key is then remembered like any other.
 

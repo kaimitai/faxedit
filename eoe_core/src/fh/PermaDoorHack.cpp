@@ -249,7 +249,7 @@ namespace {
 	}
 
 	klib::Asm6502 make_PermaDoors_Trampolines(word main_entry_addr, const fe::Config& p_config,
-		byte bank, bool sound, byte script, bool sram) {
+		byte bank, bool sound, byte sfx, byte script, bool sram) {
 		klib::Asm6502 code;
 
 		code.label("@set_flag_trampoline");
@@ -273,16 +273,21 @@ namespace {
 			code.db(12);
 			code.dw(fh::ROM::IScripts_Begin - 1);
 		}
-		if (sound) {
-			code.jsr(fh::ROM::Game_UnlockDoorWithSoundEffect);
-			code.lda_imm(0x00); // restore vanilla success return: A=0, Z=1
-			code.rts();
+
+		if (sound && sfx == 6) {
+			code.jsr(fh::ROM::Game_UnlockDoorWithSoundEffect); // sets DoorKeyRequirement=0
+			code.lda_imm(0x00);
 		}
 		else {
+			if (sound) {
+				code.lda_imm(sfx);
+				code.jsr(fh::ROM::Sound_PlayEffect);
+			}
 			code.lda_imm(0x00);
 			code.sta_abs(fh::RAM::DoorKeyRequirement);
-			code.rts();
 		}
+
+		code.rts();
 
 		code.label("@locked");
 		// door still locked, let vanilla handle it
@@ -327,7 +332,8 @@ word fh::HackManager::install_PermaDoors(const fe::Config& p_config, std::vector
 				p_hack.get_word("addr") :
 				fe::ROM_Manager::find_trailing_free_cpu_addr(p_rom, bank, 0xff, 16)
 	};
-	const bool sound{ p_hack.bool_or("sound", false) };
+	const bool sound{ p_hack.has_param("sfx") || p_hack.bool_or("sound", false) };
+	const byte sfx{ p_hack.byte_or("sfx", 6) };
 	const byte script{ p_hack.byte_or("script", 0xff) };
 
 	word main_entry_addr{};
@@ -346,7 +352,7 @@ word fh::HackManager::install_PermaDoors(const fe::Config& p_config, std::vector
 			cpu_addr = next_addr;
 	}
 
-	auto code{ make_PermaDoors_Trampolines(main_entry_addr, p_config, bank, sound, script, sram) };
+	auto code{ make_PermaDoors_Trampolines(main_entry_addr, p_config, bank, sound, sfx, script, sram) };
 
 	word set_flag_trampoline{};
 	word check_flag_trampoline{};
