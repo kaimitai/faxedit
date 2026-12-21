@@ -1341,6 +1341,7 @@ This hack allows Deluge resistance to be configured per sprite, with four possib
 | parameter | default | meaning |
 | --------- | ------- | ------- |
 | `deluge` | required | Deluge resistance mappings in the form `sprite_id:percentage`. Separate multiple mappings with `+` |
+| `push` | none | `sprite_id:0` = no spell pushes the sprite back, `sprite_id:1` = as in the original game. Separate multiple mappings with `+` |
 | `sram` | `false` | Add SRAM backing |
 
 The supported resistance values are:
@@ -1361,6 +1362,12 @@ MagicResistance deluge=42:50+71:100
 ```
 
 This gives sprite 42 (Monodron) 50% resistance to Deluge and sprite 71 (Zozura) full immunity.
+
+Deluge, Thunder and Fire push a sprite back even when it is immune to them. `push` turns that off, and doesn't change the damage:
+
+```text
+MagicResistance deluge=51:100 push=51:0
+```
 
 Resistance is applied after the Magical Rod damage bonus. The hack stores the resistance values in a packed lookup table using two bits per sprite.
 

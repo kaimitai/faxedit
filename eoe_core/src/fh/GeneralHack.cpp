@@ -188,7 +188,7 @@ namespace {
 		{ fh::GeneralHackLib::EnemyScripts, { "sram" }},
 		{ fh::GeneralHackLib::ItemSpriteBehavior, { "data", "behavior_id", "assign_scripts", "sram" }},
 		{ fh::GeneralHackLib::ManaBurn,{ "data", "sugata", "sram" }},
-		{ fh::GeneralHackLib::MagicResistance,{ "deluge", "sram" } },
+		{ fh::GeneralHackLib::MagicResistance,{ "deluge", "push", "sram" } },
 	};
 
 	void validate_general_hack_params(fh::GeneralHackLib p_type,

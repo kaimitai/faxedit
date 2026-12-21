@@ -65,6 +65,8 @@ namespace fh {
 		constexpr word Player_ApplyDamage_JMP_ReduceHP{ 0x8ad4 };
 		constexpr word SPRITE_GETBOUNDS_MASKMAN{ 0x8a75 };
 		constexpr word Player_ApplyDamage_LDA_Damage{ 0x8a7c };
+		constexpr word Sprite_CheckHitByCastMagic_LoadHitBehavior{ 0x8b3f };
+		constexpr word CAST_MAGIC_HIT_BEHAVIORS{ 0x8b7d };
 		constexpr word SpriteBehavior_MattockDroppedFromRipasheiku_LDA_Quests{ 0xa3f4 };
 		constexpr word SpriteBehavior_BattleSuit_CheckForBosses{ 0xa379 };
 		constexpr word SpriteBehavior_BattleHelmet_CheckForBosses{ 0xa3a9 };

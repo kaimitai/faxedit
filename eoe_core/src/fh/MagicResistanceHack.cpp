@@ -109,6 +109,29 @@ word fh::HackManager::install_MagicResistance(const fe::Config& p_config, std::v
 	for (byte b : resistance_table)
 		code.db(b);
 
+	// Deluge, Thunder and Fire push the sprite back. sprites with push 0 get the
+	// hit behavior of Death and Tilte, which don't
+	const bool push{ p_hack.has_param("push") };
+	if (push) {
+		code.label("@push");
+		code.lda_abs_x(RAM::EntitySlotActive);
+		for (const auto& elm : p_hack.split_twice_bytes("push", 2)) {
+			if (elm.at(1) > 1)
+				throw std::runtime_error(std::format("Invalid push value: '{}'", elm.at(1)));
+			if (elm.at(1) == 0) {
+				code.cmp_imm(elm.at(0));
+				code.beq("@no_push");
+			}
+		}
+		code.lda_abs_y(ROM::CAST_MAGIC_HIT_BEHAVIORS);
+		code.rts();
+
+		code.label("@no_push");
+		code.lda_imm(0xff);
+		code.rts();
+	}
+	const word push_addr{ push ? code.label_addr("@push", install_addr) : word{ 0 } };
+
 	word next_cpu_addr{ cpu_addr };
 
 	if (sram)
@@ -120,6 +143,11 @@ word fh::HackManager::install_MagicResistance(const fe::Config& p_config, std::v
 	code.jmp(install_addr);
 	code.nop();
 	code.apply_hack_and_clear(p_rom, 14, ROM::Player_HitEnemyWithMagic_CheckMagicType);
+
+	if (push) {
+		code.jsr(push_addr);
+		code.apply_hack_and_clear(p_rom, 14, ROM::Sprite_CheckHitByCastMagic_LoadHitBehavior);
+	}
 
 	return next_cpu_addr;
 }
