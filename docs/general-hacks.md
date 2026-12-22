@@ -1627,12 +1627,23 @@ A collection of small gameplay and quality-of-life tweaks that do not warrant th
 | `glove_xp` | `true` | Award 100 XP when picking up a Glove |
 | `ointment_xp` | `true` | Award 100 XP when picking up an Ointment |
 | `sugata_damage` | `none` | HP damage (0-255) dealt by Sugata's screen-wide flash attack (vanilla: 10) |
+| `music_title` | `none` | Music played on the title screen |
+| `music_intro` | `none` | Music played during the intro |
+| `music_outro` | `none` | Music played during the outro |
+| `music_shadow_eura` | `none` | Music played when Shadow Eura's sprite behavior is initialized |
+| `music_hourglass` | `none` | Music played when using the Hour Glass |
+| `music_death` | `none` | Music played when the player dies |
+| `music_boss` | `none` | Music played by the boss screen event handler |
+| `music_end` | `none` | Music played by the final boss killed screen event handler |
+| `music_mantra` | `none` | Music played on the mantra entry screen |
 
 Any parameter may be omitted to leave the corresponding game behavior unchanged.
 
 ```text
 Misc start_menu=true safe_hourglass=true trigger_size=16:32
 ```
+
+#### Invisible Dialogue Trigger
 
 The invisible dialogue trigger (sprite 79) has an unusually large hitbox by default. This can be inconvenient when using it for scripted events, since the player may activate the trigger from much farther away than intended. The `trigger_size` parameter lets you specify a smaller hitbox, such as `16:16` or `16:32`, depending on the intended interaction area.
 
@@ -1653,7 +1664,33 @@ To make the trigger remain stationary, remove the falling behavior:
 
 For scripted events, a smaller hitbox combined with disabled gravity generally makes the trigger easier to position and control.
 
-> The parameters allowing you to keep items after using them only apply to the vanilla use-logic. If you override any of these via general hack `ItemScripts` you need to handle preservation logic yourself by using parameter `clear=false` and deciding when to consume the items in the use-scripts themselves.
+#### Item Preservation
+
+The parameters allowing you to keep items after using them only apply to the vanilla use-logic. If you override any of these via general hack `ItemScripts`, you need to handle preservation logic yourself by using parameter `clear=false` and deciding when to consume the items in the use-scripts themselves.
+
+#### Music Overrides
+
+The `music_*` parameters allow you to override hardcoded music changes that are not controlled by the normal screen music configuration.
+
+Each parameter accepts a music track ID, or `$ff` to disable the corresponding music change entirely. Disabling a music change leaves the currently playing music unaffected by that particular music change, rather than explicitly selecting a different track.
+
+For example, to prevent Shadow Eura from overriding the music configured for the screen:
+
+```text
+Misc music_shadow_eura=$ff
+```
+
+To disable the music change when using the Hour Glass and select a different track for boss encounters:
+
+```text
+Misc music_hourglass=$ff music_boss=$05
+```
+
+Note that `music_shadow_eura` is tied to Shadow Eura's sprite behavior, not to a particular screen. The override therefore also applies if Shadow Eura is placed elsewhere in the game.
+
+Music overrides for spawning in a temple and entering the final King's room are handled by the `BuildingScreenConfig` general hack instead.
+
+> **SRAM compatibility:** The `music_mantra` parameter patches the same instructions as the `fix_intro_music` option of the `SRAM` general hack. Setting `music_mantra=$00` is equivalent to enabling `fix_intro_music`. If both options are used, the last installed hack takes precedence. It is recommended to use only one of these options.
 
 The `Misc` hack acts as a home for minor gameplay and quality-of-life changes which do not justify a dedicated hack of their own. New parameters may be added in future versions.
 

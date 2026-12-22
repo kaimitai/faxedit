@@ -966,6 +966,24 @@ void fh::HackManager::install_BugFixes(const fe::Config& p_config, std::vector<b
 
 word fh::HackManager::install_Misc(const fe::Config& p_config, std::vector<byte>& p_rom,
 	word cpu_addr, const fh::GeneralHack& p_hack) {
+
+	// lambda which checks hack param and potentially changes
+	// lda #$music_idx
+	// sta Music_Current
+	// to NOP(4) when given idx is $ff, otherwise updates #$music_idx
+	const auto set_music = [&p_hack, &p_rom](const std::string& p_param_name,
+		byte p_bank, word p_cpu_addr) -> void {
+			if (p_hack.has_param(p_param_name)) {
+				klib::Asm6502 code;
+				byte mus_idx{ p_hack.get_byte(p_param_name) };
+				if (mus_idx == 0xff)
+					code.nop(4);
+				else
+					code.lda_imm(mus_idx);
+				code.apply_hack_and_clear(p_rom, p_bank, p_cpu_addr);
+			}
+		};
+
 	const bool startmenu{ p_hack.bool_or("start_menu", false) };
 	const bool safe_hourglass{ p_hack.bool_or("safe_hourglass", false) };
 	const bool trigger_size{ p_hack.has_param("trigger_size") };
@@ -1045,6 +1063,19 @@ word fh::HackManager::install_Misc(const fe::Config& p_config, std::vector<byte>
 		code.db(p_hack.get_byte("sugata_damage"));
 		code.apply_hack_and_clear(p_rom, 14, ROM::SpriteBehavior_FlashDamage_HP);
 	}
+
+	// bank 12 music
+	set_music("music_title", 12, cfg_word(p_config, c::ID_ROM_PLAY_TITLE_MUSIC));
+	set_music("music_intro", 12, cfg_word(p_config, c::ID_ROM_PLAY_INTRO_MUSIC));
+	set_music("music_outro", 12, cfg_word(p_config, c::ID_ROM_PLAY_OUTRO_MUSIC));
+	// bank 14 music
+	set_music("music_shadow_eura", 14, ROM::SpriteBehavior_ShadowEura_SetMusic);
+	// bank 15 music
+	set_music("music_hourglass", 15, ROM::UseHourGlass_PlayMusic);
+	set_music("music_death", 15, ROM::Player_HandleDeath_PlayMusic);
+	set_music("music_boss", 15, ROM::ScreenEvents_HandleBoss_PlayMusic);
+	set_music("music_end", 15, ROM::ScreenEvents_HandleFinalBossKilled_PlayMusic);
+	set_music("music_mantra", 15, cfg_word(p_config, c::ID_ROM_STARTSCREEN_PLAYMUSIC));
 
 	return cpu_addr;
 }

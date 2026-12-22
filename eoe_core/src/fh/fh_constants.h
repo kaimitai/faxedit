@@ -67,6 +67,7 @@ namespace fh {
 		constexpr word Player_ApplyDamage_LDA_Damage{ 0x8a7c };
 		constexpr word Sprite_CheckHitByCastMagic_LoadHitBehavior{ 0x8b3f };
 		constexpr word CAST_MAGIC_HIT_BEHAVIORS{ 0x8b7d };
+		constexpr word SpriteBehavior_ShadowEura_SetMusic{ 0xa003 };
 		constexpr word SpriteBehavior_MattockDroppedFromRipasheiku_LDA_Quests{ 0xa3f4 };
 		constexpr word SpriteBehavior_BattleSuit_CheckForBosses{ 0xa379 };
 		constexpr word SpriteBehavior_BattleHelmet_CheckForBosses{ 0xa3a9 };
@@ -115,6 +116,7 @@ namespace fh {
 		constexpr word UseRedPotion_ClearItem{ 0xc53b };
 		constexpr word UseWingBoots_ClearItem{ 0xc581 };
 		constexpr word UseHourGlass_ClearItem{ 0xc5d0 };
+		constexpr word UseHourGlass_PlayMusic{ 0xc5e6 };
 		constexpr word Player_UseMattock{ 0xc616 };
 		constexpr word UseMattock_ClearItem{ 0xc64c };
 		constexpr word Game_ClearTimedItems{ 0xc6af };
@@ -185,6 +187,7 @@ namespace fh {
 		constexpr word EntityAllocate{ 0xc205 };
 		constexpr word EntityChrPass{ 0xc28d };
 		constexpr word Player_HandleDeath_JSR_ResetSelectedItemState{ 0xd91c };
+		constexpr word Player_HandleDeath_PlayMusic{ 0xd988 };
 		constexpr word Player_HandleDeath_InitGoldXP{ 0xd99a };
 		constexpr word Player_HandleDeath_Respawn{ 0xd9a0 };
 		constexpr word Game_InitStateForStartScreen_STA_CurrentStage{ 0xda71 };
@@ -261,6 +264,8 @@ namespace fh {
 		constexpr word Player_SetWeapon_CMP_BuildingsWorldNo{ 0xedf0 };
 		constexpr word GameLoop_RunScreenEventHandlers_CMP_06{ 0xef55 };
 		constexpr word GameLoop_RunScreenEventHandlers_LDA_EventTable{ 0xef5a };
+		constexpr word ScreenEvents_HandleBoss_PlayMusic{ 0xefab };
+		constexpr word ScreenEvents_HandleFinalBossKilled_PlayMusic{ 0xefd9 };
 		constexpr word Sprites_HasBoss{ 0xeff8 };
 		constexpr word Sprite_SetPlayerAppearanceAddr{ 0xf039 };
 		constexpr word Sprites_IncNextSpriteSlot{ 0xf228 };
@@ -654,11 +659,14 @@ namespace fh {
 		constexpr char ID_ROM_ADDTOINVENTORY[]{ "rom_addtoinventory" };
 		constexpr char ID_STARTSCREEN_DRAW[]{ "rom_startscreen_draw" };
 		constexpr char ID_STARTSCREEN_DRAW_JSR_CLEARALLTILEMAPS[]{ "rom_startscreen_draw_jsr_ppu_clearalltilemaps" };
+		constexpr char ID_ROM_PLAY_TITLE_MUSIC[]{ "rom_play_title_music" };
 		constexpr char ID_STARTSCREEN_DRAW_JSR_PPU_WRITETILESFROMCHRRAM[]{ "rom_startscreen_draw_jsr_ppu_writetilesfromchrram" };
 		constexpr char ID_STARTSCREEN_DEFAULTSELECTION[]{ "rom_startscreen_defaultselection" };
 		constexpr char ID_STARTSCREEN_INPUTSELECT[]{ "rom_startscreen_inputselect" };
+		constexpr char ID_ROM_PLAY_INTRO_MUSIC[]{ "rom_play_intro_music" };
 		constexpr char ID_ROM_SCENERY_LOAD_BG_TILES[]{ "rom_scenery_load_bg_tiles" };
 		constexpr char ID_ROM_INTRO_PLAY_STEPS[]{ "rom_intro_play_steps" };
+		constexpr char ID_ROM_PLAY_OUTRO_MUSIC[]{ "rom_play_outro_music" };
 
 		// bank 15 cpu addresses
 		constexpr char ID_ROM_MESSAGES_LOAD_JSR_MMC1_UPDATEROMBANK[]{ "rom_messages_load_jsr_mmc1_updaterombank" };

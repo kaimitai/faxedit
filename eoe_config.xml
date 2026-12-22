@@ -478,6 +478,9 @@
 		<const name="rom_startscreen_draw_jsr_ppu_clearalltilemaps" region="jp,en-transl" value="$a27e" />
 		<const name="rom_startscreen_draw_jsr_ppu_clearalltilemaps" region="us-rev-a,eu" value="$9eb4" />
 		<const name="rom_startscreen_draw_jsr_ppu_clearalltilemaps" value="$9e69" />
+		<const name="rom_play_title_music" region="jp,en-transl" value="$a33d" />
+		<const name="rom_play_title_music" region="us-rev-a,eu" value="$9f88" />
+		<const name="rom_play_title_music" value="$9f3d" />
 		<const name="rom_startscreen_draw_jsr_ppu_writetilesfromchrram" region="us" value="$9e80" />
 		<const name="rom_startscreen_draw_jsr_ppu_writetilesfromchrram" region="us-rev-a,eu" value="$9ecb" />
 		<const name="rom_startscreen_draw_jsr_ppu_writetilesfromchrram" region="jp,en-transl" value="$a295" />
@@ -487,12 +490,18 @@
 		<const name="rom_startscreen_inputselect" region="jp,en-transl" value="$a34a" />
 		<const name="rom_startscreen_inputselect" region="us-rev-a,eu" value="$9f95" />
 		<const name="rom_startscreen_inputselect" value="$9f4a" />
+		<const name="rom_play_intro_music" region="jp,en-transl" value="$aba3" />
+		<const name="rom_play_intro_music" region="us-rev-a,eu" value="$a7f2" />
+		<const name="rom_play_intro_music" value="$a7a7" />
 		<const name="rom_scenery_load_bg_tiles" region="jp,en-transl" value="$ab49" />
 		<const name="rom_scenery_load_bg_tiles" region="us-rev-a,eu" value="$a798" />
 		<const name="rom_scenery_load_bg_tiles" value="$a74d" />
 		<const name="rom_intro_play_steps" region="jp,en-transl" value="$accf" />
 		<const name="rom_intro_play_steps" region="us-rev-a,eu" value="$a91e" />
 		<const name="rom_intro_play_steps" value="$a8d3" />
+		<const name="rom_play_outro_music" region="jp,en-transl" value="$ad39" />
+		<const name="rom_play_outro_music" region="us-rev-a,eu" value="$a988" />
+		<const name="rom_play_outro_music" value="$a93d" />
 		<!-- bank 15 ROM cpu addresses -->
 		<const name="rom_messages_load_jsr_mmc1_updaterombank" region="jp,en-transl" value="$f50e" />
 		<const name="rom_messages_load_jsr_mmc1_updaterombank" value="$f3fe" />
