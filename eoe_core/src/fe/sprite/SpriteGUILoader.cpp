@@ -2,6 +2,25 @@
 #include "./../fe_constants.h"
 #include "common/klib/Kstring.h"
 
+namespace {
+
+	const std::vector<byte> PLACEHOLDER_CHR{
+		0x00, 0x3c, 0x7e, 0x66, 0x66, 0x66, 0x66, 0x66, 0x00, 0x3c, 0x42, 0x5a, 0x5a, 0x5a, 0x5a, 0x5a,
+		0x66, 0x3c, 0x18, 0x00, 0x3c, 0x5e, 0x46, 0x3c, 0x5a, 0x24, 0x18, 0x00, 0x3c, 0x62, 0x7a, 0x3c
+	};
+
+	bool is_empty_animation(const FrameAnimation& p_frames) {
+		for (const auto& frame : p_frames)
+			for (const auto& row : frame.tilemap)
+				for (const auto& tile : row)
+					if (tile)
+						return false;
+
+		return true;
+	}
+
+}
+
 fe::SpriteRenderOverrides fe::SpriteGUILoader::load_render_overrides(const fe::Config& p_config,
 	const fe::SpriteGfxManager& p_mgr) const {
 	std::map<std::size_t, std::set<std::size_t>> disabled_frames;
@@ -83,6 +102,12 @@ void fe::SpriteGUILoader::load_sprites_for_gui(const fe::Config& p_config,
 	// copy all banks from the manager
 	for (const auto& bank : npcs.banks)
 		banks.push_back(bank);
+	// append a shared gui only virtual chr bank for invisible sprites
+	const std::size_t placeholder_bank_idx{ banks.size() };
+	banks.push_back(ChrBank{
+		klib::NES_tile(PLACEHOLDER_CHR, 0),
+		klib::NES_tile(PLACEHOLDER_CHR, 16)
+		});
 
 	// loop over all npcs, copy their frames and apply any transform if needed
 	for (std::size_t i{ 0 }; i < SPRITE_COUNT; ++i) {
@@ -107,6 +132,17 @@ void fe::SpriteGUILoader::load_sprites_for_gui(const fe::Config& p_config,
 			add_offsets(l_frames, overrides.extra_x_offsets.at(i));
 		if (overrides.snake_stacks.contains(i))
 			stack_snake(l_frames);
+
+		// substitute a placeholder for completely empty animations
+		if (is_empty_animation(l_frames)) {
+			fe::SpriteAnimationFrame frame;
+			frame.tilemap = {
+				{ fe::SpriteFrameTile{ 0, 3, false, false } },
+				{ fe::SpriteFrameTile{ 1, 3, false, false } }
+			};
+			l_frames = { frame };
+			npc_to_bank_idx.back() = placeholder_bank_idx;
+		}
 
 		animations.push_back(l_frames);
 	}
