@@ -304,7 +304,7 @@ Every hack in the library, grouped by what it changes.
 | [AtlasDevKingGrieveControl](#atlasdevkinggrievecontrol) | King Grieve's shots, hover and rest |
 | [AtlasDevNashControl](#atlasdevnashcontrol) | Nash's hide, attack and throw |
 | [AtlasDevExecutionHoodControl](#atlasdevexecutionhoodcontrol) | Execution Hood's walk and throw |
-| [AtlasDevShadowEuraControl](#atlasdevshadoweuracontrol) | Shadow Eura's steps, rests and throws |
+| [AtlasDevShadowEuraControl](#atlasdevshadoweuracontrol) | Shadow Eura's steps, rests, throws and magic |
 
 ### Screens, palettes and music
 
@@ -3906,13 +3906,14 @@ one step at a time, throws at you on two of its steps, and stands still
 between walks. With this hack you set how many steps it walks, how long it
 stands, which two steps it throws on, and how far each moving step goes.
 `body=1` makes its box cover its whole body; the stock box misses a strip
-on the left and the top of its head. The defaults are the stock numbers,
-so the hack changes nothing until you set a value. What it throws stays as
-it is.
+on the left and the top of its head. `magic=off` lets every spell pass
+through it, so magic neither hurts it nor pushes it back. The defaults are
+the stock numbers, so the hack changes nothing until you set a value. What
+it throws stays as it is.
 
 | | |
 | --- | --- |
-| space | no free space, stock instructions rewritten in bank 14; with `flag`, up to 90 bytes of bank 15 |
+| space | no free space, stock instructions rewritten in bank 14; `magic=off` takes 11 bytes of bank 15; with `flag`, up to 106 bytes; with `sram=true`, the same in SRAM |
 | ram | none |
 | roms | US, US rev A, EU, JP |
 | switch | `flag=n`, `mode=vanilla` installs nothing |
@@ -3927,24 +3928,29 @@ it is.
 | `fire2` | `8` | the second step it throws on, 1 to 9, or 0 for no throw |
 | `step` | `8` | pixels per moving step, 1 to 16 |
 | `body` | `0` | `1` = its box covers its whole body (x+0, y-8, 48x88) |
+| `magic` | `on` | `off` = no spell hits it |
 | `flag` | none | extended flag `n`, 0 to 247: the hack is on only while the flag is set |
 | `mode` | | `vanilla` installs nothing |
+| `sram` | `false` | Add SRAM backing |
 
 `flag=n` lets a script grant or remove the behavior with `SetFlag` and
 `ClearFlag`. A clear flag, like `mode=vanilla`, is the stock behavior.
 `step` and `body` change data in the ROM, so they apply whatever the flag.
 
 Without a flag the new walk lengths, throw steps and pause are written
-straight into the stock instructions in bank 14, and no free space is used.
+straight into the stock instructions in bank 14.
 With a flag, only the instructions whose values you change are retargeted,
 to at most 90 bytes of bank 15 free space. `step` rewrites six bytes of its
 step table and `body=1` its four box bytes. At the default values nothing is
 written.
 
+`MagicResistance` can stop Deluge and the push, but the spell still hits.
+
 ```
 AtlasDevShadowEuraControl walk=10 pause=60
 AtlasDevShadowEuraControl fire1=2 fire2=6 step=12
 AtlasDevShadowEuraControl body=1 flag=16
+AtlasDevShadowEuraControl magic=off
 ```
 
 <hr>

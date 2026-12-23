@@ -536,7 +536,7 @@ namespace fh {
 		word install_AtlasDevExecutionHoodControl(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack&) const;
 		word install_AtlasDevShadowEuraControl(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
-			const fh::GeneralHack&) const;
+			const fh::GeneralHack&);
 		word install_AtlasDevVerticalScroll(const fe::Config&, std::vector<byte>& p_rom, word cpu_addr,
 			const fh::GeneralHack&);
 		word install_AtlasDevFaxOptions(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,

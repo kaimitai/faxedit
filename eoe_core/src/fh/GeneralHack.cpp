@@ -150,7 +150,7 @@ namespace {
 		{ fh::GeneralHackLib::AtlasDevKingGrieveControl, { "shots", "hover", "rest", "body", "flag", "mode" } },
 		{ fh::GeneralHackLib::AtlasDevNashControl, { "hide", "windup", "attack", "throw", "flag", "mode" } },
 		{ fh::GeneralHackLib::AtlasDevExecutionHoodControl, { "walk", "length", "pause", "flag", "mode" } },
-		{ fh::GeneralHackLib::AtlasDevShadowEuraControl, { "walk", "pause", "fire1", "fire2", "step", "body", "flag", "mode" } },
+		{ fh::GeneralHackLib::AtlasDevShadowEuraControl, { "walk", "pause", "fire1", "fire2", "step", "body", "magic", "flag", "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevVerticalScroll, { "up", "down", "flip", "bias", "flag", "enemies", "bank", "addr", "sram", "mode" } },
 		{ fh::GeneralHackLib::AtlasDevFaxOptions, { "bank", "addr", "sram" } },
 		{ fh::GeneralHackLib::AtlasDevWindowFrame, { "style", "band", "corner", "diamond", "tl", "top", "tr", "side", "bl", "br" } },
