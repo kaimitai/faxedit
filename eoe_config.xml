@@ -19,21 +19,21 @@
 			<!-- look for "RANDUMIZER" -->
 			<signature no="0" offset="0x31ddc" values="$f1,$e0,$ed,$e3,$f4,$ec,$e8,$f9,$e4,$f1" />
 		</region>
-		<region name="us-512" file_size="524304" compatible_regions="512,us">
+		<region name="us-512" crc32="$815dea4a" file_size="524304" compatible_regions="512,us">
 			<!-- look for address of script ptr table (lo bytes start) -->
 			<signature no="0" offset="0x3025d" values="$6b,$9f" />
 		</region>
 		<!-- look for addresses of script (lo bytes start) and music ptr table -->
-		<region name="us-rev-a-512" file_size="524304" compatible_regions="512,us-rev-a">
+		<region name="us-rev-a-512" crc32="$5fb34f6c" file_size="524304" compatible_regions="512,us-rev-a">
 			<signature no="0" offset="0x3025d" values="$b6,$9f" />
 			<signature no="1" offset="0x14096" values="$fa,$8e" />
 		</region>
 		<!-- look for address of script ptr table (lo bytes start) -->
-		<region name="eu-512" file_size="524304" compatible_regions="512,eu">
+		<region name="eu-512" crc32="$c41ffad9" file_size="524304" compatible_regions="512,eu">
 			<signature no="0" offset="0x3025d" values="$b6,$9f" />
 		</region>
 		<!-- look for address of script ptr table (lo bytes start) -->
-		<region name="jp-512" file_size="524304" compatible_regions="512,jp">
+		<region name="jp-512" crc32="$b9577cd4" file_size="524304" compatible_regions="512,jp">
 			<signature no="0" offset="0x3025d" values="$67,$a3" />
 		</region>
 		<!-- vanilla regions -->
