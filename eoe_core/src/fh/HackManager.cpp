@@ -521,7 +521,7 @@ word fh::HackManager::apply_RunScreenHandler(const fe::Config& p_config, std::ve
 // runs the custom tilemap changes for a given flag whether or not that flag is set, and whether or not
 // the screen event handler is enabled for the current screen at all
 word fh::HackManager::apply_ApplyTilemapChanges(const fe::Config& p_config, std::vector<byte>& p_rom,
-	word cpu_addr) const {
+	word cpu_addr) {
 	klib::Asm6502 code;
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
@@ -7781,7 +7781,7 @@ bool fh::HackManager::has_script_opcode(fh::HackLib p_type) const {
 		});
 }
 
-void fh::HackManager::set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists) const {
+void fh::HackManager::set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists) {
 	const auto [it, inserted] { m_shared_addresses.try_emplace(p_addr_id, p_addr) };
 
 	if (!inserted) {
@@ -7806,7 +7806,7 @@ bool fh::HackManager::has_shared_address(const std::string& p_addr_id) const {
 	return m_shared_addresses.contains(p_addr_id);
 }
 
-void fh::HackManager::register_address_fixup(const std::string& p_name, std::size_t p_offset) const {
+void fh::HackManager::register_address_fixup(const std::string& p_name, std::size_t p_offset) {
 	m_address_fixups[p_name].push_back(p_offset);
 }
 

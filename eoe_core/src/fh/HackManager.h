@@ -125,9 +125,9 @@ namespace fh {
 		word install_sram_hack(std::vector<byte>& p_rom, klib::Asm6502& p_code);
 		word sram_hack_addr(void) const;
 		// internal state needed for different installers to communicate address info across passes
-		mutable std::unordered_map<std::string, word> m_shared_addresses;
+		std::unordered_map<std::string, word> m_shared_addresses;
 		// for a symbol, all ROM file offsets which should be patched with the resolved address of the symbol
-		mutable std::unordered_map<std::string, std::vector<std::size_t>> m_address_fixups;
+		std::unordered_map<std::string, std::vector<std::size_t>> m_address_fixups;
 
 		// whether iScript assembly and ROM patching are performed
 		// within the same build operation using this manager.
@@ -162,7 +162,7 @@ namespace fh {
 		word apply_RunScreenHandler(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr) const;
 		word apply_ApplyTilemapChanges(const fe::Config& p_config, std::vector<byte>& p_rom,
-			word cpu_addr) const;
+			word cpu_addr);
 		word apply_GetXP(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_IfWorld(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const;
 		word apply_IfScreen(std::vector<byte>& p_rom, word cpu_addr, word helper_if_a_equals_addr) const;
@@ -185,10 +185,10 @@ namespace fh {
 			word cpu_addr, word helper_load_word_addr) const;
 		word apply_Respawn(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr) const;
-		word apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
-		word apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
-		word apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
-		word apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
+		word apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
+		word apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
+		word apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
 		word apply_ClearSelectedItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_ShowItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_GetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
@@ -636,13 +636,13 @@ namespace fh {
 		bool has_script_opcode(HackLib p_type) const;
 
 		// general state helpers
-		void set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists = true) const;
+		void set_shared_address(const std::string& p_addr_id, word p_addr, bool p_throw_if_exists = true);
 		word get_shared_address(const std::string& p_addr_id) const;
 		std::optional<word> get_shared_address_or_null(const std::string& p_addr_id) const;
 		bool has_shared_address(const std::string& p_addr_id) const;
 
 		// fixup helpers
-		void register_address_fixup(const std::string& p_name, std::size_t p_offset) const;
+		void register_address_fixup(const std::string& p_name, std::size_t p_offset);
 		void resolve_address_fixups(const std::string& p_name, std::vector<byte>& p_rom, word p_addr);
 		void verify_address_fixups(void) const;
 
