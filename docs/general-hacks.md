@@ -55,7 +55,6 @@ This document describes the hacks in the current library and their parameters. I
   - [ManaBurn](#manaburn)
   - [MagicResistance](#magicresistance)
   - [BuildingScreenConfig](#buildingscreenconfig)
-  - [BankedStrings](#bankedstrings)
   - [StageDoorDirection](#stagedoordirection)
   - [PushBlockScript](#pushblockscript)
   - [ExtraTitleScreenChr](#extratitlescreenchr)
@@ -160,7 +159,6 @@ For example:
       FastStart gold=56667 ring_of_elf=true sram=true
       OintmentFix sugata=true sram=true
       BossLockedItems enemies=false sram=true
-      BankedStrings copy=false sram=true
       FlexibleItems price=5000 wep_indoors=true sram=true
   </string>
 ```
@@ -333,7 +331,6 @@ Every hack in the library, grouped by what it changes.
 | [PushBlockScript](#pushblockscript) | pushing a block runs an iScript |
 | [AtlasDevPreventTextbox](#atlasdevpreventtextbox) | scripts that run without a textbox |
 | [AtlasDevTriggerLayer](#atlasdevtriggerlayer) | scripts that run when a condition holds on a screen |
-| [BankedStrings](#bankedstrings) | message text in several banks |
 | [TextSpeed](#textspeed) | text speed |
 | [AtlasDevWindowFrame](#atlasdevwindowframe) | the frame around dialogue boxes, shops and menus |
 
@@ -1447,43 +1444,6 @@ To override exit music without changing exit palettes or any other building or s
 `BuildingScreenConfig exit_music=2:5+4:3`
 
 In this example, spawn point 2 uses exit music 5 and spawn point 4 uses exit music 3. All other spawn points use their default music.
-
----
-
-### BankedStrings
-
-Adds support for storing message text in multiple ROM banks, allowing projects to exceed the limits of the vanilla string bank.
-
-This hack is required whenever any of the extended message opcodes are used. Without it, those opcodes will not function correctly.
-
-See [Advanced Modding - Banked String Opcodes](./advanced-modding.md#banked-string-opcodes) for details on the extended message opcodes.
-
-| parameter | default | meaning |
-| --------- | ------- | ------- |
-| `copy` | `false` | Copy all non-string data from the original string bank into all configured string banks |
-| `sram` | `false` | Add SRAM backing |
-
-```text
-BankedStrings copy=true
-```
-
-In this example:
-
-- Support for banked message strings is installed
-- Additional string banks inherit the non-string data from the original string bank
-
-This hack *must* be installed when using any of the following extended message opcodes:
-
-- `MsgEx`
-- `MsgNoskipEx`
-- `MsgPromptEx`
-- `IfMsgPromptEx`
-
-These opcodes behave similarly to their vanilla counterparts, but allow messages to be loaded from banks other than the original string bank.
-
-The `copy` parameter is needed if using a custom ROM which has a string handler running in the same bank as the string data, such as the Translation Hack.
-
-Note: For the Translation Hack and derivatives, you must also avoid using `<p>` in strings that live outside of the standard string bank, due to a bug in its string handler.
 
 ---
 

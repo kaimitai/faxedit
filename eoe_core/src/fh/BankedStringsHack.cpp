@@ -48,13 +48,8 @@ namespace {
 }
 
 word fh::HackManager::install_BankedStrings(const fe::Config& p_config, std::vector<byte>& p_rom,
-	word cpu_addr, const fh::GeneralHack& p_hack) {
-	verify_combined_build("BankedStrings");
-
-	const bool sram{ p_hack.bool_or("sram", false) };
-	const bool copy_bank{ p_hack.bool_or("copy", false) };
-
-	const word install_addr{ sram ? sram_hack_addr() : cpu_addr };
+	word cpu_addr, bool p_sram, bool p_copy_bank) {
+	const word install_addr{ p_sram ? sram_hack_addr() : cpu_addr };
 
 	klib::Asm6502 code;
 
@@ -79,10 +74,10 @@ word fh::HackManager::install_BankedStrings(const fe::Config& p_config, std::vec
 	resolve_address_fixups(MSGEX_NEXTCHAR_FIXUP, p_rom, txtbox_shownextchar_addr);
 
 	// copy all non-string data from the original string bank to the others
-	if (copy_bank)
+	if (p_copy_bank)
 		copy_string_bank_code(p_config, p_rom);
 
-	if (sram) {
+	if (p_sram) {
 		install_sram_hack(p_rom, code);
 		return cpu_addr;
 	}

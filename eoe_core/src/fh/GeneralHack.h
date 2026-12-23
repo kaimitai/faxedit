@@ -18,7 +18,7 @@ namespace fh {
 		FlexibleItems, DynamicTilesets, StageDoorDirection,
 		KillSwitch, SameWorldTransPal2Mus, FogRules, ItemPickupScripts, PoisonPickup, TextSpeed,
 		SRAM, BugFixes, ItemScripts, PermaDoors, OintmentFix, FlagDoorRequirements,
-		BuildingScreenConfig, OtherWorldTransPal2Mus, BankedStrings, Misc,
+		BuildingScreenConfig, OtherWorldTransPal2Mus, Misc,
 		PushBlockScript, ExtraTitleScreenChr, EnemyScripts, ItemSpriteBehavior,
 		ManaBurn, MagicResistance,
 		AtlasDevFrameScheduler, AtlasDevDayNightCycle, AtlasDevInfectedTint,

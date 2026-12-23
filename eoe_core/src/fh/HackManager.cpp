@@ -87,6 +87,22 @@ word fh::HackManager::reserve_sram_top(std::size_t p_size) {
 	return state.sram_limit;
 }
 
+namespace {
+
+	bool requires_banked_strings(fh::HackLib p_type) {
+		switch (p_type) {
+		case fh::HackLib::MsgEx:
+		case fh::HackLib::MsgNoskipEx:
+		case fh::HackLib::MsgPromptEx:
+		case fh::HackLib::IfMsgPromptEx:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+}
+
 // TODO: consider making table-driven if it becomes large enough
 bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	switch (p_bank) {
@@ -95,7 +111,11 @@ bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	case 14:
 		return false;
 	case 15:
-		return false;
+		return std::any_of(m_project_opcodes.begin(),
+			m_project_opcodes.end(),
+			[](const auto& entry) {
+				return requires_banked_strings(entry.type);
+			});
 	default:
 		return false;
 	}
@@ -7359,6 +7379,23 @@ word fh::HackManager::install_script_runtime_dependencies(const fe::Config& p_co
 		if (requires_runtime(c::REQ_SCRIPT_VAR_RESET))
 			cpu_addr = install_script_variable_reset(p_config, p_rom, cpu_addr, requires_runtime(c::REQ_DYNAMIC_TEXT));
 	}
+	else if (p_bank == 15) {
+		bool banked_strings{ false };
+		bool sram{ false };
+		bool copy_bank{ false };
+
+		for (const auto& entry : m_project_opcodes) {
+			if (!requires_banked_strings(entry.type))
+				continue;
+
+			banked_strings = true;
+			sram |= entry.params.bool_or("sram", false);
+			copy_bank |= entry.params.bool_or("copy", false);
+		}
+
+		if (banked_strings)
+			cpu_addr = install_BankedStrings(p_config, p_rom, cpu_addr, sram, copy_bank);
+	}
 
 	return cpu_addr;
 }
@@ -7847,16 +7884,4 @@ void fh::HackManager::require_runtime(const std::string& p_name) {
 
 bool fh::HackManager::requires_runtime(const std::string& p_name) const {
 	return m_runtime_requirements.contains(p_name);
-}
-
-void fh::HackManager::validate_script_opcode_params(const ScriptLibraryEntry& p_entry) const {
-	static const std::map<HackLib, std::set<std::string>> valid_params{};
-
-	const auto it{ valid_params.find(p_entry.type) };
-
-	for (const auto& [name, _] : p_entry.params.get_params()) {
-		if (it == valid_params.end() || !it->second.contains(name))
-			throw std::runtime_error(std::format("Unknown parameter '{}' for iScript opcode '{}'",
-				name, klib::str::enum_to_string(p_entry.type)));
-	}
 }

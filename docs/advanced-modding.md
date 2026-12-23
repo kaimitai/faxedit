@@ -928,7 +928,7 @@ The extended flags are for general use, whereas the quest flags have special mea
 
 The vanilla game stores all message text in a single ROM bank. Large projects, translations, and content-heavy mods can eventually exhaust the available space for strings.
 
-The [BankedStrings](./general-hacks.md#bankedstrings) hack removes this limitation by allowing string data to be distributed across multiple banks. Before using any of the extended string opcodes, that hack must be installed.
+The extended string opcodes remove this limitation by allowing string data to be distributed across multiple banks. The shared runtime code is installed automatically when any of these opcodes are included in the project's custom iScript opcode configuration.
 
 The ROM must be [expanded](./cli-guide.md#rom-expansion) before banked strings can be used, as free banks are needed.
 
@@ -949,9 +949,35 @@ These extended string opcodes also encode a bank number behind the scenes, so th
 
 Unlike vanilla message opcodes, the extended opcodes are not restricted to the standard string bank.
 
-The assembler automatically allocates string data to one of the configured banked-string banks. No special syntax is required in scripts.
+The assembler automatically allocates string data to one of the configured banked-string banks. No special syntax is required in scripts, and the modder does not need to manually specify which bank a string should be stored in.
 
 This allows mods to significantly increase available text capacity without changing how message scripts are written.
+
+### Installation Parameters
+
+All four extended string opcodes accept the following optional parameters in the custom iScript opcode configuration:
+
+| parameter | default | meaning |
+| --------- | ------- | ------- |
+| `copy` | `false` | Copy all non-string data from the original string bank into all configured string banks |
+| `sram` | `false` | Add SRAM backing to the shared runtime code |
+
+For example:
+
+```xml
+<string name="custom_iscript_opcodes">
+    MsgEx copy=true sram=true
+    MsgNoskipEx
+    MsgPromptEx
+    IfMsgPromptEx
+</string>
+```
+
+These parameters apply to the shared runtime rather than individual opcodes. Each parameter only needs to be enabled on one of the extended string opcodes. If any of the opcodes enables a parameter, it is enabled for the shared runtime, regardless of the order in which the opcodes are declared.
+
+The `copy` parameter is needed if using a custom ROM which has a string handler running in the same bank as the string data, such as the Translation Hack.
+
+Note: For the Translation Hack and derivatives, you must also avoid using `<p>` in strings that live outside of the standard string bank, due to a bug in its string handler.
 
 ---
 

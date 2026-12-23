@@ -1654,9 +1654,6 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::BuildingScreenConfig:
 			cpu_addr = install_BuildingScreenConfig(p_config, patched_rom, cpu_addr, hack, p_game);
 			break;
-		case fh::GeneralHackLib::BankedStrings:
-			cpu_addr = install_BankedStrings(p_config, patched_rom, cpu_addr, hack);
-			break;
 		case fh::GeneralHackLib::StageDoorDirection:
 			cpu_addr = install_StageDoorDirection(p_config, patched_rom, cpu_addr, hack);
 			break;
@@ -1878,4 +1875,21 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 
 	p_rom = std::move(patched_rom);
 	return usage;
+}
+
+void fh::HackManager::validate_script_opcode_params(const ScriptLibraryEntry& p_entry) const {
+	static const std::map<HackLib, std::set<std::string>> valid_params{
+		{ HackLib::MsgEx,{ "sram", "copy" } },
+		{ HackLib::MsgNoskipEx,{ "sram", "copy" } },
+		{ HackLib::MsgPromptEx,{ "sram", "copy" } },
+		{ HackLib::IfMsgPromptEx,{ "sram", "copy" } }
+	};
+
+	const auto it{ valid_params.find(p_entry.type) };
+
+	for (const auto& [name, _] : p_entry.params.get_params()) {
+		if (it == valid_params.end() || !it->second.contains(name))
+			throw std::runtime_error(std::format("Unknown parameter '{}' for iScript opcode '{}'",
+				name, klib::str::enum_to_string(p_entry.type)));
+	}
 }
