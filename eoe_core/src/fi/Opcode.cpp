@@ -137,12 +137,12 @@ static ParsedOpcodeDef parse_opcode_properties(const std::string& p_definition) 
 }
 
 static fi::Opcode parse_opcode_def(const std::string& p_definition,
-	std::vector<std::string>& p_required_impls,
+	std::vector<klib::ParameterizedEntry>& p_required_impls,
 	const std::map<std::string, fi::Opcode>& p_available_impls) {
 	auto parsed{ parse_opcode_properties(p_definition) };
 
 	if (parsed.impl)
-		p_required_impls.push_back(*parsed.impl);
+		p_required_impls.push_back({ *parsed.impl,{} });
 	else {
 		// once an Impl-opcode has been seen, we cannot easily allow non-Impl opcodes
 		if (!p_required_impls.empty())

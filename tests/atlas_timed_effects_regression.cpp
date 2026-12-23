@@ -290,8 +290,12 @@ void public_selection(Fixture& fixture) {
         check(klib::str::parse_enum_ci<fh::HackLib>(lower) == OPS[i], "public implementation names are case insensitive");
     }
     const auto info = fi::load_iscript_opcodes_from_config(selected, cfg.str_map("iscript_opcode_impls"));
-    check(info.required_impls == std::vector<std::string>(names.begin(), names.end()) && info.base_opcode_count == 0,
-          "public configuration selects all four implementation names");
+    std::vector<klib::ParameterizedEntry> expected_impls;
+    for (const auto& name : names)
+        expected_impls.push_back({ name,{} });
+    check(info.required_impls == expected_impls && info.base_opcode_count == 0,
+        "public configuration selects all four implementation names");
+
     for (byte i{}; i < names.size(); ++i) {
         const auto& op = info.opcodes.at(i);
         check(op.size() == std::array<unsigned, 4>{4,3,2,1}[i], "public opcode operand width");

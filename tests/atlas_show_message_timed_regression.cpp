@@ -99,7 +99,8 @@ void test_opcode() {
 	const auto info{ fi::load_iscript_opcodes_from_config(
 		opcodes, config.str_map("iscript_opcode_impls")) };
 	const auto& opcode{ info.opcodes.at(0x18) };
-	require(info.required_impls == std::vector<std::string>{ "AtlasDevShowMessageTimed" },
+	require(info.required_impls == std::vector<klib::ParameterizedEntry>{
+		{ "AtlasDevShowMessageTimed", {} } },
 		"opcode registration");
 	require(opcode.args.size() == 3 && opcode.size() == 4 &&
 		opcode.flow == fi::Flow::Continue && !opcode.ends_stream, "opcode shape");

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "common/klib/Parameters.h"
 
 using byte = unsigned char;
 
@@ -71,7 +72,7 @@ namespace fi {
 
 	struct ScriptOpcodeInfo {
 		std::map<byte, fi::Opcode> opcodes;
-		std::vector<std::string> required_impls;
+		std::vector<klib::ParameterizedEntry> required_impls;
 		std::size_t base_opcode_count{ 0 };
 	};
 

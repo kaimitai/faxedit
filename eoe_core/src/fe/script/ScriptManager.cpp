@@ -216,10 +216,10 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 		std::vector<fh::HackLib> required_libs;
 		for (const auto& impl : p_opcode_info.required_impls) {
 			try {
-				required_libs.push_back(klib::str::parse_enum_ci<fh::HackLib>(impl));
+				required_libs.push_back(klib::str::parse_enum_ci<fh::HackLib>(impl.name));
 			}
 			catch (const std::exception&) {
-				throw std::runtime_error(std::format("Unknown script implementation '{}'", impl));
+				throw std::runtime_error(std::format("Unknown script implementation '{}'", impl.name));
 			}
 		}
 

@@ -48,6 +48,8 @@ namespace klib {
 	struct ParameterizedEntry {
 		std::string name;
 		std::map<std::string, std::string> params;
+
+		bool operator==(const ParameterizedEntry&) const = default;
 	};
 
 	std::vector<ParameterizedEntry> parse_parameterized_entries(const std::string& p_str);

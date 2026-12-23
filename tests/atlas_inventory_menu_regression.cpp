@@ -81,8 +81,8 @@ void test_opcode() {
 		opcodes, config.str_map("iscript_opcode_impls")) };
 	const auto& opcode{ info.opcodes.at(0x18) };
 	require(info.base_opcode_count == 24 &&
-		info.required_impls == std::vector<std::string>{
-			"AtlasDevShowInventoryMenu" }, "opcode registration");
+		info.required_impls == std::vector<klib::ParameterizedEntry>{
+			{ "AtlasDevShowInventoryMenu", {} } }, "opcode registration");
 	require(opcode.args.empty() && opcode.size() == 1 &&
 		opcode.flow == fi::Flow::Continue && !opcode.ends_stream, "opcode shape");
 	require(klib::str::parse_enum_ci<fh::HackLib>(
