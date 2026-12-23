@@ -614,6 +614,9 @@ namespace fh {
 		std::size_t apply_tilemap_change_subsystem(const fe::Config& p_config, std::vector<byte>& p_rom,
 			const fh::TilemapChanges& tm_changes, std::optional<word> p_flag_lookup_patch_addr = std::nullopt) const;
 		std::size_t apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
+			std::size_t p_file_offset, const std::vector<ScriptLibraryEntry>& p_lib,
+			std::size_t p_base_opcode_count);
+		std::size_t apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
 			std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count);
 		fh::GeneralHackUsage install_general_hacks(const fe::Config& p_config, std::vector<byte>& p_rom, byte p_bank,
 			std::size_t p_cpu_addr_start, std::size_t p_cpu_addr_end, const std::vector<GeneralHack>& p_hacks,

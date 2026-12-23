@@ -6458,7 +6458,7 @@ word fh::HackManager::apply_AtlasDevPanCameraEx(
 // main orchestrator - injects the script routines specified by users through the configuration xml
 // and extends the scripting language itself
 std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
-	std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) {
+	std::size_t p_file_offset, const std::vector<ScriptLibraryEntry>& p_entries, std::size_t p_base_opcode_count) {
 	const std::set<HackLib> FLAG_REQUIRED{ HackLib::SetFlag, HackLib::ClearFlag, HackLib::IfFlag,
 	HackLib::SelectFlag, HackLib::SetSelectedFlag, HackLib::ClearSelectedFlag, HackLib::IfSelectedFlag,
 	HackLib::AtlasDevReadFlagToVar };
@@ -6521,6 +6521,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		var_operand_helper_addr,
 		stream_text_helper_addr,
 		receive_item_shop_logic_addr;
+
+	// extract the opcode enum values for dependency checks
+	std::vector<HackLib> p_lib;
+	p_lib.reserve(p_entries.size());
+	for (const auto& entry : p_entries)
+		p_lib.push_back(entry.type);
 
 	// check if the bitmask lookup table needs to be installed
 	if (requires_any(p_lib, BITMASK_TABLE_REQUIRED)) {
@@ -6598,7 +6604,9 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		cpu_addr = apply_helper_StreamText(p_config, p_rom, cpu_addr);
 	}
 
-	for (HackLib llib : p_lib) {
+	for (const auto& entry : p_entries) {
+		const auto llib{ entry.type };
+
 		script_impl_addresses.push_back(cpu_addr - 1);
 
 		switch (llib) {
@@ -7309,12 +7317,21 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	cpu_addr += static_cast<word>(write_script_opcode_table(p_rom, cpu_addr, script_impl_addresses));
 
 	// store the opcode defs
-	// TODO: once accept parametrized entries change to "m_project_opcodes = p_lib;"
-	m_project_opcodes.reserve(p_lib.size());
-	for (const auto& type : p_lib)
-		m_project_opcodes.push_back({ type,{} });
+	m_project_opcodes = p_entries;
 
 	return klib::Asm6502::get_file_offset(rom_addr_start.Bank, cpu_addr);
+}
+
+std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
+	std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) {
+
+	std::vector<ScriptLibraryEntry> entries;
+	entries.reserve(p_lib.size());
+
+	for (const auto& type : p_lib)
+		entries.push_back({ type,{} });
+
+	return apply_script_library(p_config, p_rom, p_file_offset, entries, p_base_opcode_count);
 }
 
 // given the extended library, check if any helpers are required
