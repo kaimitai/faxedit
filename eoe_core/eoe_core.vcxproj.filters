@@ -417,6 +417,9 @@
     <ClInclude Include="src\fe\SpriteMetadataManager.h">
       <Filter>Header Files\fe</Filter>
     </ClInclude>
+    <ClInclude Include="src\common\klib\Parameters.h">
+      <Filter>Header Files\common\klib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\common\klib\Asm6502.cpp">
@@ -859,6 +862,9 @@
     </ClCompile>
     <ClCompile Include="src\fh\MagicResistanceHack.cpp">
       <Filter>Source Files\fh</Filter>
+    </ClCompile>
+    <ClCompile Include="src\common\klib\Parameters.cpp">
+      <Filter>Source Files\common\klib</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
