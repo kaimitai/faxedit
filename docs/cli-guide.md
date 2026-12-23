@@ -383,7 +383,7 @@ ROM regions are normally detected automatically. `--region` can be used to expli
 
 ## Configuration Overrides
 
-The CLI automatically loads `eoe_config_override.xml` when present. This allows projects to define custom opcode maps, general ROM hacks, hack parameters, and other configuration overrides just as they can when using the GUI.
+The CLI automatically loads `eoe_config_override.xml` when present. This allows projects to enable custom opcodes, configure general ROM hacks, specify installation parameters, and use other configuration overrides just as they can when using the GUI.
 
 For automated builds, `eoe_config_override.xml` should normally be kept alongside the other project source files in version control as it is part of the project.
 

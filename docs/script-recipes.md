@@ -11,8 +11,9 @@ The fragments omit section headers and numeric entrypoints so several
 recipes can be combined in one file without duplicate sections or
 entrypoint numbers.
 
-Each recipe lists the opcode implementations it needs in your
-`iscript_opcodes` map (as `<entry byte="$xx" str="Impl=Name" />`).
+Each recipe lists the custom opcode implementations it requires.
+Add these to the `custom_iscript_opcodes` string in your
+`eoe_config_override.xml` if they are not already present.
 
 Extended flags persist across screen and area visits, but on an
 ordinary ROM they are cleared on game initialization and are not

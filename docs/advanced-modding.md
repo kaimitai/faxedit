@@ -59,32 +59,38 @@ A skeleton override file, ```eoe_config_override-advanced.xml```, is included in
 
 The provided file is only a starting point. It enables a representative selection of the built-in runtime opcodes, but most projects should remove unused entries, reorder them if desired, and add or replace implementations as their scripting language evolves.
 
-Think of the runtime library as a toolbox. Each ```Impl``` entry selects one tool from that toolbox. The selected tools become new script opcodes in your project's scripting language.
+Think of the runtime library as a toolbox. Each implementation listed in `custom_iscript_opcodes` selects one tool from that toolbox. The selected tools become new script opcodes in your project's scripting language.
 
-When the advanced scripting features are used, ```eoe_config_override.xml``` does more than configure the tools - it also defines the project's scripting language. The iscript_opcodes map specifies which opcodes exist, their mnemonics, argument types, and any runtime implementations they use. **The XML is no longer just configuration - it defines the project's scripting language.** When assembling iScripts through the GUI, this configuration is reloaded automatically before assembly. This makes it possible to edit the scripting language in ```eoe_config_override.xml``` and immediately assemble scripts using the new definition without restarting Echoes of Eolis.
+When the advanced scripting features are used, `eoe_config_override.xml` does more than configure the tools - it also defines the project's scripting language. The `custom_iscript_opcodes` string specifies which custom opcode implementations are available to the project.
+
+When assembling iScripts through the GUI, this configuration is reloaded automatically before assembly. This makes it possible to change the project's scripting language in `eoe_config_override.xml` and immediately assemble scripts using the new configuration without restarting Echoes of Eolis.
 
 Both the graphical editor and command-line tool use the same scripting implementation and configuration. The opcode definitions are used by both applications when assembling and disassembling scripts.
 
-The custom scripting opcodes are defined in ```iscript_opcodes``` in the configuration xml. Opcodes 0-23 define the vanilla scripting language, and should typically be left as-is. Opcodes 24 and up will be configured based on a project's needs. The opcode numbers themselves are arbitrary, but each opcode must have a unique number. The configured opcode map does not need to be dense: Echoes of Eolis automatically densifies it when loading the scripting language. However, all opcodes that specify an ```Impl``` must appear after all opcodes without an ```Impl```.
+Custom opcodes are enabled by listing their implementation names in `custom_iscript_opcodes`, one per line. Opcode numbers are assigned automatically in the order in which the implementations are listed, after the existing opcodes.
+
+Opcode implementations that support installation parameters can optionally be configured using `key=value` pairs after the implementation name, just like general hacks. These parameters configure the runtime implementation when it is installed and are separate from the arguments passed to the opcode in assembly source files. Unsupported parameters are rejected.
 
 Most advanced projects only need to:
 
-1. Enable the runtime opcode implementations they intend to use by editing or adding entries to ```iscript_opcodes``` that specify an ```Impl``` value. The ```Impl``` selects one of the built-in runtime implementations.
-2. Use the new opcodes in your assembly source files
-3. Assemble their script file as usual
+1. List the custom opcode implementations they intend to use in `custom_iscript_opcodes`.
+2. Use the new opcodes in their assembly source files.
+3. Assemble their script file as usual.
 
 The assembler automatically determines which runtime helpers are required, assembles them into free space, rebuilds the script dispatch table when necessary, and reports the amount of ROM space consumed.
 
-No manual relocation, address calculation, or runtime installation is required by the script author.
+No manual relocation, address calculation, opcode numbering, or runtime installation is required by the script author.
 
 #### Quick Setup
 
-1. Copy ```util/eoe_config_override-advanced.xml``` to your project directory and rename it to ```eoe_config_override.xml```.
-2. Open the ```iscript_opcodes``` map in this file.
-3. Leave opcode entries 0-23 unchanged. These define the vanilla scripting language.
-4. Review the example runtime opcodes starting at entry 24. Remove any you do not need, add others, or rearrange them as desired. Opcode numbers must be unique, but gaps are allowed; Echoes of Eolis automatically densifies the opcode map when it is loaded. All opcodes with an Impl must appear after all opcodes without one. **You can change the opcode set at any time later; existing assembly will continue to build as long as every opcode it uses is still defined in the map.**
-5. Use the configured mnemonics in your assembly source and assemble as usual.
+1. Copy `util/eoe_config_override-advanced.xml` to your project directory and rename it to `eoe_config_override.xml`.
+2. Locate the `custom_iscript_opcodes` string in this file.
+3. Review the example opcode implementations. Remove any you do not need, add others, or rearrange them as desired.
+4. Use the configured opcodes in your assembly source and assemble as usual.
 
+**You can change the opcode set at any time later; existing assembly source will continue to build as long as every custom opcode it uses is still enabled.** Reassemble your scripts after changing the opcode selection or order, as the assigned opcode numbers may have changed.
+
+Existing projects using the legacy `iscript_opcodes` map remain supported.
 
 ```text
  eoe_config_override.xml
@@ -152,7 +158,7 @@ The flow of the advanced features is roughly as follows.
 
 Runtime opcode implementations are configured through ```eoe_config_override.xml```.
 
-Only opcodes that specify an ```Impl``` value are implemented by the runtime library. All remaining opcodes continue to use the game's original implementations.
+Only the custom opcodes enabled by the project are installed from the runtime library. Vanilla opcodes continue to use the game's original implementations.
 
 ### Assembly Process
 
@@ -185,7 +191,7 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 
 ### Custom script opcode library reference
 
-| Impl | Arguments | Description | Example |
+| Opcode | Arguments | Description | Example |
 |------|-----------|-------------|---------|
 | SetFlag | Byte | Sets an extended flag (0-247) | SetFlag 110 ; sets flag 110 |
 | ClearFlag | Byte | Clears an extended flag (0-247) | ClearFlag 110 ; clears flag 110 |
@@ -1023,29 +1029,25 @@ of how many of the four opcodes are used.
 
 > **Note:** This can also be achieved more easily with the general hack [PermaDoors](general-hacks.md#permadoors). However, this script-based approach does not consume any bank 15 free space.
 
-We will need the following custom opcodes in ```iscript_opcodes``` in ```eoe_config_override.xml```
+We will need the following custom opcodes in the `custom_iscript_opcodes` string in `eoe_config_override.xml`:
 
 ```xml
-  <entry byte="24" str="Impl=IfSelectedFlag" />
-  <entry byte="25" str="Impl=SetSelectedFlag" />
-  <entry byte="26" str="Impl=IfWorld" />
-  <entry byte="27" str="Impl=IfScreen" />
-  <entry byte="28" str="Impl=IfDoorYX" />
-  <entry byte="29" str="Impl=JSR" />
-  <entry byte="30" str="Impl=Return" />
-  <entry byte="31" str="Impl=ForceDoor" />
-  <entry byte="32" str="Impl=SelectFlag" />
+<string name="custom_iscript_opcodes">
+    IfSelectedFlag
+    SetSelectedFlag
+    IfWorld
+    IfScreen
+    IfDoorYX
+    JSR
+    Return
+    ForceDoor
+    SelectFlag
+</string>
 ```
 
-We only specify the implementation (Impl) value, since the assembler knows the function signatures. Each opcode needs a unique byte value, but the values do not need to be contiguous; Echoes of Eolis automatically densifies the opcode map when it is loaded. All ```Impl``` entries must appear after all non-```Impl``` entries. If you want custom mnemonics that is possible too, for example:
+If the project already has a `custom_iscript_opcodes` string, simply add any missing implementations to the existing list.
 
-```xml
-<entry byte="30" str="Impl=Return,Mnemonic=Ret" />
-```
-
-would allow you to write "Ret" instead of "Return" in the asm-files. If a mnemonic is not given, it defaults to the Impl-value itself.
-
-Once these opcodes have been defined, the assembler injects their implementations into free space in bank 12 together with the script bytecode.
+Once these opcodes have been enabled, the assembler injects their implementations into free space in bank 12 together with the script bytecode.
 
 ##### High-Level Strategy
 
@@ -1342,20 +1344,27 @@ The special copy operation ```Ctrl+Shift+C``` in EoE will only copy rectangular 
 
 #### Example: Persisting Mattock-breakable blocks
 
-As a minimum we need to have the following opcodes available;
+As a minimum we need the following custom opcodes enabled in `custom_iscript_opcodes` in `eoe_config_override.xml`:
 
 ```xml
-  <entry byte="24" str="Impl=SetFlag" />
-  <entry byte="25" str="Impl=IfWorld" />
-  <entry byte="26" str="Impl=IfScreen" />
+<string name="custom_iscript_opcodes">
+    SetFlag
+    IfWorld
+    IfScreen
+</string>
 ```
 
-In practice we probably want to add many more than these, but for this example these will suffice.
+In practice we probably want to enable many more than these, but for this example these will suffice.
 
-In a real scenario we certainly want the script opcode to force the tilemap changing screen event handler to run on command.
+In a real scenario we also want to be able to force the tilemap-changing screen event handler to run on command. To do this, add `RunScreenHandler` to the list:
 
 ```xml
-  <entry byte="27" str="Impl=RunScreenHandler" />
+<string name="custom_iscript_opcodes">
+    SetFlag
+    IfWorld
+    IfScreen
+    RunScreenHandler
+</string>
 ```
 
 The normal mattock-breakable blocks are on world 1 (Trunk), screen 12.

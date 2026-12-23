@@ -62,42 +62,42 @@
 			<entry byte="10" str="Custom Requirement B" />
 		</byte_to_string_map>
 
-		<byte_to_string_map name="iscript_opcodes">
-			<!--
-					Built-in runtime library.
-
-					Remove opcodes you do not need, or add additional Impl entries.
-					Impl entries must appear after all non-Impl entries. If the opcode
-					numbers have gaps, the map becomes dense when loaded.
-					
-					Important: Vanilla opcodes occupy bytes 0-23! Use bytes 24 and up!
-					
-					The entries below are examples rather than a recommended or required set.
-			-->
-			<entry byte="24" str="Impl=IfSelectedFlag" />
-			<entry byte="25" str="Impl=SetSelectedFlag" />
-			<entry byte="26" str="Impl=IfWorld" />
-			<entry byte="27" str="Impl=IfScreen" />
-			<entry byte="28" str="Impl=IfDoorYX" />
-			<entry byte="29" str="Impl=JSR" />
-			<entry byte="30" str="Impl=Return" />
-			<entry byte="31" str="Impl=ForceDoor" />
-			<entry byte="32" str="Impl=SelectFlag" />
-			<entry byte="33" str="Impl=SetFlag" />
-			<entry byte="34" str="Impl=SetQuestFlag" />
-			<entry byte="35" str="Impl=GetXP" />
-			<entry byte="36" str="Impl=IfYX" />
-			<entry byte="37" str="Impl=IfFlag" />
-			<entry byte="38" str="Impl=RunScreenHandler" />
-			<entry byte="39" str="Impl=Die" />
-			<entry byte="40" str="Impl=AtlasDevDayNight" />
-			<entry byte="41" str="Impl=AtlasDevArmRole" />
-		</byte_to_string_map>
-
 	</byte_to_string_maps>
 
 	<!-- string overrides -->
 	<strings>
+		<!--
+					Custom iScript opcodes from the built-in runtime library.
+					Specify one opcode implementation per line, in the desired order.
+					Opcode numbers are assigned automatically after the existing opcodes.
+					Remove opcodes you do not need, or add additional implementations.
+
+					Installation parameters can be specified as key=value pairs
+					for opcode implementations that support them.
+
+					The entries below are examples rather than a recommended or required set.
+		-->
+		<string name="custom_iscript_opcodes">
+			IfSelectedFlag
+			SetSelectedFlag
+			IfWorld
+			IfScreen
+			IfDoorYX
+			JSR
+			Return
+			ForceDoor
+			SelectFlag
+			SetFlag
+			SetQuestFlag
+			GetXP
+			IfYX
+			IfFlag
+			RunScreenHandler
+			Die
+			AtlasDevDayNight
+			AtlasDevArmRole
+		</string>
+
 		<!--
 					General hacks to inject when patching ROM.
 					Specify one hack per line, optionally followed by key=value parameters.
