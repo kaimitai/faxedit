@@ -7322,6 +7322,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	return klib::Asm6502::get_file_offset(rom_addr_start.Bank, cpu_addr);
 }
 
+// compatibility wrapper for regression tests
+// TODO: update tests and remove
 std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
 	std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) {
 

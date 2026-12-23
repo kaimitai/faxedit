@@ -213,13 +213,16 @@ std::vector<byte> fe::script::asm_iscripts(const fe::Config& p_config, const std
 		if (p_strict)
 			throw std::runtime_error("Strict mode cannot be used with extended script library routines");
 
-		std::vector<fh::HackLib> required_libs;
+		std::vector<fh::ScriptLibraryEntry> required_libs;
 		for (const auto& impl : p_opcode_info.required_impls) {
 			try {
-				required_libs.push_back(klib::str::parse_enum_ci<fh::HackLib>(impl.name));
+				required_libs.push_back({
+					klib::str::parse_enum_ci<fh::HackLib>(impl.name),
+					klib::Parameters{ impl.params } });
 			}
 			catch (const std::exception&) {
-				throw std::runtime_error(std::format("Unknown script implementation '{}'", impl.name));
+				throw std::runtime_error(std::format(
+					"Unknown script implementation '{}'", impl.name));
 			}
 		}
 
