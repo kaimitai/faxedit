@@ -16,7 +16,6 @@ using Bytes = std::vector<byte>;
 constexpr word ORIGIN{ 0xad00 };
 constexpr word BEGIN{ 0x8242 };
 constexpr word OPEN{ 0x0185 };
-constexpr std::size_t HOOK_SIZE{ 24 };
 constexpr std::size_t HELPER_SIZE{ 56 };
 constexpr std::size_t SAY_TEXT_SIZE{ 20 };
 constexpr std::size_t SAY_WORD_SIZE{ 72 };
@@ -55,6 +54,17 @@ Bytes blank_rom() {
 	return rom;
 }
 
+// assembles the scripts, then runs the hack pass, which adds the Begin hook.
+// returns the hook's address
+word install(const fe::Config& config, Bytes& rom, const std::vector<fh::HackLib>& library) {
+	auto manager{ fh::HackManager::create(config, rom, true) };
+	const auto end{ manager.apply_script_library(config, rom, offset(ORIGIN), library, 24) };
+	require_bytes(rom, BEGIN, Bytes(6, 0xff), "script assembly leaves begin alone");
+	const word hook{ static_cast<word>(ORIGIN + end - offset(ORIGIN)) };
+	manager.install_general_hacks(config, rom, 12, hook, 0xc000, {});
+	return hook;
+}
+
 // the text routines differ between regions, so each one is checked
 void test_region(const std::string& region, word load, word pump, word gate,
 	word reset, word show_next) {
@@ -67,16 +77,15 @@ void test_region(const std::string& region, word load, word pump, word gate,
 	require(config.constant("rom_textbox_shownextchar") == show_next, region + ": glyph tick");
 	require(config.constant("hack_script_composed_line_ram_addr") == OPEN, region + ": message byte");
 
-	fh::HackManager{}.apply_script_library(config, rom, offset(ORIGIN),
-		{ fh::HackLib::AtlasDevSayText, fh::HackLib::AtlasDevSayWord,
-		fh::HackLib::AtlasDevMsgWaitDismiss }, 24);
+	const word hook{ install(config, rom, { fh::HackLib::AtlasDevSayText,
+		fh::HackLib::AtlasDevSayWord, fh::HackLib::AtlasDevMsgWaitDismiss }) };
 
 	const word next{ static_cast<word>(config.constant("rom_iscripts_invokenextaction")) };
 	const word vars{ static_cast<word>(config.constant("hack_script_var_ram_addr")) };
 
 	// the Begin hook clears the registers, then the message byte
-	require_bytes(rom, BEGIN, { 0x4c, lo(ORIGIN), hi(ORIGIN), 0xea, 0xea, 0xea }, region + ": begin patch");
-	require_bytes(rom, ORIGIN, {
+	require_bytes(rom, BEGIN, { 0x4c, lo(hook), hi(hook), 0xea, 0xea, 0xea }, region + ": begin patch");
+	require_bytes(rom, hook, {
 		0x48,
 		0xa9, 0x00,
 		0xa2, 0x07,
@@ -91,7 +100,7 @@ void test_region(const std::string& region, word load, word pump, word gate,
 		0x4c, lo(BEGIN + 6), hi(BEGIN + 6)
 		}, region + ": begin hook");
 
-	const word helper{ ORIGIN + HOOK_SIZE };
+	const word helper{ ORIGIN };
 	const word pump_loop{ helper + 33 };
 	require_bytes(rom, helper, {
 		0xa5, 0xec, 0x8d, 0x18, 0x02,   // the string
@@ -163,9 +172,8 @@ void test_region(const std::string& region, word load, word pump, word gate,
 void test_hook_without_dialogue() {
 	Bytes rom{ blank_rom() };
 	const fe::Config config(EOE_TEST_CONFIG_PATH, "", rom, "us");
-	fh::HackManager{}.apply_script_library(config, rom, offset(ORIGIN),
-		{ fh::HackLib::AtlasDevSetVar }, 24);
-	require_bytes(rom, ORIGIN + 9, { 0x10, 0xfa, 0x68, 0xc9, 0xff }, "plain begin hook");
+	const word hook{ install(config, rom, { fh::HackLib::AtlasDevSetVar }) };
+	require_bytes(rom, hook + 9, { 0x10, 0xfa, 0x68, 0xc9, 0xff }, "plain begin hook");
 }
 
 void test_opcodes() {

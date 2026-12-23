@@ -139,7 +139,11 @@ Image install(Fixture& fixture, Settings settings, word origin, const std::vecto
     Bytes rom(0x40010, 0xff); put_word(rom, 0x8273, 0x8f10); put_word(rom, 0x8277, 0x8f00);
     put_word(rom, 0x8f00, 0x2222); put_word(rom, 0x8f10, 0x3333);
     const auto before = rom; const auto cfg = fixture.config(rom, settings);
-    const auto end_file = fh::HackManager{}.apply_script_library(cfg, rom, file(origin), library, 2);
+    auto manager = fh::HackManager::create(cfg, rom, true);
+    auto end_file = manager.apply_script_library(cfg, rom, file(origin), library, 2);
+    // the variable reset comes with the hack pass
+    if (manager.requires_script_runtime(12))
+        end_file += manager.install_general_hacks(cfg, rom, 12, end_file - 0x28010, 0xc000, {}).bank_used;
     const auto low = read_word(rom, file(0x8277)), high = read_word(rom, file(0x8273));
     check(rom[file(low)] == 0x22 && rom[file(low + 1)] == 0x22 && rom[file(high)] == 0x33 && rom[file(high + 1)] == 0x33,
           "existing dispatch entries preserved");
@@ -257,10 +261,8 @@ void configuration(Fixture& fixture) {
     for (const auto opcode : OPS) {
         const auto image = install(fixture, {}, 0xae00, {opcode});
         const auto table = read_word(image.rom, file(0x8277));
-        check(image.entry.at(opcode) - image.begin == (opcode == OPS[1] ? 21 : 0),
-              "get installs only the variable reset; other effects add no shared helper");
-        std::cout << "handler " << magic_enum::enum_name(opcode) << ": " << table - image.entry.at(opcode)
-                  << " bytes; shared initialization " << image.entry.at(opcode) - image.begin << " bytes\n";
+        check(image.entry.at(opcode) == image.begin, "the effects add no shared helper");
+        std::cout << "handler " << magic_enum::enum_name(opcode) << ": " << table - image.entry.at(opcode) << " bytes\n";
     }
     for (const unsigned count : {0U, 129U}) {
         for (const unsigned i : {0U, 2U, 3U}) install(fixture, {0x3b5,0x9000,count}, 0xae00, {OPS[i]});
