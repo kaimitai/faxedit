@@ -231,6 +231,10 @@ namespace fh {
 		constexpr word Player_CheckHandleAttack_JSR_IsClimbing{ 0xe107 };
 		constexpr word Player_CheckHandleAttack_BCS_Climbing{ 0xe10a };
 		constexpr word Player_TryMoveRight{ 0xe1cf };
+		constexpr word Player_TryMoveRight_JMP_RTS{ 0xe1fb };
+		constexpr word Player_TryMoveRight_BCC_RTS{ 0xe202 };
+		constexpr word Player_TryMoveRight_RTS{ 0xe21a };
+		constexpr word Player_TryMoveRight_End{ 0xe21f };
 		constexpr word Player_TryMoveLeft{ 0xe220 };
 		constexpr word Player_SetStandardAcceleration{ 0xe27f };
 		constexpr word Player_CheckHandleClimbDown{ 0xe349 };

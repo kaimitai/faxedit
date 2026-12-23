@@ -941,6 +941,7 @@ void fh::HackManager::install_BugFixes(const fe::Config& p_config, std::vector<b
 	const fh::GeneralHack& p_hack) const {
 	const bool sile_note_fix{ p_hack.bool_or("silent_note_fix", false) };
 	const bool hud_five_fix{ p_hack.bool_or("hud_five_fix", false) };
+	const bool edge_clip_fix{ p_hack.bool_or("edge_clip_fix", false) };
 
 	klib::Asm6502::apply_word(p_rom, RAM::Inventory_ArmorsCount, 15, ROM::Player_PickUpBattleSuit_WeaponsCountBug);
 	klib::Asm6502::apply_word(p_rom, RAM::Inventory_WeaponsCount, 15, ROM::Player_PickUpDragonSlayer_ArmoursCountBug);
@@ -961,6 +962,15 @@ void fh::HackManager::install_BugFixes(const fe::Config& p_config, std::vector<b
 		if (off + TILE_BYTES > p_rom.size() || lodepng_crc32(p_rom.data() + off, TILE_BYTES) != ORIGINAL_CRC)
 			throw std::runtime_error("BugFixes: hud_five_fix needs the original hud 5 tile");
 		p_rom[off + 3] = 0x06;
+	}
+
+	// a hit over the right edge can put the hero inside the next screen's wall.
+	// x now stops at the edge first
+	if (edge_clip_fix) {
+		constexpr byte OP_NOP{ 0xea }, TO_END{ 0x1b };
+		klib::Asm6502::apply_word(p_rom, ROM::Player_TryMoveRight_End, 15, ROM::Player_TryMoveRight_JMP_RTS + 1);
+		klib::Asm6502::apply_byte(p_rom, TO_END, 15, ROM::Player_TryMoveRight_BCC_RTS + 1);
+		klib::Asm6502::apply_byte(p_rom, OP_NOP, 15, ROM::Player_TryMoveRight_RTS);
 	}
 }
 
