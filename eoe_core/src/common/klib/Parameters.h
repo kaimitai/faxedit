@@ -21,6 +21,7 @@ namespace klib {
 		Parameters(const std::map<std::string, std::string>& p_params);
 
 		bool has_param(const std::string& p_id) const;
+		const std::map<std::string, std::string>& get_params(void) const;
 
 		word get_word(const std::string& p_id) const;
 		byte get_byte(const std::string& p_id) const;

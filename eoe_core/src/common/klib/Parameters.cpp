@@ -221,6 +221,10 @@ bool klib::Parameters::has_param(const std::string& p_id) const {
 	return params.contains(p_id);
 }
 
+const std::map<std::string, std::string>& klib::Parameters::get_params(void) const {
+	return params;
+}
+
 word klib::Parameters::get_word(const std::string& p_id) const {
 	const int value{ klib::str::parse_numeric(params.at(p_id)) };
 

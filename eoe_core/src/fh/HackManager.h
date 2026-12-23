@@ -374,7 +374,7 @@ namespace fh {
 		word apply_helper_LoadWord(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_helper_IfSpriteTypePresent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 
-		bool requires_any(const std::vector<HackLib>& p_lib, const std::set<HackLib>& p_required) const;
+		bool requires_any(const std::vector<fh::ScriptLibraryEntry>& p_entries, const std::set<HackLib>& p_required) const;
 
 		// other hacks
 		word install_hack_clear_flag_memory(const fe::Config& p_config, std::vector<byte>& p_rom) const;
@@ -585,6 +585,7 @@ namespace fh {
 			const std::vector<word>& p_jump_table) const;
 		std::vector<word> read_screen_event_handler_addrs(const fe::Config& p_config, const std::vector<byte>& p_rom) const;
 		std::size_t detect_screen_event_handler_count(const fe::Config& p_config, const std::vector<byte>& p_rom) const;
+		void validate_script_opcode_params(const ScriptLibraryEntry& p_entry) const;
 
 	public:
 		HackManager(void);

@@ -124,21 +124,24 @@ std::vector<int> fe::script::get_global_transpose(const fe::Config& p_config, co
 
 fi::ScriptOpcodeInfo fe::script::get_iscript_opcode_info(const Config& p_config) {
 	auto opcode_defs{ p_config.bmap_dense(fi::c::ID_ISCRIPT_OPCODES) };
+	const auto custom_entries{ klib::parse_parameterized_entries(p_config.string_or_empty(fi::c::ID_CUSTOM_ISCRIPT_OPCODES)) };
 
-	for (const auto& entry : klib::parse_parameterized_entries(
-		p_config.string_or_empty(fi::c::ID_CUSTOM_ISCRIPT_OPCODES))) {
-
-		if (!entry.params.empty())
-			throw std::runtime_error(std::format("Custom iScript opcode '{}' does not support parameters", entry.name));
-
+	for (const auto& entry : custom_entries) {
 		if (opcode_defs.size() >= 256)
 			throw std::runtime_error("Too many iScript opcodes");
-
 		opcode_defs.emplace(static_cast<byte>(opcode_defs.size()), "Impl=" + entry.name);
 	}
 
-	return fi::load_iscript_opcodes_from_config(opcode_defs,
-		p_config.str_map(fi::c::ID_ISCRIPT_OPCODE_IMPLS));
+	auto result{ fi::load_iscript_opcodes_from_config(opcode_defs,
+		p_config.str_map(fi::c::ID_ISCRIPT_OPCODE_IMPLS)) };
+
+	// attach installation parameters to the string-defined custom opcodes
+	const auto first_custom{ result.required_impls.size() - custom_entries.size() };
+
+	for (std::size_t i{ 0 }; i < custom_entries.size(); ++i)
+		result.required_impls.at(first_custom + i).params = custom_entries.at(i).params;
+
+	return result;
 }
 
 void fe::script::validate_iscript_layer(const fe::Config& p_config, const std::vector<byte>& p_rom,
