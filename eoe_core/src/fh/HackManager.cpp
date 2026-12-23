@@ -91,7 +91,7 @@ word fh::HackManager::reserve_sram_top(std::size_t p_size) {
 bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	switch (p_bank) {
 	case 12:
-		return false;
+		return requires_runtime(c::REQ_SCRIPT_VAR_RESET);
 	case 14:
 		return false;
 	case 15:
@@ -6599,9 +6599,13 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		cpu_addr = apply_helper_GetPlayerBlockPos(p_rom, cpu_addr);
 	}
 
-	if (requires_any(p_lib, SCRIPT_VARIABLE_REQUIRED))
-		cpu_addr = install_script_variable_reset(p_config, p_rom, cpu_addr,
-			requires_any(p_lib, DYNAMIC_TEXT_REQUIRED));
+	if (requires_any(p_lib, SCRIPT_VARIABLE_REQUIRED)) {
+		// runtime hooks must not be installed during iScript assembly,
+		// as they would persist in the editor's ROM data
+		// defer installation until the ROM patching/hack install pass
+		verify_combined_build("Script variable runtime");
+		require_runtime(c::REQ_SCRIPT_VAR_RESET);
+	}
 
 	// operand frame shared by the two-operand var opcodes
 	if (requires_any(p_lib, VAR_OPERAND_REQUIRED)) {
@@ -6612,6 +6616,7 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	if (requires_any(p_lib, DYNAMIC_TEXT_REQUIRED)) {
 		stream_text_helper_addr = cpu_addr;
 		cpu_addr = apply_helper_StreamText(p_config, p_rom, cpu_addr);
+		require_runtime(c::REQ_DYNAMIC_TEXT);
 	}
 
 	for (const auto& entry : p_lib) {
@@ -7349,6 +7354,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 // secondary orchestrator for installing additional opcode runtime dependencies
 word fh::HackManager::install_script_runtime_dependencies(const fe::Config& p_config, std::vector<byte>& p_rom,
 	byte p_bank, word cpu_addr) {
+
+	if (p_bank == 12) {
+		if (requires_runtime(c::REQ_SCRIPT_VAR_RESET))
+			cpu_addr = install_script_variable_reset(p_config, p_rom, cpu_addr, requires_runtime(c::REQ_DYNAMIC_TEXT));
+	}
+
 	return cpu_addr;
 }
 
@@ -7827,6 +7838,15 @@ void fh::HackManager::resolve_address_fixups(const std::string& p_name, std::vec
 void fh::HackManager::verify_address_fixups(void) const {
 	if (!m_address_fixups.empty())
 		throw std::runtime_error("Unresolved address fixup: " + m_address_fixups.begin()->first);
+}
+
+// boolean condition helpers
+void fh::HackManager::require_runtime(const std::string& p_name) {
+	m_runtime_requirements.insert(p_name);
+}
+
+bool fh::HackManager::requires_runtime(const std::string& p_name) const {
+	return m_runtime_requirements.contains(p_name);
 }
 
 void fh::HackManager::validate_script_opcode_params(const ScriptLibraryEntry& p_entry) const {

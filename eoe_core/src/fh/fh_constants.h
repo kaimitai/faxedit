@@ -716,9 +716,12 @@ namespace fh {
 		constexpr char ID_ISCRIPT_RG2_START[]{ "iscript_data_rg2_start" };
 		constexpr char ID_COMMAND_BYTE_COUNT_OFFSET[]{ "command_byte_count_offset" };
 
-		// names of shared addresses
+		// names of shared addresses, fixups and cross-stage information
 		constexpr char ADDR_SUGATA_MANABURN[]{ "SugataManaburn" };
 		constexpr char ADDR_SUGATA_OINTMENT[]{ "SugataOintment" };
+
+		constexpr char REQ_SCRIPT_VAR_RESET[]{ "script_variable_reset" };
+		constexpr char REQ_DYNAMIC_TEXT[]{ "clear_composed_line" };
 	}
 }
 

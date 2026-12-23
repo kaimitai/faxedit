@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include "common/klib/Parameters.h"
 
@@ -128,6 +129,8 @@ namespace fh {
 		std::unordered_map<std::string, word> m_shared_addresses;
 		// for a symbol, all ROM file offsets which should be patched with the resolved address of the symbol
 		std::unordered_map<std::string, std::vector<std::size_t>> m_address_fixups;
+		// symbols which exist or not, for boolean signaling across stages
+		std::unordered_set<std::string> m_runtime_requirements;
 
 		// whether iScript assembly and ROM patching are performed
 		// within the same build operation using this manager.
@@ -645,6 +648,10 @@ namespace fh {
 		void register_address_fixup(const std::string& p_name, std::size_t p_offset);
 		void resolve_address_fixups(const std::string& p_name, std::vector<byte>& p_rom, word p_addr);
 		void verify_address_fixups(void) const;
+
+		// boolean condition helpers
+		void require_runtime(const std::string& p_name);
+		bool requires_runtime(const std::string& p_name) const;
 
 		// util
 		void verify_combined_build(const std::string& p_txt) const;
