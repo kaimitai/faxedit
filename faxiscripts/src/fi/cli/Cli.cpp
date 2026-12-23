@@ -176,6 +176,7 @@ fi::Cli::Cli(int argc, char** argv) :
 void fi::Cli::project_to_nes(const std::string& p_xml_filename, const std::string& p_out_filename,
 	const std::string& p_source_rom_filename) {
 	const auto rom{ load_rom_and_config(p_source_rom_filename) };
+	fe::game::check_region_crc32(m_config, rom, print_message);
 	auto game{ fe::game::load_game_xml_from_file(m_config, p_xml_filename, rom, print_message) };
 
 	fh::HackManager hack_mgr{ fh::HackManager::create(m_config, game.m_rom_data, !m_iscript_filename.empty()) };
@@ -347,6 +348,7 @@ void fi::Cli::dump_config(const std::string& p_nes_filename,
 void fi::Cli::expand_rom(const std::string& p_nes_filename,
 	const std::string& p_out_nes_filename) {
 	auto rom{ load_rom_and_config(p_nes_filename) };
+	fe::game::check_region_crc32(m_config, rom, print_message);
 	fh::HackManager::install_hack_surom_expansion(m_config, rom);
 	klib::file::write_bytes_to_file(rom, p_out_nes_filename);
 	std::cout << "ROM expanded!\n";

@@ -44,6 +44,11 @@ namespace fe::game {
 		bool throw_on_cinematic_overflow{ true };
 	};
 
+	void check_region_crc32(
+		const Config& p_config,
+		const std::vector<byte>& p_rom,
+		const MessageCallback& p_message = nullptr);
+
 	// completely in-memory
 	LoadedGame load_rom(
 		const std::vector<byte>& p_rom,

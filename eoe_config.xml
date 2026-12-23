@@ -41,21 +41,21 @@
 			<!-- look for "RANDUMIZER" -->
 			<signature no="0" offset="0x31ddc" values="$f1,$e0,$ed,$e3,$f4,$ec,$e8,$f9,$e4,$f1" />
 		</region>
-		<region name="us">
+		<region name="us" crc32="$57dd23d1">
 			<!-- look for address of script ptr table (lo bytes start) -->
 			<signature no="0" offset="0x3025d" values="$6b,$9f" />
 		</region>
 		<!-- look for addresses of script (lo bytes start) and music ptr table -->
-		<region name="us-rev-a">
+		<region name="us-rev-a" crc32="$e71db268">
 			<signature no="0" offset="0x3025d" values="$b6,$9f" />
 			<signature no="1" offset="0x14096" values="$fa,$8e" />
 		</region>
 		<!-- look for address of script ptr table (lo bytes start) -->
-		<region name="eu">
+		<region name="eu" crc32="$76c161e3">
 			<signature no="0" offset="0x3025d" values="$b6,$9f" />
 		</region>
 		<!-- look for address of script ptr table (lo bytes start) -->
-		<region name="jp">
+		<region name="jp" crc32="$a80fa181">
 			<signature no="0" offset="0x3025d" values="$67,$a3" />
 		</region>
 	</regions>

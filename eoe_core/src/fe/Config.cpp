@@ -238,6 +238,7 @@ void fe::Config::determine_region(const std::vector<byte>& p_rom) {
 		if (l_match) {
 			m_region.region = reg.m_name;
 			m_region.compatible_regions = reg.m_compatible_regions;
+			m_region.crc32 = reg.m_crc32;
 			// no need to keep this in memory anymore
 			m_region_defs.clear();
 			return;
@@ -249,6 +250,10 @@ void fe::Config::determine_region(const std::vector<byte>& p_rom) {
 
 std::string fe::Config::get_region(void) const {
 	return m_region.region;
+}
+
+std::optional<unsigned> fe::Config::get_region_crc32(void) const {
+	return m_region.crc32;
 }
 
 std::vector<std::string> fe::Config::get_region_names(void) const {
@@ -271,12 +276,14 @@ void fe::Config::set_region(const std::string& p_region_name) {
 
 	m_region.region = region->m_name;
 	m_region.compatible_regions = region->m_compatible_regions;
+	m_region.crc32 = region->m_crc32;
 	m_region_defs.clear();
 }
 
 void fe::Config::clear(void) {
 	m_region.region.clear();
 	m_region.compatible_regions.clear();
+	m_region.crc32.reset();
 	m_region_defs.clear();
 	m_byte_maps.clear();
 	m_constants.clear();

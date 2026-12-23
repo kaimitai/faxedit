@@ -1975,6 +1975,10 @@ std::vector<fe::RegionDefinition> fe::xml::load_region_defs(const pugi::xml_docu
 			if (n_region.attribute(c::ATTR_FILE_SIZE))
 				l_region.m_filesize = parse_numeric(n_region.attribute(c::ATTR_FILE_SIZE).as_string());
 
+			if (n_region.attribute(c::ATTR_CRC32))
+				l_region.m_crc32 = static_cast<unsigned>(
+					parse_numeric(n_region.attribute(c::ATTR_CRC32).as_string()));
+
 			if (n_region.attribute(c::ATTR_COMPATIBLE_REGIONS)) {
 
 				for (const auto& reg : split_csv(n_region.attribute(

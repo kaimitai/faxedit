@@ -284,6 +284,7 @@ namespace fe {
 
 			constexpr char ATTR_NAME[]{ "name" };
 			constexpr char ATTR_FILE_SIZE[]{ "file_size" };
+			constexpr char ATTR_CRC32[]{ "crc32" };
 			constexpr char ATTR_OFFSET[]{ "offset" };
 			constexpr char ATTR_VALUES[]{ "values" };
 			constexpr char ATTR_KEY[]{ "key" };

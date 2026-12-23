@@ -15,6 +15,31 @@
 #include <algorithm>
 #include <format>
 
+// the region signatures match the game, not the file, so a ROM that was
+// already patched still matches its region. the crc32 tells them apart, taken
+// without the header, which differs between dumps of the same release
+void fe::game::check_region_crc32(const fe::Config& p_config,
+	const std::vector<byte>& p_rom,
+	const fe::MessageCallback& p_message) {
+	constexpr std::size_t HEADER_SIZE{ 16 };
+
+	const auto l_official{ p_config.get_region_crc32() };
+	if (!l_official.has_value() || p_rom.size() <= HEADER_SIZE)
+		return;
+
+	const unsigned l_crc{ lodepng_crc32(p_rom.data() + HEADER_SIZE,
+		p_rom.size() - HEADER_SIZE) };
+
+	if (l_crc == l_official.value())
+		send_message(p_message, { std::format("ROM matches the official '{}' release",
+			p_config.get_region()) });
+	else
+		send_message(p_message, { std::format(
+			"ROM does not match the official '{}' release (crc32 ${:08x}, expected ${:08x}). "
+			"Patching over an edited ROM can break it",
+			p_config.get_region(), l_crc, l_official.value()), fe::MsgType::Warning });
+}
+
 fe::game::LoadedGame fe::game::load_rom(
 	const std::vector<byte>& p_rom,
 	const Config& p_config,
@@ -45,6 +70,8 @@ fe::game::LoadedGame fe::game::load_rom(
 		send_message(p_message, { std::format("ROM region detected: '{}'", config.get_region()) });
 	else
 		send_message(p_message, { std::format("Region specified as '{}'", p_region) });
+
+	check_region_crc32(config, p_rom, p_message);
 
 	return load_rom(p_rom, config, p_message);
 }

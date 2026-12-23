@@ -16,12 +16,14 @@ namespace fe {
 	struct ConfigRegion {
 		std::string region;
 		std::unordered_set<std::string> compatible_regions;
+		std::optional<unsigned> crc32;
 	};
 
 	struct RegionDefinition {
 		std::optional<std::size_t> m_filesize;
 		std::string m_name;
 		std::unordered_set<std::string> m_compatible_regions;
+		std::optional<unsigned> m_crc32;
 
 		// vector of pairs {ROM offset -> vector of values matching at that offset}
 		std::vector<std::pair<std::size_t, std::vector<byte>>> m_defs;
@@ -50,6 +52,7 @@ namespace fe {
 		std::string to_string(void) const;
 
 		std::string get_region(void) const;
+		std::optional<unsigned> get_region_crc32(void) const;
 		std::vector<std::string> get_region_names(void) const;
 		void set_region(const std::string& p_region_name);
 		void clear(void);
