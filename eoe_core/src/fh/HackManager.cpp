@@ -6458,7 +6458,7 @@ word fh::HackManager::apply_AtlasDevPanCameraEx(
 // main orchestrator - injects the script routines specified by users through the configuration xml
 // and extends the scripting language itself
 std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, std::vector<byte>& p_rom,
-	std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) const {
+	std::size_t p_file_offset, const std::vector<HackLib>& p_lib, std::size_t p_base_opcode_count) {
 	const std::set<HackLib> FLAG_REQUIRED{ HackLib::SetFlag, HackLib::ClearFlag, HackLib::IfFlag,
 	HackLib::SelectFlag, HackLib::SetSelectedFlag, HackLib::ClearSelectedFlag, HackLib::IfSelectedFlag,
 	HackLib::AtlasDevReadFlagToVar };
@@ -7308,6 +7308,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	// recreate the script jump table and update references
 	cpu_addr += static_cast<word>(write_script_opcode_table(p_rom, cpu_addr, script_impl_addresses));
 
+	// store the opcode defs
+	// TODO: once accept parametrized entries change to "m_project_opcodes = p_lib;"
+	m_project_opcodes.reserve(p_lib.size());
+	for (const auto& type : p_lib)
+		m_project_opcodes.push_back({ type,{} });
+
 	return klib::Asm6502::get_file_offset(rom_addr_start.Bank, cpu_addr);
 }
 
@@ -7725,6 +7731,18 @@ bool fh::HackManager::has_project_hack(fh::GeneralHackLib p_type) const {
 	return std::any_of(m_project_hacks.begin(), m_project_hacks.end(),
 		[p_type](const auto& hack) {
 			return hack.get_type() == p_type;
+		});
+}
+
+// custom opcode lookup
+const std::vector<fh::ScriptLibraryEntry>& fh::HackManager::get_installed_script_opcodes(void) const {
+	return m_project_opcodes;
+}
+
+bool fh::HackManager::has_script_opcode(fh::HackLib p_type) const {
+	return std::any_of(m_project_opcodes.begin(), m_project_opcodes.end(),
+		[p_type](const auto& entry) {
+			return entry.type == p_type;
 		});
 }
 
