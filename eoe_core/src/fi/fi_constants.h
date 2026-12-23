@@ -13,6 +13,7 @@ namespace fi {
 	namespace c {
 
 		constexpr char ID_ISCRIPT_OPCODES[]{ "iscript_opcodes" };
+		constexpr char ID_CUSTOM_ISCRIPT_OPCODES[]{ "custom_iscript_opcodes" };
 		constexpr char ID_ISCRIPT_OPCODE_IMPLS[]{ "iscript_opcode_impls" };
 		constexpr char ID_ISCRIPT_PTR_LO[]{ "iscript_ptr_lo" };
 		constexpr char ID_ISCRIPT_HI_REF_OFFSET[]{ "iscript_ptr_hi_ref_offset" };

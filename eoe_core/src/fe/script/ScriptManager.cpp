@@ -123,7 +123,21 @@ std::vector<int> fe::script::get_global_transpose(const fe::Config& p_config, co
 }
 
 fi::ScriptOpcodeInfo fe::script::get_iscript_opcode_info(const Config& p_config) {
-	return fi::load_iscript_opcodes_from_config(p_config.bmap_dense(fi::c::ID_ISCRIPT_OPCODES),
+	auto opcode_defs{ p_config.bmap_dense(fi::c::ID_ISCRIPT_OPCODES) };
+
+	for (const auto& entry : klib::parse_parameterized_entries(
+		p_config.string_or_empty(fi::c::ID_CUSTOM_ISCRIPT_OPCODES))) {
+
+		if (!entry.params.empty())
+			throw std::runtime_error(std::format("Custom iScript opcode '{}' does not support parameters", entry.name));
+
+		if (opcode_defs.size() >= 256)
+			throw std::runtime_error("Too many iScript opcodes");
+
+		opcode_defs.emplace(static_cast<byte>(opcode_defs.size()), "Impl=" + entry.name);
+	}
+
+	return fi::load_iscript_opcodes_from_config(opcode_defs,
 		p_config.str_map(fi::c::ID_ISCRIPT_OPCODE_IMPLS));
 }
 
