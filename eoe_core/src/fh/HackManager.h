@@ -577,6 +577,9 @@ namespace fh {
 			const fh::GeneralHack& p_hack);
 		word install_ExtraTitleScreenChr(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr, const fh::GeneralHack& p_hack);
+		// secondary orchestrator for installing runtimes for opcodes in other banks
+		word install_script_runtime_dependencies(const fe::Config& p_config, std::vector<byte>& p_rom,
+			byte p_bank, word cpu_addr);
 
 		// util
 		word get_next_cpu_addr(word cpu_addr, std::size_t hack_size, std::size_t max_addr = 0xc000) const;
@@ -596,6 +599,7 @@ namespace fh {
 		// reserves p_size bytes at the top of sram that no sram code may use
 		word reserve_sram_top(std::size_t p_size);
 		void set_project_hacks(const std::vector<GeneralHack>& p_hacks) { m_project_hacks = p_hacks; }
+		bool requires_script_runtime(byte p_bank) const;
 
 		// relocatable placement
 		HackPlacement place_hack(const fe::Config& p_config, const std::vector<byte>& p_rom,

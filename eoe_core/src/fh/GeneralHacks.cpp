@@ -1493,7 +1493,7 @@ word fh::HackManager::install_AtlasDevFallControl(const fe::Config& p_config, st
 fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_config, std::vector<byte>& p_rom, byte p_bank,
 	std::size_t p_cpu_addr_start, std::size_t p_cpu_addr_end, const std::vector<GeneralHack>& p_hacks,
 	const fe::Game* p_game) {
-	if (p_hacks.empty())
+	if (p_hacks.empty() && !requires_script_runtime(p_bank))
 		return {};
 
 	bool enemy_hud{ false };
@@ -1557,6 +1557,14 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 	// TODO: Throw if cpu range is invalid but that would be a config error
 	const word cpu_start{ static_cast<word>(p_cpu_addr_start) };
 	word cpu_addr{ cpu_start };
+
+	// install runtime required by opcodes, if any
+	cpu_addr = install_script_runtime_dependencies(p_config, patched_rom, p_bank, cpu_addr);
+	if (cpu_addr < cpu_start)
+		throw std::runtime_error(std::format("Script runtime address wrapped in bank {}", p_bank));
+	if (static_cast<std::size_t>(cpu_addr) > p_cpu_addr_end)
+		throw std::runtime_error(std::format("Script runtime overflow in bank {}", p_bank));
+
 	for (const auto& hack : ordered) {
 		const word previous_cpu_addr{ cpu_addr };
 		switch (hack.get_type()) {

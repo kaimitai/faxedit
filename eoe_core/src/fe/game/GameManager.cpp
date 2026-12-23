@@ -944,35 +944,29 @@ std::vector<byte> fe::game::patch_rom(
 	}
 
 	// install hacks
-	// TODO: Run the installer anyway in case custom iscript opcodes need new routines to be installed
-	// in other banks, even when no standalone general hacks are attached to them (like BankedStrings)
-	// do some other sort of lookup to determine that, and allow custom opcodes to take parameters
-	// like the general hacks do
-	if (!p_hack_mgr.get_project_hacks().empty()) {
-		for (byte bank : { 12, 14, 15 }) {
-			const auto bank_hacks{ fh::filter_general_hacks(bank, p_hack_mgr.get_project_hacks()) };
-			if (bank_hacks.empty())
-				continue;
+	for (byte bank : { 12, 14, 15 }) {
+		const auto bank_hacks{ fh::filter_general_hacks(bank, p_hack_mgr.get_project_hacks()) };
+		if (bank_hacks.empty() && !p_hack_mgr.requires_script_runtime(bank))
+			continue;
 
-			if (!general_hack_ranges.contains(bank))
-				general_hack_ranges[bank] = fe::ROM_Manager::file_range_to_cpu_range(
-					get_general_hack_free_range(bank, p_config, x_rom, p_message));
+		if (!general_hack_ranges.contains(bank))
+			general_hack_ranges[bank] = fe::ROM_Manager::file_range_to_cpu_range(
+				get_general_hack_free_range(bank, p_config, x_rom, p_message));
 
-			const auto [free_start, free_end] = general_hack_ranges.at(bank);
+		const auto [free_start, free_end] = general_hack_ranges.at(bank);
 
-			const auto hack_report{ p_hack_mgr.install_general_hacks(p_config, x_rom, bank,
-				free_start, free_end, bank_hacks, &p_game) };
+		const auto hack_report{ p_hack_mgr.install_general_hacks(p_config, x_rom, bank,
+			free_start, free_end, bank_hacks, &p_game) };
 
-			send_message(p_message, { std::format("Installed general hacks in bank {} ({}/{} bytes)",
-					bank, hack_report.bank_used, free_end - free_start) });
+		send_message(p_message, { std::format("Installed general hacks in bank {} ({}/{} bytes)",
+				bank, hack_report.bank_used, free_end - free_start) });
 
-			if (hack_report.sram_available && hack_report.sram_used)
-				send_message(p_message,
-					{ std::format("Installed SRAM-backed general hacks ({}/{} bytes)",
-					hack_report.sram_used.value(), hack_report.sram_available.value()) });
+		if (hack_report.sram_available && hack_report.sram_used)
+			send_message(p_message,
+				{ std::format("Installed SRAM-backed general hacks ({}/{} bytes)",
+				hack_report.sram_used.value(), hack_report.sram_available.value()) });
 
-			l_dyndata_bytes += hack_report.bank_used;
-		}
+		l_dyndata_bytes += hack_report.bank_used;
 	}
 
 	p_hack_mgr.verify_address_fixups();

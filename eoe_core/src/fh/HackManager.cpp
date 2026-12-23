@@ -87,7 +87,19 @@ word fh::HackManager::reserve_sram_top(std::size_t p_size) {
 	return state.sram_limit;
 }
 
-// shared helpers for script library hacks
+// TODO: consider making table-driven if it becomes large enough
+bool fh::HackManager::requires_script_runtime(byte p_bank) const {
+	switch (p_bank) {
+	case 12:
+		return false;
+	case 14:
+		return false;
+	case 15:
+		return false;
+	default:
+		return false;
+	}
+}
 
 // reads the next script operand as a flag number, stores the byte number (relative to start of flags block)
 // in X, and the bit number (0-7) in that byte in Y
@@ -7332,6 +7344,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		entries.push_back({ type,{} });
 
 	return apply_script_library(p_config, p_rom, p_file_offset, entries, p_base_opcode_count);
+}
+
+// secondary orchestrator for installing additional opcode runtime dependencies
+word fh::HackManager::install_script_runtime_dependencies(const fe::Config& p_config, std::vector<byte>& p_rom,
+	byte p_bank, word cpu_addr) {
+	return cpu_addr;
 }
 
 // given the extended library, check if any helpers are required
