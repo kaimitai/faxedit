@@ -111,7 +111,7 @@ bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	case 14:
 		return false;
 	case 15:
-		return std::any_of(m_project_opcodes.begin(),
+		return has_script_opcode(HackLib::AtlasDevWalkTo) || std::any_of(m_project_opcodes.begin(),
 			m_project_opcodes.end(),
 			[](const auto& entry) {
 				return requires_banked_strings(entry.type);
@@ -6556,6 +6556,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		block_pos_helper_addr,
 		var_operand_helper_addr,
 		stream_text_helper_addr,
+		walk_allowed_addr,
+		walk_tick_addr,
 		receive_item_shop_logic_addr;
 
 	// check if the bitmask lookup table needs to be installed
@@ -6637,6 +6639,13 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		stream_text_helper_addr = cpu_addr;
 		cpu_addr = apply_helper_StreamText(p_config, p_rom, cpu_addr);
 		require_runtime(c::REQ_DYNAMIC_TEXT);
+	}
+
+	if (requires_any(p_lib, { HackLib::AtlasDevWalkTo })) {
+		walk_allowed_addr = cpu_addr;
+		cpu_addr = apply_helper_WalkAllowed(p_config, p_rom, cpu_addr);
+		walk_tick_addr = cpu_addr;
+		cpu_addr = apply_helper_WalkTick(p_config, p_rom, cpu_addr);
 	}
 
 	for (const auto& entry : p_lib) {
@@ -7341,6 +7350,10 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		case HackLib::AtlasDevPanCameraEx:
 			cpu_addr = apply_AtlasDevPanCameraEx(p_config, p_rom, cpu_addr);
 			break;
+		case HackLib::AtlasDevWalkTo:
+			cpu_addr = apply_AtlasDevWalkTo(p_config, p_rom, cpu_addr, entry.params,
+				walk_allowed_addr.value(), walk_tick_addr.value());
+			break;
 
 		case HackLib::Count:
 		default:
@@ -7395,6 +7408,11 @@ word fh::HackManager::install_script_runtime_dependencies(const fe::Config& p_co
 
 		if (banked_strings)
 			cpu_addr = install_BankedStrings(p_config, p_rom, cpu_addr, sram, copy_bank);
+
+		const auto walk{ std::find_if(m_project_opcodes.begin(), m_project_opcodes.end(),
+			[](const auto& entry) { return entry.type == HackLib::AtlasDevWalkTo; }) };
+		if (walk != m_project_opcodes.end())
+			cpu_addr = install_walk_gate(p_config, p_rom, cpu_addr, walk->params);
 	}
 
 	return cpu_addr;

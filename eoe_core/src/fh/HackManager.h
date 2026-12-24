@@ -87,6 +87,7 @@ namespace fh {
 		AtlasDevShowMessageTimed,
 		AtlasDevSayText, AtlasDevSayWord, AtlasDevMsgWaitDismiss,
 		AtlasDevPanCamera, AtlasDevPanCameraEx,
+		AtlasDevWalkTo,
 		// Keep Count last.
 		Count
 	};
@@ -355,6 +356,12 @@ namespace fh {
 		word apply_helper_StreamText(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevPanCamera(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevPanCameraEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_helper_WalkAllowed(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_helper_WalkTick(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_AtlasDevWalkTo(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params, word walk_allowed_addr, word walk_tick_addr) const;
+		word install_walk_gate(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params);
 		word apply_AtlasDevCastSpell(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevIfMagicActive(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevClearVisibleMagic(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
@@ -606,7 +613,7 @@ namespace fh {
 
 		// relocatable placement
 		HackPlacement place_hack(const fe::Config& p_config, const std::vector<byte>& p_rom,
-			const fh::GeneralHack& p_hack, const std::string& p_name, word cpu_addr, std::size_t p_size,
+			const klib::Parameters& p_hack, const std::string& p_name, word cpu_addr, std::size_t p_size,
 			std::size_t p_far_entries = 1, byte p_default_bank = 15) const;
 		word install_placed(std::vector<byte>& p_rom, klib::Asm6502& p_code, const HackPlacement& p_place,
 			word cpu_addr, const std::string& p_name);

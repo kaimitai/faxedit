@@ -233,6 +233,7 @@
     <ClCompile Include="src\fh\AtlasDevShieldFront.cpp" />
     <ClCompile Include="src\fh\AtlasDevLargeGolds.cpp" />
     <ClCompile Include="src\fh\AtlasDevTriggerLayer.cpp" />
+    <ClCompile Include="src\fh\AtlasDevWalkTo.cpp" />
     <ClCompile Include="src\fh\AtlasDevNewGameWarp.cpp" />
     <ClCompile Include="src\fh\AtlasDevDebugPages.cpp" />
     <ClCompile Include="src\fh\AtlasDevGhostTrail.cpp" />

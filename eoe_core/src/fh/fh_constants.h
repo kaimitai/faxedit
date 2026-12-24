@@ -44,6 +44,7 @@ namespace fh {
 		constexpr word Player_HitEnemyWithMagic_CheckMagicType{ 0x81d5 };
 		constexpr word Player_HitEnemyWithMagic_NotDeluge{ 0x81d9 };
 		constexpr word Player_HitEnemyWithMagic_ReduceEnemyHP{ 0x81fd };
+		constexpr word Sprites_UpdateAll{ 0x8000 };
 		constexpr word HitEnemyWithMagic_JMP_BossDeath{ 0x8227 };
 		constexpr word HitEnemyWithMagic_JMP_EnemyDeath{ 0x822a };
 		constexpr word Sprite_CalcDistanceXToPlayer{ 0x82f8 };
@@ -178,6 +179,7 @@ namespace fh {
 		// the hurt pipeline's HP step: 16-bit subtract from the damage cells,
 		// clamp, HUD bar, Elixir or death latch. same address in every region
 		constexpr word Player_ReduceHP{ 0xc08e };
+		constexpr word UI_DrawPlayerHP{ 0xc0bd };
 		constexpr word PaletteAttributeLoad_LDX_Bank{ 0xd040 };
 		constexpr word PaletteAttributeLoad_LDA_Index{ 0xd045 };
 		constexpr word PaletteDataLoad_LDX_Bank{ 0xd078 };
@@ -227,6 +229,7 @@ namespace fh {
 		constexpr word GameLoop_CheckPauseGame_JSR_Sprites_FlipRanges{ 0xe039 };
 		constexpr word Player_SetInitialState{ 0xe0aa };
 		constexpr word Player_SetInitialState_SetFlags{ 0xe0bc };
+		constexpr word GameLoop_UpdatePlayer{ 0xe0ca };
 		constexpr word Player_HandleIFrames{ 0xe0e8 };
 		constexpr word Player_CheckHandleAttack_JSR_IsClimbing{ 0xe107 };
 		constexpr word Player_CheckHandleAttack_BCS_Climbing{ 0xe10a };
@@ -337,6 +340,7 @@ namespace fh {
 		constexpr byte ZP_PauseInterruptCounter{ 0x14 };
 		constexpr byte ZP_Joy1_ButtonMask{ 0x16 };
 		constexpr byte ZP_Joy2_ButtonMask{ 0x17 };
+		constexpr byte ZP_Joy1_PrevButtonMask{ 0x18 };
 		constexpr byte ZP_Joy1_ChangedButtonMask{ 0x19 };
 		// Free-running frame counter, incremented by the NMI.
 		constexpr byte ZP_FrameCounter{ 0x1a };

@@ -141,6 +141,7 @@ add_library(eoe_core STATIC
     src/fh/AtlasDevShieldFront.cpp
     src/fh/AtlasDevLargeGolds.cpp
     src/fh/AtlasDevTriggerLayer.cpp
+    src/fh/AtlasDevWalkTo.cpp
     src/fh/AtlasDevNewGameWarp.cpp
     src/fh/AtlasDevDebugPages.cpp
     src/fh/AtlasDevGhostTrail.cpp

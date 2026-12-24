@@ -1882,7 +1882,8 @@ void fh::HackManager::validate_script_opcode_params(const ScriptLibraryEntry& p_
 		{ HackLib::MsgEx,{ "sram", "copy" } },
 		{ HackLib::MsgNoskipEx,{ "sram", "copy" } },
 		{ HackLib::MsgPromptEx,{ "sram", "copy" } },
-		{ HackLib::IfMsgPromptEx,{ "sram", "copy" } }
+		{ HackLib::IfMsgPromptEx,{ "sram", "copy" } },
+		{ HackLib::AtlasDevWalkTo,{ "frames", "sram" } }
 	};
 
 	const auto it{ valid_params.find(p_entry.type) };

@@ -30,7 +30,7 @@ namespace {
 }
 
 fh::HackPlacement fh::HackManager::place_hack(const fe::Config& p_config, const std::vector<byte>& p_rom,
-	const fh::GeneralHack& p_hack, const std::string& p_name, word cpu_addr, std::size_t p_size,
+	const klib::Parameters& p_hack, const std::string& p_name, word cpu_addr, std::size_t p_size,
 	std::size_t p_far_entries, byte p_default_bank) const {
 	HackPlacement result;
 	result.sram = p_hack.bool_or("sram", false);

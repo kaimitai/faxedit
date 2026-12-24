@@ -317,6 +317,7 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | AtlasDevWaitFrames | Byte | Waits for 0-255 NMI frames; zero is a no-op | AtlasDevWaitFrames 30 |
 | AtlasDevPanCamera | Byte | Pans one full screen width with the vanilla camera driver and continues the script at once. Direction is 0 for left or 1 for right. The room does not change | AtlasDevPanCamera 1 |
 | AtlasDevPanCameraEx | Byte, Byte, Byte, Byte | Blocking horizontal camera pan. Operands are Direction (0 left, 1 right), Distance in pixels (1-255), Speed in pixels per frame (1-4) and Flags | AtlasDevPanCameraEx 1 64 2 6 ; right 64px, return, ease |
+| AtlasDevWalkTo | Byte, Byte | Walks the hero to pixel column X while the game runs, then continues. Contact is 0 ghost, 1 hits or 2 deadly | AtlasDevWalkTo $80 0 |
 | AtlasDevWaitForButtonPress | Byte | Waits for every requested button to be released, then for any requested button's next press edge | AtlasDevWaitForButtonPress $80 |
 | AtlasDevIfButtonHeld | Byte, Label | Jumps when any requested button is held in the latest complete controller sample | AtlasDevIfButtonHeld $40 @holding_b |
 | AtlasDevIfButtonPressed | Byte, Label | Jumps on the current rising edge of any requested button | AtlasDevIfButtonPressed $80 @pressed_a |
@@ -444,6 +445,42 @@ opcode do nothing. Sprites other than sprite 0 move with the background.
 so put it last before ```End```. The camera ends at offset zero on the same
 screen. It does nothing if the direction is not 0 or 1, the camera is already
 offset, a pan is armed, the player is dead or smooth scrolling is off.
+
+#### AtlasDevWalkTo
+
+```AtlasDevWalkTo X Contact``` walks the hero to pixel column X (4-236) as if the
+player held Left or Right, while the rest of the screen keeps moving. The
+player's buttons do nothing until it is over. Contact says what may touch the
+hero on the way; NPCs, items and triggers never do.
+
+| Contact | |
+| --- | --- |
+| 0 ghost | nothing; monsters pass through. Any value above 2 is ghost too |
+| 1 hits | monsters, their magic and bosses hurt as usual and the walk ends at the hit. It never takes the last HP |
+| 2 deadly | as hits, but a hit can kill. The script then ends there, and the death or the Elixir runs as usual |
+
+The walk also ends on a screen change, a door tile or the time limit, so a wall
+in the way can't hang the script. The script then goes on, wherever the hero is.
+
+It works in NPC scripts and in scripts started by AtlasDevTriggerLayer, with the
+hero alive and no scroll pending. Anywhere else it does nothing.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `frames` | `240` | the time limit in frames, 1 to 255 |
+| `sram` | `false` | Add SRAM backing for the 65 bytes it needs in bank 15 |
+
+```xml
+<string name="custom_iscript_opcodes">
+    AtlasDevWalkTo frames=120 sram=true
+</string>
+```
+
+```text
+MsgNoskip "Come closer."
+AtlasDevWalkTo $80 0
+MsgNoskip "Now listen."
+```
 
 #### AtlasDev timed effects
 
