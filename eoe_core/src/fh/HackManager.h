@@ -204,7 +204,8 @@ namespace fh {
 		word apply_IfAnyBoss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
 		word apply_IfAnyEnemyOrBoss(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
 		word apply_IfAnySpriteOfType(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
-		word apply_SpawnEntityWithIScript(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_SpawnEntityWithIScript(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& params, word& p_impl_addr);
 
 		word apply_AtlasDevSetVar(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const;
 		word apply_AtlasDevAddVar(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_var_operand_helper_addr) const;

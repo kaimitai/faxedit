@@ -129,10 +129,10 @@ bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	case 15:
 		return has_script_opcode(HackLib::AtlasDevWalkTo) || has_script_opcode(HackLib::AtlasDevEntityWalkTo)
 			|| std::any_of(m_project_opcodes.begin(),
-			m_project_opcodes.end(),
-			[](const auto& entry) {
-				return requires_banked_strings(entry.type);
-			});
+				m_project_opcodes.end(),
+				[](const auto& entry) {
+					return requires_banked_strings(entry.type);
+				});
 	default:
 		return false;
 	}
@@ -4776,7 +4776,13 @@ word fh::HackManager::apply_AtlasDevSpawnEntity(const fe::Config& p_config,
 // takes script index as param, and assumes valid inputs
 // TODO: share code with AtlasDevSpawnEntity
 word fh::HackManager::apply_SpawnEntityWithIScript(const fe::Config& p_config, std::vector<byte>& p_rom,
-	word cpu_addr) const {
+	word cpu_addr, const klib::Parameters& p_params, word& p_impl_addr) {
+	const bool sram{ p_params.bool_or("sram", false) };
+	if (sram)
+		verify_combined_build("SpawnEntityWithIScript");
+
+	const word install_addr{ sram ? sram_hack_addr() : cpu_addr };
+
 	klib::Asm6502 code;
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
@@ -4819,8 +4825,13 @@ word fh::HackManager::apply_SpawnEntityWithIScript(const fe::Config& p_config, s
 	code.sta_abs(RAM::CurrentEntitySlot);
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
-	return get_next_cpu_addr(cpu_addr,
-		code.apply_hack_and_clear(p_rom, 12, cpu_addr));
+	if (sram) {
+		p_impl_addr = install_addr - 1;
+		install_sram_hack(p_rom, code);
+		return cpu_addr;
+	}
+	else
+		return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, install_addr);
 }
 
 word fh::HackManager::apply_AtlasDevDropItem(const fe::Config& p_config,
@@ -6702,7 +6713,7 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			cpu_addr = apply_IfAnySpriteOfType(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::SpawnEntityWithIScript:
-			cpu_addr = apply_SpawnEntityWithIScript(p_config, p_rom, cpu_addr);
+			cpu_addr = apply_SpawnEntityWithIScript(p_config, p_rom, cpu_addr, entry.params, script_impl_addresses.back());
 			break;
 
 		case HackLib::AtlasDevSetVar:
