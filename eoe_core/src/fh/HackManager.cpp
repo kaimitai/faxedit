@@ -111,7 +111,8 @@ bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	case 14:
 		return false;
 	case 15:
-		return has_script_opcode(HackLib::AtlasDevWalkTo) || std::any_of(m_project_opcodes.begin(),
+		return has_script_opcode(HackLib::AtlasDevWalkTo) || has_script_opcode(HackLib::AtlasDevEntityWalkTo)
+			|| std::any_of(m_project_opcodes.begin(),
 			m_project_opcodes.end(),
 			[](const auto& entry) {
 				return requires_banked_strings(entry.type);
@@ -6641,7 +6642,7 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		require_runtime(c::REQ_DYNAMIC_TEXT);
 	}
 
-	if (requires_any(p_lib, { HackLib::AtlasDevWalkTo })) {
+	if (requires_any(p_lib, { HackLib::AtlasDevWalkTo, HackLib::AtlasDevEntityWalkTo })) {
 		walk_allowed_addr = cpu_addr;
 		cpu_addr = apply_helper_WalkAllowed(p_config, p_rom, cpu_addr);
 		walk_tick_addr = cpu_addr;
@@ -7354,6 +7355,10 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			cpu_addr = apply_AtlasDevWalkTo(p_config, p_rom, cpu_addr, entry.params,
 				walk_allowed_addr.value(), walk_tick_addr.value());
 			break;
+		case HackLib::AtlasDevEntityWalkTo:
+			cpu_addr = apply_AtlasDevEntityWalkTo(p_config, p_rom, cpu_addr, entry.params,
+				walk_allowed_addr.value(), walk_tick_addr.value());
+			break;
 
 		case HackLib::Count:
 		default:
@@ -7409,9 +7414,13 @@ word fh::HackManager::install_script_runtime_dependencies(const fe::Config& p_co
 		if (banked_strings)
 			cpu_addr = install_BankedStrings(p_config, p_rom, cpu_addr, sram, copy_bank);
 
-		const auto walk{ std::find_if(m_project_opcodes.begin(), m_project_opcodes.end(),
-			[](const auto& entry) { return entry.type == HackLib::AtlasDevWalkTo; }) };
-		if (walk != m_project_opcodes.end())
+		// one gate for both walks, in sram if one of them asks for it
+		const ScriptLibraryEntry* walk{ nullptr };
+		for (const auto& entry : m_project_opcodes)
+			if ((entry.type == HackLib::AtlasDevWalkTo || entry.type == HackLib::AtlasDevEntityWalkTo)
+				&& (!walk || entry.params.bool_or("sram", false)))
+				walk = &entry;
+		if (walk)
 			cpu_addr = install_walk_gate(p_config, p_rom, cpu_addr, walk->params);
 	}
 

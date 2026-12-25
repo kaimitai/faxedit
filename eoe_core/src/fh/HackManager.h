@@ -87,7 +87,7 @@ namespace fh {
 		AtlasDevShowMessageTimed,
 		AtlasDevSayText, AtlasDevSayWord, AtlasDevMsgWaitDismiss,
 		AtlasDevPanCamera, AtlasDevPanCameraEx,
-		AtlasDevWalkTo,
+		AtlasDevWalkTo, AtlasDevEntityWalkTo,
 		// Keep Count last.
 		Count
 	};
@@ -359,6 +359,8 @@ namespace fh {
 		word apply_helper_WalkAllowed(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_helper_WalkTick(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_AtlasDevWalkTo(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params, word walk_allowed_addr, word walk_tick_addr) const;
+		word apply_AtlasDevEntityWalkTo(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 			const klib::Parameters& p_params, word walk_allowed_addr, word walk_tick_addr) const;
 		word install_walk_gate(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
 			const klib::Parameters& p_params);
