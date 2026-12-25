@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-// runs the opcode and its gate on a small 6502, with the game's routines
+// runs the two opcodes and their gate on a small 6502, with the game's routines
 // modelled where a walk calls them
 namespace {
 using Bytes = std::vector<byte>;
@@ -29,6 +29,12 @@ constexpr byte PAD{ 0x16 }, PAD_PREV{ 0x18 }, PRESSED{ 0x19 }, MERCY{ 0xad };
 constexpr word SLOT{ 0x0378 }, DEAD{ 0x0438 }, ACTIVE{ 0x02cc }, FLAGS{ 0x02dc }, HP{ 0x0431 }, SPECIALS{ 0x042c };
 constexpr byte RIGHT{ 0x01 }, LEFT{ 0x02 }, A{ 0x80 }, ELIXIR{ 0x08 };
 constexpr byte GHOST{ 0 }, HITS{ 1 }, DEADLY{ 2 };
+constexpr word BEHAVE{ 0xa679 }, NEXT_OP{ 0xa6bc }, BSCRIPTS{ 0xad2d };
+constexpr word OPS{ 0x02d4 }, SPEED_LO{ 0x02ec }, SPEED_HI{ 0x02f4 }, PROGRAM_LO{ 0x0354 }, PROGRAM_HI{ 0x035c };
+constexpr word PHASE{ 0x02e4 }, TICKS{ 0x0364 }, FREEZE{ 0x0426 }, HOURGLASS{ 0x042a };
+constexpr byte ENTITY_X{ 0xba }, READY{ 0x40 }, FALLS{ 0x04 }, FACING_RIGHT{ 0x01 };
+// a walking npc, a walking enemy, a fast one, an npc that stands
+constexpr byte NPC{ 52 }, ENEMY{ 60 }, FAST{ 53 }, STANDS{ 55 };
 
 void require(bool value, const std::string& message) {
 	if (!value) throw std::runtime_error(message);
@@ -41,7 +47,7 @@ void put(Bytes& rom, byte bank, word cpu, const Bytes& bytes) {
 
 struct Region { std::string name; word far, pop1; };
 
-// the stock bytes the opcode reads, on a blank rom
+// the stock bytes the opcodes read, on a blank rom
 Bytes stock(const Region& r) {
 	Bytes rom(0x40010, 0xff);
 	put(rom, 14, 0x8910, { 0xc9, 0xff, 0xf0, 0xf5, 0x20, 0xc8, 0xa8, 0xd0, 0x7f });
@@ -55,6 +61,21 @@ Bytes stock(const Region& r) {
 	put(rom, 12, 0x8273, { 0x20, 0x91 });
 	put(rom, 12, 0x9100, Bytes(24, 0x40));
 	put(rom, 12, 0x9120, Bytes(24, 0x87));
+	put(rom, 14, BEHAVE, { 0xae, 0x78, 0x03, 0xbd, 0x54, 0x03 });
+	put(rom, 14, NEXT_OP, { 0xa0, 0x00, 0xb1, 0xca, 0xc9, 0xff });
+	const auto bscript{ [&](byte entity, word at, const Bytes& ops) {
+		put(rom, 14, static_cast<word>(BSCRIPTS + 2 * entity), { static_cast<byte>(at), static_cast<byte>(at >> 8) });
+		put(rom, 14, at, ops);
+	} };
+	// walk forward at 0.75; wait, then move toward the hero at 0.5; set a phase,
+	// wait, then walk at 5; wait
+	bscript(NPC, 0xb000, { 0x00, 0x04, 0x3c, 0xc0, 0x00 });
+	bscript(ENEMY, 0xb010, { 0x02, 0x01, 0x00, 0x01, 0x10, 0x05, 0x20, 0xb0 });
+	put(rom, 14, 0xb020, { 0x00, 0x00, 0x50, 0x80, 0x00 });
+	bscript(FAST, 0xb030, { 0x07, 0x04, 0x00, 0x15, 0x1e, 0x00, 0x04, 0x3c, 0x00, 0x05 });
+	bscript(STANDS, 0xb040, { 0x00, 0x15, 0x1e, 0x05, 0x40, 0xb0 });
+	put(rom, 14, CATEGORIES, Bytes(101, 2));
+	put(rom, 14, CATEGORIES + ENEMY, { 0 });
 	return rom;
 }
 
@@ -154,19 +175,23 @@ struct Machine {
 struct Library {
 	Bytes rom;
 	Region region;
-	word walk{}, load{}, next{}, end{}, sram_image{};
+	word walk{}, entity{}, load{}, next{}, end{}, sram_image{};
 	byte sram_bank{};
 };
 
 // assembles the scripts, then runs the hack pass, which adds the gate
-Library build(const Region& region, const std::map<std::string, std::string>& params = {}, Bytes rom = {}) {
+Library build(const Region& region, const std::map<std::string, std::string>& params = {}, Bytes rom = {},
+	std::vector<fh::ScriptLibraryEntry> opcodes = {}) {
+	if (opcodes.empty())
+		opcodes = { { fh::HackLib::AtlasDevWalkTo, klib::Parameters{ params } },
+			{ fh::HackLib::AtlasDevEntityWalkTo, klib::Parameters{ params } } };
 	Library lib{ rom.empty() ? stock(region) : rom, region };
 	const auto before{ lib.rom };
 	const fe::Config config(EOE_TEST_CONFIG_PATH, "", lib.rom, region.name);
 	auto manager{ fh::HackManager::create(config, lib.rom, true) };
 	manager.init_sram_state(config);
 	manager.apply_script_library(config, lib.rom, offset(12, ORIGIN),
-		std::vector<fh::ScriptLibraryEntry>{ { fh::HackLib::AtlasDevWalkTo, klib::Parameters{ params } } }, 24);
+		opcodes, 24);
 	require(std::equal(before.begin() + offset(14, 0x8000), before.end(), lib.rom.begin() + offset(14, 0x8000)),
 		"building the scripts leaves banks 14 and 15 alone");
 	manager.install_general_hacks(config, lib.rom, 15, GATE_ORG, 0xfff0, {});
@@ -174,6 +199,7 @@ Library build(const Region& region, const std::map<std::string, std::string>& pa
 	const auto table{ [&](word pointer) {
 		return offset(12, klib::Asm6502::read_word(lib.rom, 12, pointer)); } };
 	lib.walk = static_cast<word>(1 + lib.rom[table(0x8277) + 24] + (lib.rom[table(0x8273) + 24] << 8));
+	lib.entity = static_cast<word>(1 + lib.rom[table(0x8277) + 25] + (lib.rom[table(0x8273) + 25] << 8));
 	lib.end = 0x8741;
 	lib.load = static_cast<word>(config.constant("rom_iscripts_loadbyte"));
 	lib.next = static_cast<word>(config.constant("rom_iscripts_invokenextaction"));
@@ -197,10 +223,18 @@ struct Walk {
 	bool pad_clean{ true }, pushed{};
 	unsigned hit_frame{};              // an enemy touches the hero on this frame
 	byte damage{}, mercy{ 0x3c };
+	std::function<void()> on_sprites{ [] {} };
+	int entity_wall{ 0x100 };          // turns an entity that walks right
+	unsigned lands{};                  // the frame an entity stops falling
+	std::array<byte, 8> fraction{};
+	bool idle{ true };                 // a walked entity's script was empty
+	byte phase{};                      // a walked entity was drawn with it
 
 	Walk(const Library& p_lib, Bytes p_script, byte from, word caller = TALK) : lib{ p_lib }, script{ std::move(p_script) } {
 		std::copy_n(lib.rom.begin() + offset(12, 0x8000), 0x4000, cpu.m.begin() + 0x8000);
 		cpu.m[X] = from; cpu.m[SCROLL] = 0xff; cpu.m[SLOT] = 5; cpu.m[HP] = 10;
+		cpu.m[HOURGLASS] = 0xff;
+		std::fill_n(cpu.m.begin() + ACTIVE, 8, byte{ 0xff });
 		cpu.m[SCRIPT_PTR] = 0x12; cpu.m[SCRIPT_PTR + 1] = 0x9a; cpu.m[SCRIPT_PTR + 2] = 0x05;
 		// the stack IScripts_Begin leaves: far called, or called by TriggerLayer
 		const auto push_word{ [this](word w) { cpu.push(static_cast<byte>(w >> 8)); cpu.push(static_cast<byte>(w)); } };
@@ -227,6 +261,7 @@ struct Walk {
 			cpu.pc = static_cast<word>(cpu.pc + 3);
 			if (target == UPDATE_PLAYER) update();
 			else if (target == SPRITES) sprites();
+			else if (target == BEHAVE) behave(cpu.m[SLOT]);
 			else {
 				require(target == DRAW_SHIELD || target == DRAW_BODY || target == DRAW_WEAPON, "an unknown far call");
 				++drawn;
@@ -236,7 +271,8 @@ struct Walk {
 	void update() {
 		if (cpu.m[MERCY]) --cpu.m[MERCY];
 		const byte pad{ cpu.m[PAD] };
-		pad_clean = pad_clean && (pad == RIGHT || pad == LEFT) && cpu.m[PRESSED] == pad;
+		pad_clean = pad_clean && (pad == RIGHT || pad == LEFT || pad == 0) && cpu.m[PRESSED] == pad;
+		if (pad == 0) return;
 		pushed = pushed || ++cpu.m[PUSH] == 1;
 		int fx{ cpu.m[X] * 256 + cpu.m[0x9d] + (pad & RIGHT ? 1 : -1) * static_cast<int>(speed) };
 		if (fx / 256 >= wall) fx = (wall - 1) * 256;
@@ -251,6 +287,12 @@ struct Walk {
 	// an enemy's touch, as Player_SetDamagedBySprite and Player_ReduceHP do it
 	void sprites() {
 		cpu.m[SLOT] = 0;
+		for (byte slot{}; slot < 8; ++slot) {
+			const byte entity{ cpu.m[ACTIVE + slot] };
+			if (entity == 0xff || cpu.m[FREEZE] || (entity == ENEMY && !(cpu.m[HOURGLASS] & 0x80))) continue;
+			behave(slot);
+		}
+		on_sprites();
 		if (frames != hit_frame) return;
 		cpu.m[MERCY] = mercy;
 		if (cpu.m[HP] >= damage) { cpu.m[HP] -= damage; return; }
@@ -258,7 +300,37 @@ struct Walk {
 		if (!(cpu.m[SPECIALS] & ELIXIR)) cpu.m[DEAD] = 1;
 		else throw std::runtime_error("the elixir starts its script inside the walk");
 	}
+	// Sprites_UpdateBehavior: a ready walk steps at its speed, and a wall or a
+	// fall turns it. any other behavior steps a pixel left
+	void behave(byte slot) {
+		if (cpu.m[OPS + slot] != 4 || !(cpu.m[FLAGS + slot] & READY)) { --cpu.m[ENTITY_X + slot]; return; }
+		const word program{ static_cast<word>(cpu.m[PROGRAM_LO + slot] | cpu.m[PROGRAM_HI + slot] << 8) };
+		idle = idle && lib.rom[offset(14, program)] == 0xff && cpu.m[TICKS + slot] == 0;
+		phase = cpu.m[PHASE + slot];
+		if (frames < lands) { cpu.m[FLAGS + slot] = (cpu.m[FLAGS + slot] ^ FACING_RIGHT) | FALLS; return; }
+		cpu.m[FLAGS + slot] &= static_cast<byte>(~FALLS);
+		const int step{ cpu.m[SPEED_LO + slot] | cpu.m[SPEED_HI + slot] << 8 };
+		int fx{ cpu.m[ENTITY_X + slot] << 8 | fraction[slot] };
+		fx += cpu.m[FLAGS + slot] & FACING_RIGHT ? step : -step;
+		if (fx / 256 >= entity_wall) { cpu.m[FLAGS + slot] ^= FACING_RIGHT; return; }
+		cpu.m[ENTITY_X + slot] = static_cast<byte>(fx >> 8); fraction[slot] = static_cast<byte>(fx);
+	}
+	// an entity in the middle of its own script
+	void place(byte slot, byte entity, byte x) {
+		cpu.m[ACTIVE + slot] = entity; cpu.m[ENTITY_X + slot] = x;
+		cpu.m[OPS + slot] = 0x15; cpu.m[PROGRAM_LO + slot] = 0x23; cpu.m[PROGRAM_HI + slot] = 0xb1;
+		cpu.m[TICKS + slot] = 0x11; cpu.m[SPEED_LO + slot] = 0x22; cpu.m[SPEED_HI + slot] = 0x33;
+		cpu.m[PHASE + slot] = 9;
+		cpu.m[FLAGS + slot] = FACING_RIGHT;
+	}
+	bool own_script(byte slot) const {
+		return cpu.m[OPS + slot] == 0x15 && cpu.m[PROGRAM_LO + slot] == 0x23 && cpu.m[PROGRAM_HI + slot] == 0xb1
+			&& cpu.m[TICKS + slot] == 0x11 && cpu.m[SPEED_LO + slot] == 0x22 && cpu.m[SPEED_HI + slot] == 0x33 && cpu.m[PHASE + slot] == 9
+			&& !(cpu.m[FLAGS + slot] & READY);
+	}
 	Walk& go() { cpu.run(lib.walk); return *this; }
+	Walk& go_entity() { cpu.run(lib.entity); return *this; }
+	bool entity_at(byte slot, int x) const { return std::abs(cpu.m[ENTITY_X + slot] - x) <= 1; }
 	bool went_on(byte stack = 0xeb) const { return cpu.stopped == lib.next && read == 2 && cpu.sp == stack; }
 	bool at(int x) const { return std::abs(cpu.m[X] - x) <= 1; }
 };
@@ -347,6 +419,93 @@ void test_callers(const Library& lib) {
 	require(scroll.go().went_on() && scroll.frames == 0, r + ": no walk while a scroll is pending");
 }
 
+void test_entity(const Library& lib) {
+	const auto& r{ lib.region.name };
+
+	Walk left{ lib, { 2, 0x60 }, 0x40 };
+	left.place(2, NPC, 0xa0);
+	left.held = A;
+	left.go_entity();
+	require(left.went_on() && left.entity_at(2, 0x60), r + ": an npc walks left and the script goes on");
+	require(left.frames > 80 && left.frames < 90, r + ": an npc walks at its own speed");
+	require(left.idle, r + ": its own script waits");
+	require(left.phase == 1, r + ": an npc moves its legs");
+	require(left.own_script(2), r + ": its own script goes on after the walk");
+	require(left.at(0x40) && left.pad_clean, r + ": the hero stands");
+	require(left.cpu.m[PAD] == A && left.cpu.m[PRESSED] == 0 && left.cpu.m[SLOT] == 5,
+		r + ": the pad and the sprite loop's slot come back after an entity");
+
+	const auto enemy{ [&](word held_by, byte value) {
+		Walk w{ lib, { 3, 0x90 }, 0x40 };
+		w.place(3, ENEMY, 0x50);
+		w.place(4, ENEMY, 0xd0);
+		if (held_by) w.cpu.m[held_by] = value;
+		w.go_entity();
+		require(w.went_on() && w.entity_at(3, 0x90) && w.frames > 120 && w.frames < 132,
+			r + ": an enemy walks right at its own speed, held or not");
+		require(w.phase == 1, r + ": a jump starts the phases again");
+		return w.cpu.m[ENTITY_X + 4];
+	} };
+	require(enemy(0, 0) < 0xd0, r + ": the others go on around it");
+	require(enemy(FREEZE, 1) == 0xd0 && enemy(HOURGLASS, 0x20) == 0xd0, r + ": the others stay held");
+	Walk free{ lib, { 2, 0x60 }, 0x40 };
+	free.place(2, NPC, 0xa0);
+	free.cpu.m[HOURGLASS] = 0x20;
+	require(free.go_entity().frames > 80, r + ": the hourglass does not make an npc walk twice");
+
+	for (const auto& [slot, entity] : { std::pair<byte, byte>{ 0, STANDS }, { 0, 0xff }, { 8, NPC } }) {
+		Walk w{ lib, { slot, 0x60 }, 0x40 };
+		w.cpu.m[ACTIVE + slot] = entity;
+		require(w.go_entity().went_on() && w.frames == 0, r + ": no walker in the slot, no walk");
+	}
+	Walk pickup{ lib, { 2, 0x60 }, 0x40, PICKUP };
+	pickup.place(2, NPC, 0xa0);
+	require(pickup.go_entity().went_on() && pickup.frames == 0, r + ": a pickup script walks no entity");
+
+	Walk there{ lib, { 2, 0x60 }, 0x40 };
+	there.place(2, NPC, 0x61);
+	there.cpu.m[PAD] = A;
+	require(there.go_entity().went_on() && there.frames == 0 && there.cpu.m[PAD] == A,
+		r + ": an entity already there, nothing changes");
+	Walk fast{ lib, { 2, 0x80 }, 0x40 };
+	fast.place(2, FAST, 0x41);
+	require(fast.go_entity().went_on() && fast.cpu.m[ENTITY_X + 2] == 0x82, r + ": a fast entity stops where it passes X");
+	require(fast.phase == 6, r + ": the phase counts from the one the script sets");
+	Walk wall{ lib, { 2, 0xc0 }, 0x40 };
+	wall.place(2, NPC, 0x40);
+	wall.entity_wall = 0x60;
+	require(wall.go_entity().went_on() && wall.frames < 60 && wall.own_script(2), r + ": a wall ends an entity's walk");
+	Walk falling{ lib, { 2, 0x80 }, 0x40 };
+	falling.place(2, NPC, 0x40);
+	falling.lands = 10;
+	require(falling.go_entity().went_on() && falling.entity_at(2, 0x80), r + ": an entity in the air lands, then walks");
+	const auto brief{ build(lib.region, { { "frames", "30" } }) };
+	Walk slow{ brief, { 2, 0x40 }, 0x40 };
+	slow.place(2, NPC, 0xe0);
+	require(slow.go_entity().went_on() && slow.frames == 30, r + ": frames limits an entity's walk");
+	Walk scroll{ lib, { 2, 0x40 }, 0x40 };
+	scroll.place(2, NPC, 0xe0);
+	scroll.on_sprites = [&] { if (scroll.frames == 10) scroll.cpu.m[SCROLL] = 1; };
+	require(scroll.go_entity().went_on() && scroll.frames == 10, r + ": a scroll ends an entity's walk");
+
+	// what takes its slot keeps its own script
+	const auto replaced{ [&](byte entity, byte screen) {
+		Walk w{ lib, { 2, 0x40 }, 0x40 };
+		w.place(2, NPC, 0xe0);
+		w.on_sprites = [&] {
+			if (w.frames != 10) return;
+			w.place(2, entity, 0xe0);
+			w.cpu.m[PROGRAM_LO + 2] = 0x99;
+			w.cpu.m[FLAGS + 2] = 0;
+			w.cpu.m[SCREEN] = screen;
+		};
+		w.go_entity();
+		return w.went_on() && w.frames == 10 && w.cpu.m[PROGRAM_LO + 2] == 0x99;
+	} };
+	require(replaced(STANDS, 0), r + ": a walker that dies ends the walk");
+	require(replaced(NPC, 1), r + ": a new screen's entities are left alone");
+}
+
 // the gate, called where CurrentSprite_CheckHitPlayer calls it
 void test_gate(const Library& lib, bool sram) {
 	const auto r{ lib.region.name + (sram ? " sram" : "") };
@@ -406,8 +565,17 @@ int main() {
 			test_walk(lib);
 			test_contact(lib);
 			test_callers(lib);
+			test_entity(lib);
+			const auto walks{ [](const std::string& hero, const std::string& entity) {
+				return std::vector<fh::ScriptLibraryEntry>{
+					{ fh::HackLib::AtlasDevWalkTo, klib::Parameters{ { { "sram", hero } } } },
+					{ fh::HackLib::AtlasDevEntityWalkTo, klib::Parameters{ { { "sram", entity } } } } };
+			} };
 			test_gate(lib, false);
-			test_gate(build(region, { { "sram", "true" } }), true);
+			test_gate(build(region, {}, {}, walks("true", "false")), true);
+			test_gate(build(region, {}, {}, walks("false", "true")), true);
+			test_gate(build(region, {}, {}, { { fh::HackLib::AtlasDevWalkTo, klib::Parameters{} } }), false);
+			test_gate(build(region, {}, {}, { { fh::HackLib::AtlasDevEntityWalkTo, klib::Parameters{} } }), false);
 			test_refused(region);
 		}
 		std::cout << "walk to regression passed\n";

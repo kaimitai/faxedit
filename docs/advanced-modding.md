@@ -318,6 +318,7 @@ This minimizes ROM usage while allowing new opcode implementations to reuse comm
 | AtlasDevPanCamera | Byte | Pans one full screen width with the vanilla camera driver and continues the script at once. Direction is 0 for left or 1 for right. The room does not change | AtlasDevPanCamera 1 |
 | AtlasDevPanCameraEx | Byte, Byte, Byte, Byte | Blocking horizontal camera pan. Operands are Direction (0 left, 1 right), Distance in pixels (1-255), Speed in pixels per frame (1-4) and Flags | AtlasDevPanCameraEx 1 64 2 6 ; right 64px, return, ease |
 | AtlasDevWalkTo | Byte, Byte | Walks the hero to pixel column X while the game runs, then continues. Contact is 0 ghost, 1 hits or 2 deadly | AtlasDevWalkTo $80 0 |
+| AtlasDevEntityWalkTo | Byte, Byte | Walks the entity in slot 0-7 to pixel column X with its own walk while the game runs, then continues | AtlasDevEntityWalkTo 7 $60 |
 | AtlasDevWaitForButtonPress | Byte | Waits for every requested button to be released, then for any requested button's next press edge | AtlasDevWaitForButtonPress $80 |
 | AtlasDevIfButtonHeld | Byte, Label | Jumps when any requested button is held in the latest complete controller sample | AtlasDevIfButtonHeld $40 @holding_b |
 | AtlasDevIfButtonPressed | Byte, Label | Jumps on the current rising edge of any requested button | AtlasDevIfButtonPressed $80 @pressed_a |
@@ -480,6 +481,38 @@ hero alive and no scroll pending. Anywhere else it does nothing.
 MsgNoskip "Come closer."
 AtlasDevWalkTo $80 0
 MsgNoskip "Now listen."
+```
+
+#### AtlasDevEntityWalkTo
+
+```AtlasDevEntityWalkTo Slot X``` walks an NPC or a monster to pixel column X
+(4-236) at its own speed, then its behavior script goes on where it was. The
+hero stands and nothing touches it. A screen's first sprite is in slot 7, the
+next in slot 6, and so on.
+
+The walk also ends at a wall, on a screen change, when the entity dies or at the
+time limit. It moves an entity that AtlasDevFreezeEntities or the Hour Glass
+holds, and the others stay held.
+
+Only some entities can do it, and any other slot is skipped. In the stock ROMs
+these are 4, 6, 12, 17, 21, 24, 27, 30, 32, 38, 40, 52, 53, 54, 65, 66, 68, 69
+and 71. Their behavior script gets to a `Behavior_MoveX` or
+`Behavior_WalkForward` with only `Behavior_Wait`, `Behavior_Fall`,
+`Behavior_Hop`, `Behavior_Rock`, `Behavior_NOP`, `Action`, `SetPhase`,
+`EndBehavior` and `Jump` before it. The entity walks at the speed of that
+`Behavior_MoveX` or `Behavior_WalkForward`.
+
+The scripts are read from the ROM when you build, so if you edited your bScripts
+they must be in it first. The editor does this by default. With eoe-cli, run
+```bb``` first and use the ROM it makes as the source ROM for ```bproj```.
+
+It runs in the same scripts as AtlasDevWalkTo and takes the same parameters. The
+two share the 65 bytes in bank 15, in SRAM if one of them has `sram=true`.
+
+```text
+MsgNoskip "Follow me."
+AtlasDevEntityWalkTo 7 $C0
+AtlasDevWalkTo $A0 0
 ```
 
 #### AtlasDev timed effects

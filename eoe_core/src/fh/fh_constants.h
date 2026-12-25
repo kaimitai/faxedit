@@ -96,6 +96,8 @@ namespace fh {
 		constexpr word Sprite_ShowEnemyDeathByWeapon{ 0xabf1 };
 		constexpr word Sprite_ShowNormalEnemyDeathByMagic{ 0xabf6 };
 		constexpr word Sprite_SetDeathState_JMP_Sprite_SetBehaviorNotReady{ 0xac1e };
+		// past the hourglass check
+		constexpr word Sprites_UpdateBehavior_LDX_CurrentSpriteIndex{ 0xa679 };
 		constexpr word BscriptPtrTable{ 0xad2d };
 		constexpr word SpriteBoundingBoxTable{ 0xb273 };
 		constexpr word SpriteTypeTable{ 0xb544 };
@@ -479,6 +481,7 @@ namespace fh {
 		constexpr word EntityHitStun{ 0x034c };      // vanilla's own i-frame counter
 		constexpr word EntityProgramLo{ 0x0354 };
 		constexpr word EntityProgramHi{ 0x035c };
+		constexpr word EntityBehaviorTicks{ 0x0364 }; // 0 runs the behavior for ever
 		constexpr word EntityScriptRoot{ 0x036c };
 		constexpr word EntityUpdateFreeze{ 0x0426 }; // nonzero pauses every slot
 		constexpr byte ZP_EntityX{ 0xba };
