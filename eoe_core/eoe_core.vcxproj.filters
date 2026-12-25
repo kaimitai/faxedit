@@ -869,5 +869,8 @@
     <ClCompile Include="src\common\klib\Parameters.cpp">
       <Filter>Source Files\common\klib</Filter>
     </ClCompile>
+    <ClCompile Include="src\fh\SpriteTypeOpcodes.cpp">
+      <Filter>Source Files\fh</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

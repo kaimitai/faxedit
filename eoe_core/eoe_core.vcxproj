@@ -248,6 +248,7 @@
     <ClCompile Include="src\fh\ManaBurnHack.cpp" />
     <ClCompile Include="src\fh\PermaDoorHack.cpp" />
     <ClCompile Include="src\fh\BuildingScreenConfigHack.cpp" />
+    <ClCompile Include="src\fh\SpriteTypeOpcodes.cpp" />
     <ClCompile Include="src\fh\SramHack.cpp" />
     <ClCompile Include="src\fh\StageDoorDirectionHack.cpp" />
     <ClCompile Include="src\fh\TilemapChanges.cpp" />

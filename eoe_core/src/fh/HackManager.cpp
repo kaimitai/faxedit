@@ -101,6 +101,18 @@ namespace {
 		}
 	}
 
+	bool requires_sprite_type_helper(fh::HackLib p_type) {
+		switch (p_type) {
+		case fh::HackLib::IfAnyEnemy:
+		case fh::HackLib::IfAnyBoss:
+		case fh::HackLib::IfAnyEnemyOrBoss:
+		case fh::HackLib::IfAnySpriteOfType:
+			return true;
+		default:
+			return false;
+		}
+	}
+
 }
 
 // TODO: consider making table-driven if it becomes large enough
@@ -109,7 +121,11 @@ bool fh::HackManager::requires_script_runtime(byte p_bank) const {
 	case 12:
 		return requires_runtime(c::REQ_SCRIPT_VAR_RESET);
 	case 14:
-		return false;
+		return std::any_of(m_project_opcodes.begin(),
+			m_project_opcodes.end(),
+			[](const auto& entry) {
+				return requires_sprite_type_helper(entry.type);
+			});
 	case 15:
 		return has_script_opcode(HackLib::AtlasDevWalkTo) || std::any_of(m_project_opcodes.begin(),
 			m_project_opcodes.end(),
@@ -250,47 +266,6 @@ word fh::HackManager::apply_helper_LoadWord(const fe::Config& p_config, std::vec
 	code.rts();
 
 	return get_next_cpu_addr(cpu_addr, code.apply_hack_and_clear(p_rom, 12, cpu_addr));
-}
-
-// Input: A = sprite type ID to search for
-// Output: A = $00 if present, $01 otherwise
-// Clobbers: X, Y, ZP_Temp08
-word fh::HackManager::apply_helper_IfSpriteTypePresent(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr) const {
-	const auto spr_type_offset{ p_config.constant(fe::c::ID_SPRITE_TYPE_OFFSET) };
-	const auto sprite_count{ p_config.constant(fe::c::ID_SPRITE_COUNT) };
-
-	klib::Asm6502 code;
-
-	code.sta_zp(RAM::ZP_Temp08);
-	code.ldy_imm(0x07);
-
-	code.label("@slot");
-	code.lda_abs_y(RAM::EntitySlotActive);
-	code.cmp_imm(static_cast<byte>(sprite_count));
-	code.bcs("@next_slot");
-
-	code.tax();
-	code.lda_abs_x("@sprite_types");
-	code.cmp_zp(RAM::ZP_Temp08);
-	code.beq("@present");
-
-	code.label("@next_slot");
-	code.dey();
-	code.bpl("@slot");
-
-	code.lda_imm(0x01);
-	code.rts();
-
-	code.label("@present");
-	code.lda_imm(0x00);
-	code.rts();
-
-	code.label("@sprite_types");
-	for (std::size_t i{ 0 }; i < sprite_count; ++i)
-		code.db(p_rom.at(spr_type_offset + i));
-
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
 // script library hacks
@@ -903,74 +878,6 @@ word fh::HackManager::apply_SetDefaultMusic(const fe::Config& p_config,
 	code.sta_zp(RAM::ZP_MusicCurrent);
 	code.sta_abs(RAM::World_DefaultMusic);
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
-
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
-}
-
-word fh::HackManager::apply_IfAnyEnemy(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const {
-	klib::Asm6502 code;
-
-	code.lda_imm(fe::c::SPRITE_TYPE_ENEMY);
-	code.jsr(lookup_helper_addr);
-	code.beq("@present");
-
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
-
-	code.label("@present");
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
-
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
-}
-
-word fh::HackManager::apply_IfAnyBoss(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const {
-	klib::Asm6502 code;
-
-	code.lda_imm(fe::c::SPRITE_TYPE_BOSS);
-	code.jsr(lookup_helper_addr);
-	code.beq("@present");
-
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
-
-	code.label("@present");
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
-
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
-}
-
-word fh::HackManager::apply_IfAnyEnemyOrBoss(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const {
-	klib::Asm6502 code;
-
-	code.lda_imm(fe::c::SPRITE_TYPE_ENEMY);
-	code.jsr(lookup_helper_addr);
-	code.beq("@present");
-
-	code.lda_imm(fe::c::SPRITE_TYPE_BOSS);
-	code.jsr(lookup_helper_addr);
-	code.beq("@present");
-
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
-
-	code.label("@present");
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
-
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
-}
-
-word fh::HackManager::apply_IfAnySpriteOfType(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr, word lookup_helper_addr) const {
-	klib::Asm6502 code;
-
-	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = sprite type
-	code.jsr(lookup_helper_addr);
-	code.beq("@present");
-
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_SKIPADDRANDINVOKE));
-
-	code.label("@present");
-	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
 
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
@@ -6530,9 +6437,6 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	HackLib::AtlasDevRepeat, HackLib::AtlasDevSwitch, HackLib::AtlasDevSwapVar,
 	HackLib::AtlasDevPeekToVar, HackLib::AtlasDevFrameCountToVar,
 	HackLib::AtlasDevReadFlagToVar, HackLib::AtlasDevWriteVarToMetatile };
-	// opcodes needing access to the sprite type table
-	const std::set<HackLib> SPRITE_TYPE_LOOKUP_REQUIRED{
-		HackLib::IfAnyEnemy, HackLib::IfAnyBoss, HackLib::IfAnyEnemyOrBoss, HackLib::IfAnySpriteOfType };
 	// opcodes needing access to the get item using shop logic helper
 	const std::set<HackLib> RECEIVE_ITEM_SHOP_LOGIC_REQUIRED{ HackLib::IfNotGetItem, HackLib::IfNotGetItemSilent };
 	// flag functions need access to the bitmask lookup table
@@ -6547,7 +6451,6 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	word cpu_addr{ rom_addr_start.CpuAddr };
 	// cpu addresses of optional helpers
 	std::optional<word> bitmask_table_addr,
-		sprite_type_lookup_addr,
 		flag_decode_helper_addr,
 		quest_flag_decode_helper_addr,
 		compare_equals_helper_addr,
@@ -6565,12 +6468,6 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 		const std::vector<byte> BITMASK_TABLE{ 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
 		bitmask_table_addr = cpu_addr;
 		cpu_addr = get_next_cpu_addr(bitmask_table_addr.value(), klib::Asm6502::apply_bytes(p_rom, BITMASK_TABLE, 12, bitmask_table_addr.value()));
-	}
-
-	// check if the sprite type lookup needs to be installed
-	if (requires_any(p_lib, SPRITE_TYPE_LOOKUP_REQUIRED)) {
-		sprite_type_lookup_addr = cpu_addr;
-		cpu_addr = apply_helper_IfSpriteTypePresent(p_config, p_rom, sprite_type_lookup_addr.value());
 	}
 
 	// check if the receive item using shop logic helper needs to be installed
@@ -6792,16 +6689,16 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			cpu_addr = apply_SetDefaultMusic(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::IfAnyEnemy:
-			cpu_addr = apply_IfAnyEnemy(p_config, p_rom, cpu_addr, sprite_type_lookup_addr.value());
+			cpu_addr = apply_IfAnyEnemy(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::IfAnyBoss:
-			cpu_addr = apply_IfAnyBoss(p_config, p_rom, cpu_addr, sprite_type_lookup_addr.value());
+			cpu_addr = apply_IfAnyBoss(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::IfAnyEnemyOrBoss:
-			cpu_addr = apply_IfAnyEnemyOrBoss(p_config, p_rom, cpu_addr, sprite_type_lookup_addr.value());
+			cpu_addr = apply_IfAnyEnemyOrBoss(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::IfAnySpriteOfType:
-			cpu_addr = apply_IfAnySpriteOfType(p_config, p_rom, cpu_addr, sprite_type_lookup_addr.value());
+			cpu_addr = apply_IfAnySpriteOfType(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::SpawnEntityWithIScript:
 			cpu_addr = apply_SpawnEntityWithIScript(p_config, p_rom, cpu_addr);
@@ -7391,6 +7288,21 @@ word fh::HackManager::install_script_runtime_dependencies(const fe::Config& p_co
 	if (p_bank == 12) {
 		if (requires_runtime(c::REQ_SCRIPT_VAR_RESET))
 			cpu_addr = install_script_variable_reset(p_config, p_rom, cpu_addr, requires_runtime(c::REQ_DYNAMIC_TEXT));
+	}
+	else if (p_bank == 14) {
+		bool sram{ false };
+		bool sprite_type_helper{ false };
+
+		for (const auto& entry : m_project_opcodes) {
+			if (!requires_sprite_type_helper(entry.type))
+				continue;
+
+			sprite_type_helper = true;
+			sram |= entry.params.bool_or("sram", false);
+		}
+
+		if (sprite_type_helper)
+			cpu_addr = apply_SpriteTypeHelper(p_config, p_rom, cpu_addr, sram);
 	}
 	else if (p_bank == 15) {
 		bool banked_strings{ false };
