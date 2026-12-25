@@ -499,9 +499,12 @@ these are 4, 6, 12, 17, 21, 24, 27, 30, 32, 38, 40, 52, 53, 54, 65, 66, 68, 69
 and 71. Their behavior script gets to a `Behavior_MoveX` or
 `Behavior_WalkForward` with only `Behavior_Wait`, `Behavior_Fall`,
 `Behavior_Hop`, `Behavior_Rock`, `Behavior_NOP`, `Action`, `SetPhase`,
-`EndBehavior` and `Jump` before it. The first one gives the speed. The
-editor builds your bScripts first, so yours count. With eoe-cli, run ```bb``` on
-the source ROM before ```bproj```.
+`EndBehavior` and `Jump` before it. The entity walks at the speed of that
+`Behavior_MoveX` or `Behavior_WalkForward`.
+
+The scripts are read from the ROM when you build, so if you edited your bScripts
+they must be in it first. The editor does this by default. With eoe-cli, run
+```bb``` first and use the ROM it makes as the source ROM for ```bproj```.
 
 It runs in the same scripts as AtlasDevWalkTo and takes the same parameters. The
 two share the 65 bytes in bank 15, in SRAM if one of them has `sram=true`.
