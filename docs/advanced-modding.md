@@ -1084,6 +1084,19 @@ These opcodes respect custom sprite type assignments made under
 Only currently occupied entity slots are examined. Sprites that
 have not yet spawned are not taken into account.
 
+All four opcodes support the following optional installation parameter:
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `sram` | `false` | Install the shared sprite type lookup routine in SRAM instead of bank 14 |
+
+The opcodes share a single 29-byte lookup routine that reads the
+sprite type table in bank 14 directly. If `sram=true` is specified
+for any of these opcodes, the shared routine is installed in SRAM
+and used by all four opcodes.
+
+The opcode implementations themselves remain in bank 12.
+
 #### Combining with EnemyScripts
 
 These opcodes are particularly useful in combination with the
