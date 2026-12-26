@@ -842,7 +842,7 @@ word fh::HackManager::apply_helper_ReceiveItemShopLogic(const fe::Config& p_conf
 }
 
 word fh::HackManager::apply_IfNotGetItem(const fe::Config& p_config, std::vector<byte>& p_rom,
-	word cpu_addr, word p_shop_logic_receive_addr) const {
+	word cpu_addr, const klib::Parameters& p_params, word& p_impl_addr, word p_shop_logic_receive_addr) {
 	klib::Asm6502 code;
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = item ID
@@ -859,11 +859,11 @@ word fh::HackManager::apply_IfNotGetItem(const fe::Config& p_config, std::vector
 	code.label("@failed");
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
 
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "IfNotGetItem");
 }
 
-word fh::HackManager::apply_IfNotGetItemSilent(const fe::Config& p_config,
-	std::vector<byte>& p_rom, word cpu_addr, word p_shop_logic_receive_addr) const {
+word fh::HackManager::apply_IfNotGetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom,
+	word cpu_addr, const klib::Parameters& p_params, word& p_impl_addr, word p_shop_logic_receive_addr) {
 	klib::Asm6502 code;
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE)); // A = item ID
@@ -876,7 +876,7 @@ word fh::HackManager::apply_IfNotGetItemSilent(const fe::Config& p_config,
 	code.label("@failed");
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
 
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "IfNotGetItemSilent");
 }
 
 word fh::HackManager::apply_SetDefaultMusic(const fe::Config& p_config,
@@ -4785,12 +4785,6 @@ word fh::HackManager::apply_AtlasDevSpawnEntity(const fe::Config& p_config,
 // TODO: share code with AtlasDevSpawnEntity
 word fh::HackManager::apply_SpawnEntityWithIScript(const fe::Config& p_config, std::vector<byte>& p_rom,
 	word cpu_addr, const klib::Parameters& p_params, word& p_impl_addr) {
-	const bool sram{ p_params.bool_or("sram", false) };
-	if (sram)
-		verify_combined_build("SpawnEntityWithIScript");
-
-	const word install_addr{ sram ? sram_hack_addr() : cpu_addr };
-
 	klib::Asm6502 code;
 
 	code.jsr(cfg_word(p_config, c::ID_ROM_ISCRIPTS_LOADBYTE));
@@ -4833,13 +4827,7 @@ word fh::HackManager::apply_SpawnEntityWithIScript(const fe::Config& p_config, s
 	code.sta_abs(RAM::CurrentEntitySlot);
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
-	if (sram) {
-		p_impl_addr = install_addr - 1;
-		install_sram_hack(p_rom, code);
-		return cpu_addr;
-	}
-	else
-		return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, install_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "SpawnEntityWithIScript");
 }
 
 word fh::HackManager::apply_AtlasDevDropItem(const fe::Config& p_config,
@@ -6681,16 +6669,16 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			cpu_addr = apply_Respawn(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::MsgEx:
-			cpu_addr = apply_MsgEx(p_config, p_rom, cpu_addr);
+			cpu_addr = apply_MsgEx(p_config, p_rom, cpu_addr, entry.params, script_impl_addresses.back());
 			break;
 		case HackLib::MsgNoskipEx:
-			cpu_addr = apply_MsgNoskipEx(p_config, p_rom, cpu_addr);
+			cpu_addr = apply_MsgNoskipEx(p_config, p_rom, cpu_addr, entry.params, script_impl_addresses.back());
 			break;
 		case HackLib::MsgPromptEx:
-			cpu_addr = apply_MsgPromptEx(p_config, p_rom, cpu_addr);
+			cpu_addr = apply_MsgPromptEx(p_config, p_rom, cpu_addr, entry.params, script_impl_addresses.back());
 			break;
 		case HackLib::IfMsgPromptEx:
-			cpu_addr = apply_IfMsgPromptEx(p_config, p_rom, cpu_addr);
+			cpu_addr = apply_IfMsgPromptEx(p_config, p_rom, cpu_addr, entry.params, script_impl_addresses.back());
 			break;
 		case HackLib::ClearSelectedItem:
 			cpu_addr = apply_ClearSelectedItem(p_config, p_rom, cpu_addr);
@@ -6702,10 +6690,12 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 			cpu_addr = apply_GetItemSilent(p_config, p_rom, cpu_addr);
 			break;
 		case HackLib::IfNotGetItem:
-			cpu_addr = apply_IfNotGetItem(p_config, p_rom, cpu_addr, receive_item_shop_logic_addr.value());
+			cpu_addr = apply_IfNotGetItem(p_config, p_rom, cpu_addr, entry.params,
+				script_impl_addresses.back(), receive_item_shop_logic_addr.value());
 			break;
 		case HackLib::IfNotGetItemSilent:
-			cpu_addr = apply_IfNotGetItemSilent(p_config, p_rom, cpu_addr, receive_item_shop_logic_addr.value());
+			cpu_addr = apply_IfNotGetItemSilent(p_config, p_rom, cpu_addr, entry.params,
+				script_impl_addresses.back(), receive_item_shop_logic_addr.value());
 			break;
 		case HackLib::SetDefaultMusic:
 			cpu_addr = apply_SetDefaultMusic(p_config, p_rom, cpu_addr);
@@ -7853,4 +7843,32 @@ bool fh::HackManager::any_opcode_sram(const std::set<fh::HackLib>& p_types) cons
 			return true;
 
 	return false;
+}
+
+word fh::HackManager::install_opcode(std::vector<byte>& p_rom, klib::Asm6502& p_code,
+	word cpu_addr, word& p_impl_addr, const klib::Parameters& p_params, const std::string& p_txt) {
+
+	// if SRAM backing is used, update the implementation address used by the jump table
+	// but do not advance the bank 12 cursor
+	if (p_params.bool_or("sram", false)) {
+		p_impl_addr = install_sram_opcode(p_rom, p_code, p_txt) - 1;
+		return cpu_addr;
+	}
+	// if SRAM backing is not used, install the opcode, advance the bank 12 cursor,
+	// but leave the impl address unchanged as the caller already assumed the right value
+	return p_code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+}
+
+// returns the ROM file offset of a byte within an opcode implementation,
+// accounting for whether the code is installed directly in bank 12 or
+// stored in ROM for copying to SRAM at runtime.
+// must be called before installation advances the allocation cursors
+std::size_t fh::HackManager::opcode_file_offset(word cpu_addr, const klib::Parameters& p_params,
+	std::size_t p_offset) const {
+	if (p_params.bool_or("sram", false)) {
+		const auto& state = sram_state.value();
+		return klib::Asm6502::get_file_offset(state.rom_bank, state.rom_cursor) + p_offset;
+	}
+
+	return klib::Asm6502::get_file_offset(12, cpu_addr) + p_offset;
 }

@@ -85,7 +85,8 @@ word fh::HackManager::install_BankedStrings(const fe::Config& p_config, std::vec
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 15, install_addr);
 }
 
-word fh::HackManager::apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) {
+word fh::HackManager::apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+	const klib::Parameters& p_params, word& p_impl_addr) {
 	verify_combined_build("MsgEx");
 
 	klib::Asm6502 code;
@@ -113,14 +114,15 @@ word fh::HackManager::apply_MsgEx(const fe::Config& p_config, std::vector<byte>&
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	register_address_fixup(MSGEX_LOAD_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@msg_load") + 1));
 	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@nextchar") + 1));
 
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "MsgEx");
 }
 
-word fh::HackManager::apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) {
+word fh::HackManager::apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+	const klib::Parameters& p_params, word& p_impl_addr) {
 	verify_combined_build("MsgNoSkipEx");
 
 	klib::Asm6502 code;
@@ -145,14 +147,15 @@ word fh::HackManager::apply_MsgNoskipEx(const fe::Config& p_config, std::vector<
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	register_address_fixup(MSGEX_LOAD_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@msg_load") + 1));
 	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@nextchar") + 1));
 
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "MsgNoskipEx");
 }
 
-word fh::HackManager::apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) {
+word fh::HackManager::apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+	const klib::Parameters& p_params, word& p_impl_addr) {
 	verify_combined_build("MsgPromptEx");
 
 	klib::Asm6502 code;
@@ -185,14 +188,15 @@ word fh::HackManager::apply_MsgPromptEx(const fe::Config& p_config, std::vector<
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_INVOKENEXTACTION));
 
 	register_address_fixup(MSGEX_LOAD_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@msg_load") + 1));
 	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@nextchar") + 1));
 
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "MsgPromptEx");
 }
 
-word fh::HackManager::apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) {
+word fh::HackManager::apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+	const klib::Parameters& p_params, word& p_impl_addr) {
 	verify_combined_build("IfMsgPromptEx");
 
 	klib::Asm6502 code;
@@ -222,9 +226,9 @@ word fh::HackManager::apply_IfMsgPromptEx(const fe::Config& p_config, std::vecto
 	code.jmp(cfg_word(p_config, c::ID_ROM_ISCRIPTS_JUMPTONEXTADDR));
 
 	register_address_fixup(MSGEX_LOAD_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@msg_load", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@msg_load") + 1));
 	register_address_fixup(MSGEX_NEXTCHAR_FIXUP,
-		klib::Asm6502::get_file_offset(12, code.label_addr("@nextchar", cpu_addr)) + 1);
+		opcode_file_offset(cpu_addr, p_params, code.label_position("@nextchar") + 1));
 
-	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	return install_opcode(p_rom, code, cpu_addr, p_impl_addr, p_params, "IfMsgPromptEx");
 }

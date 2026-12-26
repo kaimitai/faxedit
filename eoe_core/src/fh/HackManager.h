@@ -148,6 +148,10 @@ namespace fh {
 		// helper which checks if any opcode in a list has a parameter sram=true
 		bool any_opcode_sram(std::initializer_list<fh::HackLib> p_types) const;
 		bool any_opcode_sram(const std::set<fh::HackLib>& p_types) const;
+		// helper which installs opcodes depending on params
+		word install_opcode(std::vector<byte>& p_rom, klib::Asm6502& p_code,
+			word cpu_addr, word& p_impl_addr, const klib::Parameters& p_params, const std::string& p_txt);
+		std::size_t opcode_file_offset(word cpu_addr, const klib::Parameters& p_params, std::size_t p_offset) const;
 
 		// script action library
 		word apply_SetFlag(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -195,16 +199,27 @@ namespace fh {
 			word cpu_addr, word helper_load_word_addr) const;
 		word apply_Respawn(const fe::Config& p_config, std::vector<byte>& p_rom,
 			word cpu_addr) const;
-		word apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
-		word apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
-		word apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
-		word apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
+
+		word apply_MsgEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params, word& p_impl_addr);
+		word apply_MsgNoskipEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params, word& p_impl_addr);
+		word apply_MsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params, word& p_impl_addr);
+		word apply_IfMsgPromptEx(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& p_params, word& p_impl_addr);
+
 		word apply_ClearSelectedItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_ShowItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_GetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
-		word apply_helper_ReceiveItemShopLogic(const fe::Config& p_config, std::vector<byte>& p_rom, word& cpu_addr, bool p_sram);
-		word apply_IfNotGetItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_shop_logic_receive_addr) const;
-		word apply_IfNotGetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_shop_logic_receive_addr) const;
+
+		word apply_helper_ReceiveItemShopLogic(const fe::Config& p_config, std::vector<byte>& p_rom,
+			word& cpu_addr, bool p_sram);
+		word apply_IfNotGetItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& params, word& p_impl_addr, word p_shop_logic_receive_addr);
+		word apply_IfNotGetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr,
+			const klib::Parameters& params, word& p_impl_addr, word p_shop_logic_receive_addr);
+
 		word apply_SetDefaultMusic(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 
 		word apply_IfAnyEnemy(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr);
