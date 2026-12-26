@@ -1888,6 +1888,8 @@ void fh::HackManager::validate_script_opcode_params(const ScriptLibraryEntry& p_
 		{ HackLib::IfAnyEnemyOrBoss,{ "sram" } },
 		{ HackLib::SpawnEntityWithIScript,{ "sram" } },
 		{ HackLib::IfAnySpriteOfType,{ "sram" } },
+		{ HackLib::IfNotGetItem,{ "sram" } },
+		{ HackLib::IfNotGetItemSilent,{ "sram" } },
 		{ HackLib::AtlasDevWalkTo,{ "frames", "sram" } },
 		{ HackLib::AtlasDevEntityWalkTo,{ "frames", "sram" } }
 	};

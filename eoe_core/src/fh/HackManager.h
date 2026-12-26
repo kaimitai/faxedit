@@ -7,6 +7,7 @@
 #include "GeneralHack.h"
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -125,6 +126,8 @@ namespace fh {
 		// sram to code installer
 		std::optional<SramState> sram_state;
 		word install_sram_hack(std::vector<byte>& p_rom, klib::Asm6502& p_code);
+		word install_sram_opcode(std::vector<byte>& p_rom, klib::Asm6502& p_code,
+			const std::string& p_txt);
 		word sram_hack_addr(void) const;
 		// internal state needed for different installers to communicate address info across passes
 		std::unordered_map<std::string, word> m_shared_addresses;
@@ -142,6 +145,9 @@ namespace fh {
 		std::vector<GeneralHack> m_project_hacks;
 		// the project's whole custom opcode list
 		std::vector<ScriptLibraryEntry> m_project_opcodes;
+		// helper which checks if any opcode in a list has a parameter sram=true
+		bool any_opcode_sram(std::initializer_list<fh::HackLib> p_types) const;
+		bool any_opcode_sram(const std::set<fh::HackLib>& p_types) const;
 
 		// script action library
 		word apply_SetFlag(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -196,6 +202,7 @@ namespace fh {
 		word apply_ClearSelectedItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_ShowItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
 		word apply_GetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;
+		word apply_helper_ReceiveItemShopLogic(const fe::Config& p_config, std::vector<byte>& p_rom, word& cpu_addr, bool p_sram);
 		word apply_IfNotGetItem(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_shop_logic_receive_addr) const;
 		word apply_IfNotGetItemSilent(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr, word p_shop_logic_receive_addr) const;
 		word apply_SetDefaultMusic(const fe::Config& p_config, std::vector<byte>& p_rom, word cpu_addr) const;

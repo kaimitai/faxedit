@@ -71,6 +71,12 @@ word fh::HackManager::install_sram_hack(std::vector<byte>& p_rom, klib::Asm6502&
 	return runtime_addr;
 }
 
+word fh::HackManager::install_sram_opcode(std::vector<byte>& p_rom, klib::Asm6502& p_code,
+	const std::string& p_txt) {
+	verify_combined_build(p_txt);
+	return install_sram_hack(p_rom, p_code);
+}
+
 word fh::HackManager::sram_hack_addr() const {
 	if (!sram_state)
 		throw std::runtime_error("SRAM state not initialized");
@@ -784,52 +790,54 @@ word fh::HackManager::apply_GetItemSilent(const fe::Config& p_config,
 	return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
 }
 
-namespace {
+// check if a given item can be received, using shop purchase logic
+//     input: A = item ID
+//    output: C clear if allowed, C set if denied
+// preserves: A
+word fh::HackManager::apply_helper_ReceiveItemShopLogic(const fe::Config& p_config,
+	std::vector<byte>& p_rom, word& cpu_addr, bool p_sram) {
+	klib::Asm6502 code;
 
-	// check if a given item can be received, using shop purchase logic
-	//     input: A = item ID
-	//    output: C clear if allowed, C set if denied
-	// preserves: A
+	code.pha();
+	code.ora_imm(0x00);
+	code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_SHOP_CHECKITEMOWNERSHIP));
+	code.pla();
+	code.bcs("@denied");
 
-	word apply_helper_ReceiveItemShopLogic(const fe::Config& p_config,
-		std::vector<byte>& p_rom, word cpu_addr) {
-		klib::Asm6502 code;
+	// special item check
+	code.ldx_imm(0x07);
+	code.label("@special_loop");
+	code.cmp_abs_x(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_ITEM_SPECIALIDTABLE));
+	code.beq("@allowed");
+	code.dex();
+	code.bpl("@special_loop");
 
-		code.pha();
-		code.ora_imm(0x00);
-		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_SHOP_CHECKITEMOWNERSHIP));
-		code.pla();
-		code.bcs("@denied");
+	// capacity checks
+	code.pha();
+	code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_ITEM_DECODECATEGORY));
+	code.tax();
+	code.lda_abs_x(fh::RAM::InventoryCounts);
+	code.cmp_abs_x(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_INVENTORY_CAPACITIES));
+	code.beq("@full");
+	code.pla();
 
-		// special item check
-		code.ldx_imm(0x07);
-		code.label("@special_loop");
-		code.cmp_abs_x(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_ITEM_SPECIALIDTABLE));
-		code.beq("@allowed");
-		code.dex();
-		code.bpl("@special_loop");
+	code.label("@allowed");
+	code.clc();
+	code.rts();
 
-		// capacity checks
-		code.pha();
-		code.jsr(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_ITEM_DECODECATEGORY));
-		code.tax();
-		code.lda_abs_x(fh::RAM::InventoryCounts);
-		code.cmp_abs_x(fh::HackManager::cfg_word(p_config, fh::c::ID_ROM_INVENTORY_CAPACITIES));
-		code.beq("@full");
-		code.pla();
+	code.label("@full");
+	code.pla();
 
-		code.label("@allowed");
-		code.clc();
-		code.rts();
+	code.label("@denied");
+	code.sec();
+	code.rts();
 
-		code.label("@full");
-		code.pla();
-
-		code.label("@denied");
-		code.sec();
-		code.rts();
-
-		return code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+	if (p_sram)
+		return install_sram_opcode(p_rom, code, "IfNotGetItem-related");
+	else {
+		const word install_addr{ cpu_addr };
+		cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(p_rom, 12, cpu_addr);
+		return install_addr;
 	}
 }
 
@@ -6413,6 +6421,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 
 	for (const auto& entry : p_lib)
 		validate_script_opcode_params(entry);
+	// store the opcode defs
+	m_project_opcodes = p_lib;
 
 	const std::set<HackLib> FLAG_REQUIRED{ HackLib::SetFlag, HackLib::ClearFlag, HackLib::IfFlag,
 	HackLib::SelectFlag, HackLib::SetSelectedFlag, HackLib::ClearSelectedFlag, HackLib::IfSelectedFlag,
@@ -6484,8 +6494,8 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 
 	// check if the receive item using shop logic helper needs to be installed
 	if (requires_any(p_lib, RECEIVE_ITEM_SHOP_LOGIC_REQUIRED)) {
-		receive_item_shop_logic_addr = cpu_addr;
-		cpu_addr = apply_helper_ReceiveItemShopLogic(p_config, p_rom, receive_item_shop_logic_addr.value());
+		receive_item_shop_logic_addr = apply_helper_ReceiveItemShopLogic(p_config, p_rom, cpu_addr,
+			any_opcode_sram(RECEIVE_ITEM_SHOP_LOGIC_REQUIRED));
 	}
 
 	// check if the flag-check helper must be installed
@@ -7277,9 +7287,6 @@ std::size_t fh::HackManager::apply_script_library(const fe::Config& p_config, st
 	// recreate the script jump table and update references
 	cpu_addr += static_cast<word>(write_script_opcode_table(p_rom, cpu_addr, script_impl_addresses));
 
-	// store the opcode defs
-	m_project_opcodes = p_lib;
-
 	return klib::Asm6502::get_file_offset(rom_addr_start.Bank, cpu_addr);
 }
 
@@ -7834,4 +7841,16 @@ void fh::HackManager::require_runtime(const std::string& p_name) {
 
 bool fh::HackManager::requires_runtime(const std::string& p_name) const {
 	return m_runtime_requirements.contains(p_name);
+}
+
+bool fh::HackManager::any_opcode_sram(std::initializer_list<fh::HackLib> p_types) const {
+	return any_opcode_sram(std::set<fh::HackLib>(p_types));
+}
+
+bool fh::HackManager::any_opcode_sram(const std::set<fh::HackLib>& p_types) const {
+	for (const auto& entry : m_project_opcodes)
+		if (p_types.contains(entry.type) && entry.params.bool_or("sram", false))
+			return true;
+
+	return false;
 }
