@@ -170,7 +170,7 @@ word fh::HackManager::install_AtlasDevFaxOptions(const fe::Config& p_config, std
 	// the menu's cursor, row and top take the three the far call leaves alone
 	const byte menu_zp{ far_zp == RAM::ZP_BankedCallSavedA ? RAM::ZP_e2 : RAM::ZP_BankedCallSavedA };
 	require_code(p_rom, BANK15, ROM::Sprites_FlipRanges, { 0xa2, 0x04, 0xa0, 0x84 }, name);
-	require_code(p_rom, BANK15, cfg_word(p_config, c::ID_ROM_MMC1_UPDATEROMBANK), { 0x8e, 0x00, 0x01, 0xa9, 0x01 }, name);
+	require_code(p_rom, BANK15, cfg_word(p_config, c::ID_ROM_MMC1_UPDATEROMBANK), { 0x8e, 0x00, 0x01 }, name);
 	require_code(p_rom, BANK15, ROM::WaitForNextFrame, { 0xa9, 0x00, 0x85, 0x10, 0xa5, 0x10, 0xf0, 0xfc, 0x60 }, name);
 	// AtlasDevFastBlink puts a jmp here; its stub is the stock wait while the frame handlers run ($13 non-zero),
 	// and they always do when the menu runs

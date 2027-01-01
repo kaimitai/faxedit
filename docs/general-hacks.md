@@ -2201,7 +2201,7 @@ floor beneath the top rung, or beside it with `flush=true`. Walking off,
 taking damage, starting a jump or changing that geometry releases crown
 support. This is not a general invisible floor over every ladder.
 
-Supported input is an MMC1 iNES or NES2 ROM with compatible movement code.
+Supported input is an iNES or NES2 ROM with compatible movement code.
 Compatibility is checked against the instructions and routines used by the
 hack, not the region name. Mirroring and battery-backed RAM header flags are
 accepted, as is unused iNES padding; the original header is preserved.
@@ -2902,7 +2902,7 @@ Use `mode=draw` with default Crown, `AtlasDevLadderCrown mode=floor` with
 that changes the checked sprite instructions cannot be combined with the
 affected mode.
 
-The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is 256 KiB PRG, CHR RAM and no trainer.
 ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery support and header padding are not compatibility tests.
 Instruction checks determine whether the sprite code is compatible; tested in
@@ -2954,7 +2954,7 @@ With `sram=true` the helper runs from the SRAM code area and takes nothing from
 bank 15. It still sits on one page: it is padded up to the next page only when
 it would otherwise cross one.
 
-The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is 256 KiB PRG, CHR RAM and no trainer.
 ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery bits and header padding may vary. Instruction checks determine
 source compatibility; runtime coverage is currently US revision 0 only.
@@ -3000,7 +3000,7 @@ text-canvas clearing, cache graphics between rooms, speed up AI or remove
 sprite flicker. Rooms with unique entity IDs do not benefit. Shared CHR tiles
 must not be edited independently by per-instance custom graphics code.
 
-The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is 256 KiB PRG, CHR RAM and no trainer.
 ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery bits and header padding may vary. Instruction checks determine
 compatibility; tested in play on US revision 0 only.

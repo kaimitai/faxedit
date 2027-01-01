@@ -307,7 +307,7 @@ void test_structural_headers() {
         for (const std::size_t index : {4U, 5U, 6U, 7U})
             for (unsigned value{}; value < 256; ++value) {
                 const bool allowed{index == 4 ? value == 16 : index == 5 ? value == 0
-                    : index == 6 ? value >= 0x10 && value <= 0x13 : value == 0 || value == 8};
+                    : index == 6 ? (value & 0x0c) == 0 : value == 0 || value == 8};
                 if (allowed) continue;
                 auto rom{fixture(header)}; rom[index] = static_cast<byte>(value);
                 for (const std::string mode : {"crown", "floor"})

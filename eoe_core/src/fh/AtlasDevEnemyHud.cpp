@@ -128,8 +128,8 @@ word fh::HackManager::install_AtlasDevEnemyHud(const fe::Config& config, std::ve
 	const bool expanded{ rom.size() == fe::nc::EXPANDED_ROM_SIZE };
 	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
 	if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E' || rom[2] != 'S' ||
-		rom[3] != 0x1a || rom[4] != banks || rom[5] != 0 || (rom[6] & 0xf4) != 0x10 || (rom[7] & 0xf0) != 0)
-		fail("requires a 256 KiB or editor-expanded 512 KiB MMC1 cartridge without a trainer");
+		rom[3] != 0x1a || rom[4] != banks || rom[5] != 0 || (rom[6] & 0x04) != 0 || (rom[7] & 0xf0) != 0)
+		fail("requires a 256 KiB or editor-expanded 512 KiB cartridge without a trainer");
 	// bank 31 is the fixed bank whenever a bank above 15 is switched in
 	if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
 		fail("a 512 KiB rom needs a region that copies bank 15 into bank 31");

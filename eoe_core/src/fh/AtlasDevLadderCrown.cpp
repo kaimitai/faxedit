@@ -391,10 +391,10 @@ namespace {
 		// banks on its own, so nes2 byte 9 stays zero in both layouts.
 		const bool expanded{ rom.size() == EXPANDED_ROM_SIZE };
 		if ((!expanded && rom.size() != ROM_SIZE) || !std::equal(magic.begin(), magic.end(), rom.begin())
-			|| rom[4] != (expanded ? 0x20 : 0x10) || rom[5] != 0 || (rom[6] & 0xfc) != 0x10
+			|| rom[4] != (expanded ? 0x20 : 0x10) || rom[5] != 0 || (rom[6] & 0x0c) != 0
 			|| (rom[7] != 0 && rom[7] != 8)
 			|| (rom[7] == 8 && ((rom[8] & 0x0f) != 0 || rom[9] != 0)))
-			fail("requires a 256 KiB MMC1 iNES or NES2 ROM, or one the editor expanded to 512 KiB, "
+			fail("requires a 256 KiB iNES or NES2 ROM, or one the editor expanded to 512 KiB, "
 				"without trainer or CHR ROM");
 		// bank 31 is the fixed bank whenever a bank above 15 is switched in
 		if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
