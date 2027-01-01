@@ -2312,6 +2312,15 @@ handled the same way as without it.
 | `damage` | `3` | Multiply damage by 2 to 8, capped at 255. |
 | `sram` | `false` | Run the code in SRAM to save space in bank 14. |
 
+### AtlasExpPlungePause
+
+`AtlasExpPlungePause holds=4` pauses the action for four frames when a weapon hits while falling.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `holds` | `8` | Pause for 1 to 30 frames per hit. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
 ### AtlasDevEnemyStats
 
 Scales the enemy tables at build time. Every enemy's hit points, contact

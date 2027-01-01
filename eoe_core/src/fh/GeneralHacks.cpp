@@ -1659,6 +1659,38 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 			code.apply_hack_and_clear(patched_rom, p_bank, hit);
 			break;
 		}
+		case fh::GeneralHackLib::AtlasExpPlungePause: {
+			const byte holds{ hack.byte_or("holds", 8) };
+			if (holds < 1 || holds > 30)
+				throw std::runtime_error("AtlasExpPlungePause: holds must be 1 to 30");
+			constexpr word hit{ 0x886c };
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, hit) };
+			if (patched_rom.at(pos) != 0xac || klib::Asm6502::read_word(patched_rom, pos + 1) != RAM::LiveWeapon)
+				throw std::runtime_error("AtlasExpPlungePause: unexpected weapon hit in ROM");
+
+			// we can count in y since the hit loads the weapon into it next
+			klib::Asm6502 code;
+			code.lda_zp(RAM::ZP_PlayerState);
+			code.and_imm(4);
+			code.beq("weapon");
+			code.ldy_imm(holds);
+			code.label("wait");
+			code.jsr(ROM::WaitForInterrupt);
+			code.dey();
+			code.bne("wait");
+			code.label("weapon");
+			code.ldy_abs(RAM::LiveWeapon);
+			code.rts();
+
+			word target{ cpu_addr };
+			if (hack.bool_or("sram", false))
+				target = install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, hit);
+			break;
+		}
 		case fh::GeneralHackLib::FastStart:
 			cpu_addr = install_FastStart(p_config, patched_rom, cpu_addr, hack);
 			break;
