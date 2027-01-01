@@ -50,11 +50,11 @@ word fh::HackManager::install_AtlasDevPpuDrainUnroll(const fe::Config& config, s
 	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
 	if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E'
 		|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != banks || rom[5] != 0
-		|| (rom[6] & 0xfc) != 0x10 || (rom[7] & 0xf0) != 0
+		|| (rom[6] & 0x0c) != 0 || (rom[7] & 0xf0) != 0
 		|| ((rom[7] & 0x0c) != 0 && (rom[7] & 0x0c) != 8)
 		|| ((rom[7] & 0x0c) == 8 && (rom[8] != 0 || rom[9] != 0)))
 		throw std::runtime_error(
-			"AtlasDevPpuDrainUnroll: requires 256 KiB or editor-expanded 512 KiB MMC1 PRG with CHR RAM and no trainer");
+			"AtlasDevPpuDrainUnroll: requires 256 KiB or editor-expanded 512 KiB PRG with CHR RAM and no trainer");
 	// bank 31 is the fixed bank whenever a bank above 15 is switched in
 	if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
 		throw std::runtime_error(

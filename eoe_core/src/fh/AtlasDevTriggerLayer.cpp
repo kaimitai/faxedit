@@ -596,8 +596,8 @@ word fh::HackManager::install_AtlasDevTriggerLayer(const fe::Config& p_config, s
 	const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
 	if ((!expanded && p_rom.size() != fe::nc::VANILLA_ROM_SIZE) || p_rom[0] != 'N' || p_rom[1] != 'E' ||
 		p_rom[2] != 'S' || p_rom[3] != 0x1a || p_rom[4] != banks || p_rom[5] != 0 ||
-		(p_rom[6] & 0xf4) != 0x10 || (p_rom[7] & 0xf0) != 0)
-		fail("requires a 256 KiB or editor-expanded 512 KiB MMC1 cartridge without a trainer");
+		(p_rom[6] & 0x04) != 0 || (p_rom[7] & 0xf0) != 0)
+		fail("requires a 256 KiB or editor-expanded 512 KiB cartridge without a trainer");
 	// bank 31 is the fixed bank whenever a bank above 15 is switched in
 	if (expanded && !p_config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
 		fail("a 512 KiB rom needs a region that copies bank 15 into bank 31");

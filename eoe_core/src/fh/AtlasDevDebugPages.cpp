@@ -478,7 +478,7 @@ word fh::HackManager::install_AtlasDevDebugPages(const fe::Config& p_config, std
 	const word far_call{ cfg_word(p_config, c::ID_ROM_VANILLA_FAR_CALL) };
 	require_far_call(p_rom, far_call);
 	require_code(p_rom, BANK15, ROM::Sprites_FlipRanges, { 0xa2, 0x04, 0xa0, 0x84 });
-	require_code(p_rom, BANK15, cfg_word(p_config, c::ID_ROM_MMC1_UPDATEROMBANK), { 0x8e, 0x00, 0x01, 0xa9, 0x01 });
+	require_code(p_rom, BANK15, cfg_word(p_config, c::ID_ROM_MMC1_UPDATEROMBANK), { 0x8e, 0x00, 0x01 });
 	require_code(p_rom, BANK15, ROM::WaitForNextFrame, { 0xa9, 0x00, 0x85, 0x10, 0xa5, 0x10, 0xf0, 0xfc, 0x60 });
 	// AtlasDevFastBlink puts a jmp here; its stub is the stock wait while the frame handlers run, as they do here
 	if (p_rom[klib::Asm6502::get_file_offset(BANK15, ROM::PPUBuffer_WaitEmpty)] != JMP)

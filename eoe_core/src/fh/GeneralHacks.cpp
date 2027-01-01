@@ -1618,6 +1618,169 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::ItemScripts:
 			cpu_addr = install_ItemScripts(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::AtlasExpPlungeAttack: {
+			const byte damage{ hack.byte_or("damage", 3) };
+			if (damage < 2 || damage > 8)
+				throw std::runtime_error("AtlasExpPlungeAttack: damage must be 2 to 8");
+			constexpr word hit{ 0x8894 };
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, hit) };
+			if (patched_rom.at(pos) != 0x38 || patched_rom.at(pos + 1) != 0xe5 || patched_rom.at(pos + 2) != RAM::ZP_Temp00)
+				throw std::runtime_error("AtlasExpPlungeAttack: unexpected weapon hit in ROM");
+
+			// keep the enemy's hp while we multiply the damage after equipment bonuses
+			klib::Asm6502 code;
+			code.pha();
+			code.lda_zp(RAM::ZP_PlayerState);
+			code.and_imm(4);
+			code.beq("subtract");
+			code.lda_zp(RAM::ZP_Temp00);
+			for (byte i{ 1 }; i < damage; ++i) {
+				code.clc();
+				code.adc_zp(RAM::ZP_Temp00);
+				code.bcs("cap");
+			}
+			code.bcc("save");
+			code.label("cap");
+			code.lda_imm(255);
+			code.label("save");
+			code.sta_zp(RAM::ZP_Temp00);
+			code.label("subtract");
+			code.pla();
+			code.sec();
+			code.sbc_zp(RAM::ZP_Temp00);
+			code.rts();
+
+			word target{ cpu_addr };
+			if (hack.bool_or("sram", false))
+				target = install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, hit);
+			break;
+		}
+		case fh::GeneralHackLib::AtlasExpPlungePause: {
+			const byte holds{ hack.byte_or("holds", 8) };
+			if (holds < 1 || holds > 30)
+				throw std::runtime_error("AtlasExpPlungePause: holds must be 1 to 30");
+			constexpr word hit{ 0x886c };
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, hit) };
+			if (patched_rom.at(pos) != 0xac || klib::Asm6502::read_word(patched_rom, pos + 1) != RAM::LiveWeapon)
+				throw std::runtime_error("AtlasExpPlungePause: unexpected weapon hit in ROM");
+
+			// we can count in y since the hit loads the weapon into it next
+			klib::Asm6502 code;
+			code.lda_zp(RAM::ZP_PlayerState);
+			code.and_imm(4);
+			code.beq("weapon");
+			code.ldy_imm(holds);
+			code.label("wait");
+			code.jsr(ROM::WaitForInterrupt);
+			code.dey();
+			code.bne("wait");
+			code.label("weapon");
+			code.ldy_abs(RAM::LiveWeapon);
+			code.rts();
+
+			word target{ cpu_addr };
+			if (hack.bool_or("sram", false))
+				target = install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, hit);
+			break;
+		}
+		case fh::GeneralHackLib::AtlasExpPlungeGlint: {
+			const byte after{ hack.byte_or("after", 3) }, palette{ hack.byte_or("palette", 1) }, tile{ hack.byte_or("tile", 0x42) };
+			if (after > 60 || palette > 3 || (tile & 1))
+				throw std::runtime_error("AtlasExpPlungeGlint: use after 0 to 60, palette 0 to 3 and an even tile");
+			constexpr word draw{ 0xb867 }, age{ 0x04f7 };
+			if (has_project_hack(GeneralHackLib::AtlasDevGhostTrail))
+				throw std::runtime_error("AtlasExpPlungeGlint and AtlasDevGhostTrail both use $04f7");
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, draw) };
+			if (patched_rom.at(pos) != 0xae || klib::Asm6502::read_word(patched_rom, pos + 1) != RAM::LiveWeapon)
+				throw std::runtime_error("AtlasExpPlungeGlint: unexpected weapon draw in ROM");
+
+			klib::Asm6502 code;
+			code.lda_zp(RAM::ZP_PlayerState); code.and_imm(4); code.bne("fall");
+			code.sta_abs(age); code.beq("weapon");
+			code.label("fall"); code.lda_abs(age); code.cmp_imm(after); code.bcs("blade");
+			code.inc_abs(age); code.bne("weapon");
+			code.label("blade"); code.lda_zp(0x39); code.bne("weapon");
+			code.ldy_abs(RAM::LiveWeapon); code.bit_zp(RAM::ZP_PlayerState); code.bpl("tip");
+			code.lda_zp(RAM::ZP_PlayerAttackPhase); code.cmp_imm(2); code.bne("weapon"); code.ldy_imm(4);
+			code.label("tip"); code.lda_zp(RAM::ZP_Sprites_SpriteSlot); code.asl_a(); code.asl_a();
+			code.eor_zp(RAM::ZP_Sprites_StartSlotRange); code.tax();
+			code.lda_zp(RAM::ZP_PlayerX); code.sec(); code.sbc_zp(RAM::ZP_PPU_ScrollX);
+			code.bit_zp(RAM::ZP_PlayerState); code.bvc("left");
+			code.clc(); code.adc_abs_y("right"); code.bcc("place"); code.bcs("weapon");
+			code.label("left"); code.sec(); code.sbc_abs_y("mirror"); code.bcc("weapon");
+			code.label("place"); code.cmp_imm(249); code.bcs("weapon"); code.sta_abs_x(RAM::SPRITE0_X);
+			code.lda_zp(RAM::ZP_PlayerY); code.adc_abs_y("height"); code.bcs("weapon");
+			code.sta_abs_x(RAM::SPRITE0_Y);
+			code.lda_zp(RAM::ZP_FrameCounter); code.and_imm(4); code.lsr_a(); code.lsr_a();
+			code.ora_imm(tile); code.sta_abs_x(RAM::SPRITE0_TILE);
+			code.lda_imm(palette); code.sta_abs_x(RAM::SPRITE0_ATTRS);
+			code.jsr(ROM::Sprites_IncNextSpriteSlot);
+			code.label("weapon"); code.ldx_abs(RAM::LiveWeapon); code.rts();
+			// the four raised blades share the fifth position when swung out
+			code.label("right"); for (byte x : { 19, 19, 26, 26, 28 }) code.db(x);
+			code.label("mirror"); for (byte x : { 11, 11, 18, 18, 20 }) code.db(x);
+			code.label("height"); for (byte y : { 36, 28, 28, 29, 36 }) code.db(y);
+
+			word target{ cpu_addr };
+			if (hack.bool_or("sram", false))
+				target = install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, draw);
+			break;
+		}
+		case fh::GeneralHackLib::AtlasExpPlungeShake: {
+			const byte pixels{ hack.byte_or("pixels", 4) };
+			if (pixels != 2 && pixels != 4)
+				throw std::runtime_error("AtlasExpPlungeShake: pixels must be 2 or 4");
+			constexpr word hit{ 0x8864 }, draw{ 0x8bef };
+			constexpr byte marked{ RAM::ZP_2e }, draw_x{ 0x27 };
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, hit) };
+			if (patched_rom.at(pos) != 0x9d || klib::Asm6502::read_word(patched_rom, pos + 1) != RAM::EntityFlags ||
+				klib::Asm6502::read_word(patched_rom, p_bank, draw) != 0xbab5 ||
+				klib::Asm6502::read_word(patched_rom, p_bank, draw + 2) != 0x2785)
+				throw std::runtime_error("AtlasExpPlungeShake: unexpected weapon hit or sprite draw in ROM");
+
+			// one bit per slot so a swing can shake more than one enemy
+			klib::Asm6502 code;
+			code.sta_abs_x(RAM::EntityFlags);
+			code.lda_zp(RAM::ZP_PlayerState); code.and_imm(4); code.beq("clear");
+			code.lda_abs_x("bit"); code.ora_zp(marked); code.sta_zp(marked); code.rts();
+			code.label("clear"); code.lda_abs_x("bit"); code.eor_imm(0xff);
+			code.and_zp(marked); code.sta_zp(marked); code.rts();
+
+			code.label("draw"); code.lda_zp(marked); code.and_abs_x("bit"); code.beq("normal");
+			code.lda_abs_x(RAM::EntityHitStun); code.beq("end");
+			code.lsr_a(); code.bcs("normal");
+			code.lda_zp_x(RAM::ZP_EntityX); code.adc_imm(pixels); code.bcc("store"); code.bcs("normal");
+			code.label("end"); code.jsr("clear");
+			code.label("normal"); code.lda_zp_x(RAM::ZP_EntityX);
+			code.label("store"); code.sta_zp(draw_x); code.rts();
+			code.label("bit");
+			for (unsigned i{ 0 }; i < 8; ++i) code.db(1 << i);
+
+			const bool sram{ hack.bool_or("sram", false) };
+			const word target{ sram ? sram_hack_addr() : cpu_addr };
+			const word shake{ code.label_addr("draw", target) };
+			if (sram)
+				install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, hit);
+			code.jsr(shake); code.nop();
+			code.apply_hack_and_clear(patched_rom, p_bank, draw);
+			break;
+		}
 		case fh::GeneralHackLib::FastStart:
 			cpu_addr = install_FastStart(p_config, patched_rom, cpu_addr, hack);
 			break;

@@ -2201,7 +2201,7 @@ floor beneath the top rung, or beside it with `flush=true`. Walking off,
 taking damage, starting a jump or changing that geometry releases crown
 support. This is not a general invisible floor over every ladder.
 
-Supported input is an MMC1 iNES or NES2 ROM with compatible movement code.
+Supported input is an iNES or NES2 ROM with compatible movement code.
 Compatibility is checked against the instructions and routines used by the
 hack, not the region name. Mirroring and battery-backed RAM header flags are
 accepted, as is unused iNES padding; the original header is preserved.
@@ -2302,6 +2302,46 @@ AtlasDevSmartKeys
 [FlagDoorRequirements](#flagdoorrequirements) can be listed before or after
 it. The requirements it adds stay with that hack, and keys and rings are
 handled the same way as without it.
+
+### AtlasExpPlungeAttack
+
+`AtlasExpPlungeAttack damage=2` doubles weapon damage while falling.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `damage` | `3` | Multiply damage by 2 to 8, capped at 255. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
+### AtlasExpPlungePause
+
+`AtlasExpPlungePause holds=4` pauses the action for four frames when a weapon hits while falling.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `holds` | `8` | Pause for 1 to 30 frames per hit. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
+### AtlasExpPlungeGlint
+
+`AtlasExpPlungeGlint after=0` shows a glint at the weapon tip as soon as the hero falls.
+It shares `$04F7` with AtlasDevGhostTrail, so use only one of them.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `after` | `3` | Wait 0 to 60 weapon draws during the fall. |
+| `palette` | `1` | Sprite palette from 0 to 3. |
+| `tile` | `$42` | First tile of an even/odd sprite pair. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
+### AtlasExpPlungeShake
+
+`AtlasExpPlungeShake pixels=2` gives an enemy a slight shake when you hit it while falling.
+Only the sprite moves. The shake lasts until hit stun ends.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `pixels` | `4` | Shift the sprite 2 or 4 pixels to the right on alternate stun frames. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
 
 ### AtlasDevEnemyStats
 
@@ -2862,7 +2902,7 @@ Use `mode=draw` with default Crown, `AtlasDevLadderCrown mode=floor` with
 that changes the checked sprite instructions cannot be combined with the
 affected mode.
 
-The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is 256 KiB PRG, CHR RAM and no trainer.
 ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery support and header padding are not compatibility tests.
 Instruction checks determine whether the sprite code is compatible; tested in
@@ -2914,7 +2954,7 @@ With `sram=true` the helper runs from the SRAM code area and takes nothing from
 bank 15. It still sits on one page: it is padded up to the next page only when
 it would otherwise cross one.
 
-The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is 256 KiB PRG, CHR RAM and no trainer.
 ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery bits and header padding may vary. Instruction checks determine
 source compatibility; runtime coverage is currently US revision 0 only.
@@ -2960,7 +3000,7 @@ text-canvas clearing, cache graphics between rooms, speed up AI or remove
 sprite flicker. Rooms with unique entity IDs do not benefit. Shared CHR tiles
 must not be edited independently by per-instance custom graphics code.
 
-The supported layout is MMC1 with 256 KiB PRG, CHR RAM and no trainer.
+The supported layout is 256 KiB PRG, CHR RAM and no trainer.
 ROMs expanded to 512 KiB by the editor work too.
 Mirroring, battery bits and header padding may vary. Instruction checks determine
 compatibility; tested in play on US revision 0 only.

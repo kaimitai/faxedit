@@ -33,11 +33,11 @@ namespace {
 		const byte banks{ expanded ? fe::nc::EXPANDED_BANK_COUNT : fe::nc::VANILLA_BANK_COUNT };
 		if ((!expanded && rom.size() != fe::nc::VANILLA_ROM_SIZE) || rom[0] != 'N' || rom[1] != 'E'
 			|| rom[2] != 'S' || rom[3] != 0x1a || rom[4] != banks || rom[5] != 0
-			|| (rom[6] & 0xfc) != 0x10 || (rom[7] & 0xf0) != 0
+			|| (rom[6] & 0x0c) != 0 || (rom[7] & 0xf0) != 0
 			|| ((rom[7] & 0x0c) != 0 && (rom[7] & 0x0c) != 8)
 			|| ((rom[7] & 0x0c) == 8 && (rom[8] != 0 || rom[9] != 0)))
 			throw std::runtime_error(
-				"AtlasDevSpriteSpeed: requires 256 KiB or editor-expanded 512 KiB MMC1 PRG with CHR RAM and no trainer");
+				"AtlasDevSpriteSpeed: requires 256 KiB or editor-expanded 512 KiB PRG with CHR RAM and no trainer");
 		// bank 31 is the fixed bank whenever a bank above 15 is switched in
 		if (expanded && !config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
 			throw std::runtime_error(
@@ -68,6 +68,9 @@ namespace {
 		// resets carry, and the bank restore defines it again on return.
 		require_site(rom, 0xf161, "c8c8e642c640108f688540e643c64130034cf1f068aa201acca9008533852660");
 		require_site(rom, 0xf215, "c8c8c6421091e643c64110874c75f101020201a525492085252920d00ae625a525c9209002e63960");
+		// mmc3 has its own bank switch, and its asl defines carry too
+		if ((rom[6] & 0xf0) == 0x40)
+			return;
 		// the editor's 512 KiB expansion calls its own serial write from $cc21.
 		// the compare after it still defines carry
 		if (rom.size() == fe::nc::EXPANDED_ROM_SIZE && rom[Asm::get_file_offset(15, 0xcc21)] == 0x20)

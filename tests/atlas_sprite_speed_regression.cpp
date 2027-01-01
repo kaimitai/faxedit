@@ -212,7 +212,7 @@ namespace {
 		}
 		auto too_short{ fixture() }; too_short.resize(10); reject(too_short);
 		for (const auto [offset, value] : std::vector<std::pair<unsigned, byte>>{
-			{ 0, 0 }, { 4, 8 }, { 5, 1 }, { 6, 0x15 }, { 6, 0x21 }, { 7, 0x10 }, { 7, 4 } }) {
+			{ 0, 0 }, { 4, 8 }, { 5, 1 }, { 6, 0x15 }, { 7, 0x10 }, { 7, 4 } }) {
 			auto rom{ fixture() }; rom[offset] = value; reject(rom);
 		}
 	}
