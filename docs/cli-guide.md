@@ -230,22 +230,49 @@ Use `--lilypond-percussion` (`-lp`) to include a percussion staff in LilyPond ou
 
 ## ROM Expansion
 
-`expand-rom` (`expand`) expands a supported **vanilla** Faxanadu ROM from 256 KiB of PRG ROM (16 banks) to 512 KiB (32 banks):
+Echoes of Eolis supports two methods of expanding a supported **vanilla** Faxanadu ROM from 256 KiB of PRG ROM (16 banks) to 512 KiB (32 banks):
 
-```text id="j8u2zp"
+| Command | Mapper | Description |
+| ------- | ------ | ----------- |
+| `expand-mmc3` (`mmc3`) | MMC3 (mapper 4) | Recommended. Expands the ROM and improves CPU efficiency. |
+| `expand-rom` (`expand`) | MMC1 (SUROM) | Expands the ROM while retaining the original mapper family. |
+
+Both methods support the four vanilla regions: `us`, `us-rev-a`, `jp` and `eu`.
+
+### MMC3 Expansion
+
+```text
+eoe-cli expand-mmc3 faxanadu.nes faxanadu-512.nes
+```
+
+In addition to expanding the ROM, this method converts the game from MMC1 to MMC3.
+
+The original game spends thousands of CPU cycles per gameplay frame waiting for a sprite 0 hit and executing a delay loop to synchronize the scrolling playfield with the stationary HUD.
+
+MMC3 provides hardware-based scanline interrupts, allowing the CPU to perform useful work during this period instead of waiting. MMC3 also provides more efficient PRG bank switching.
+
+These changes provide substantially more CPU time for game logic, potentially reducing slowdown and providing more headroom for complex iScripts, sprite behaviors and other gameplay hacks.
+
+### SUROM Expansion
+
+```text
 eoe-cli expand faxanadu.nes faxanadu-512.nes
 ```
 
-The expanded ROM uses the SUROM variant of the MMC1 mapper. Echoes of Eolis installs the required bank-switching support and adds another 16 PRG banks. We support expaning the four vanilla regions; `us`, `us-rev-a`, `jp` and `eu`.
+The expanded ROM uses the SUROM variant of the MMC1 mapper. Echoes of Eolis installs the required bank-switching support while retaining the original game's HUD synchronization mechanism.
 
-> **Warning:** ROM expansion is intended for vanilla ROMs. Do not use `expand` on a ROM that has already been patched or built by Echoes of Eolis unless you know exactly what you're doing. The expansion process installs new bank-switching code into space that is expected to be unused in the vanilla ROM. If that space has already been used by other patches, expansion may overwrite data and corrupt the ROM.
+This expansion method remains available for projects that need to retain MMC1 compatibility.
+
+### Using an Expanded ROM
+
+> **Warning:** ROM expansion is intended for vanilla ROMs. Do not use either expansion command on a ROM that has already been patched or built by Echoes of Eolis. The expansion process modifies core engine routines and installs code into space that is expected to be unused in the vanilla ROM. Other patches may conflict with these changes and cause ROM corruption.
 
 Expansion is normally performed **once when setting up a project**. The resulting 512 KiB ROM then becomes the clean base ROM for that project:
 
-```text id="4pc0zw"
+```text
 vanilla Faxanadu ROM
         │
-        │ eoe-cli expand
+        │ eoe-cli expand-mmc3 (or expand)
         ▼
 faxanadu-512.nes
         │
@@ -254,9 +281,11 @@ faxanadu-512.nes
 project builds and editing
 ```
 
-Expanded ROMs are natively supported by Echoes of Eolis. The editor recognizes the expanded regional variants and can load, edit, and build projects from them normally.
+Both expansion types are natively supported by Echoes of Eolis. The editor recognizes the expanded regional variants and can load, edit, and build projects from them normally.
 
-The additional 16 PRG banks provide substantially more space for game data and ROM hacks. Supported Echoes of Eolis features can use this space instead of being limited to the original 256 KiB ROM.
+Both methods add 16 PRG banks, of which 15 are available for additional game data and ROM hacks. The final bank is reserved for a copy of the original fixed bank.
+
+Supported Echoes of Eolis features can use this additional space instead of being limited to the original 256 KiB ROM.
 
 ### Expanding an Existing Project
 
@@ -271,15 +300,15 @@ This includes:
 * miscellaneous data sources
 * `eoe_config_override.xml`, if used
 
-Then expand a clean vanilla ROM:
+Then expand a clean vanilla ROM using your preferred expansion method:
 
-```text id="f84r3v"
-eoe-cli expand faxanadu.nes faxanadu-512.nes
+```text
+eoe-cli expand-mmc3 faxanadu.nes faxanadu-512.nes
 ```
 
 Use `faxanadu-512.nes` as the new clean base ROM and rebuild the project from the exported sources:
 
-```text id="tx05ny"
+```text
 project XML
 scripts
 music
@@ -294,42 +323,9 @@ rebuilt expanded project
 
 For CLI-based projects, this follows the same build process described elsewhere in this document. For GUI-based projects, load the expanded ROM and import the previously exported project and script/music sources.
 
+The same migration process can be used to migrate an existing SUROM project to MMC3. Always generate the new expanded base ROM from a clean vanilla ROM rather than converting an already expanded ROM.
+
 Once the project has been migrated, keep `faxanadu-512.nes` as its clean base ROM. ROMs subsequently produced by the editor or CLI should normally be treated as disposable build artifacts rather than expanded again.
-
----
-
-### Advanced In-Place Migration
-
-It is technically possible to expand an already patched ROM in place, but this relies on the configured ROM layout and should only be attempted by advanced users. We mention it for completeness' sake.
-
-The expansion routine is 45 bytes long and is installed at the beginning of the last free-space range configured for PRG bank 15. These ranges are defined by the `bank15_free_space` configuration map in `eoe_config.xml`.
-
-The standard `-512` region configurations already reserve these 45 bytes. For example, the normal US bank 15 range begins 45 bytes earlier than the corresponding `us-512` range.
-
-To migrate an existing US project in place:
-
-1. Configure the project to use the corresponding `us-512` region layout, with a configuration override.
-2. Load the existing ROM and patch it with Echoes of Eolis. This causes data using the final bank 15 free-space range to be placed after the space reserved for the future bank-switching routine.
-3. Reset the configuration override, and run `expand` on the patched ROM.
-4. Continue using the resulting ROM as an `us-512` project.
-
-```text id="z7ehx8"
-existing US project ROM
-        │
-        │ patch (using us-512 layout for bank 15 free ranges)
-        ▼
-45-byte expansion area reserved
-        │
-        │ eoe-cli expand (using original bank 15 free ranges)
-        ▼
-expanded US-512 project ROM
-```
-
-For custom regions, the same procedure can be used by defining an appropriate final range in `bank15_free_space`, leaving at least 45 contiguous bytes at its beginning for the expansion routine.
-
-This is an advanced migration technique that depends on implementation details of the ROM layout and configuration. Rebuilding the project from exported sources using a newly expanded vanilla ROM remains the recommended and more robust approach.
-
-ROMs that have custom hacks and such in bank 15 free space, like randomizer ROMs, are not supported for expansion with the default configuration. In such cases you need to define your own bank 15 free range such that the first 45 bytes of the last free range are truly safe to use.
 
 ---
 

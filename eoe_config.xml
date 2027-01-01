@@ -19,6 +19,24 @@
 			<!-- look for "RANDUMIZER" -->
 			<signature no="0" offset="0x31ddc" values="$f1,$e0,$ed,$e3,$f4,$ec,$e8,$f9,$e4,$f1" />
 		</region>
+		<region name="us-mmc3-512" crc32="$942109b6" file_size="524304" compatible_regions="512,us">
+			<!-- look for address of script ptr table (lo bytes start) and the mmc3 bank switch routine -->
+			<signature no="0" offset="0x3025d" values="$6b,$9f" />
+			<signature no="1" offset="0x3cc2d" values="$8a,$a2,$06,$86,$12" />
+		</region>
+		<region name="us-rev-a-mmc3-512" crc32="$4acfac90" file_size="524304" compatible_regions="512,us-rev-a">
+			<signature no="0" offset="0x3025d" values="$b6,$9f" />
+			<signature no="1" offset="0x14096" values="$fa,$8e" />
+			<signature no="2" offset="0x3cc2d" values="$8a,$a2,$06,$86,$12" />
+		</region>
+		<region name="eu-mmc3-512" crc32="$d1631925" file_size="524304" compatible_regions="512,eu">
+			<signature no="0" offset="0x3025d" values="$b6,$9f" />
+			<signature no="1" offset="0x3cc2d" values="$8a,$a2,$06,$86,$12" />
+		</region>
+		<region name="jp-mmc3-512" crc32="$e6433641" file_size="524304" compatible_regions="512,jp">
+			<signature no="0" offset="0x3025d" values="$67,$a3" />
+			<signature no="1" offset="0x3cc2d" values="$8a,$a2,$06,$86,$12" />
+		</region>
 		<region name="us-512" crc32="$815dea4a" file_size="524304" compatible_regions="512,us">
 			<!-- look for address of script ptr table (lo bytes start) -->
 			<signature no="0" offset="0x3025d" values="$6b,$9f" />
@@ -1019,6 +1037,9 @@
 			<entry byte="$03" str="0x3eabc:0x3eb3f" original="ow-transitions" />
 			<entry byte="$04" str="0x3ddbd:0x3dded" original="spawns" />
 		</byte_to_string_map>
+		<byte_to_string_map name="bank15_free_space" region="eu-mmc3-512,us-mmc3-512,us-rev-a-mmc3-512" merge="true">
+			<entry byte="$05" str="0x3fce6:0x3fff0" original="bank end unused space" />
+		</byte_to_string_map>
 		<byte_to_string_map name="bank15_free_space" region="eu-512,us-512,us-rev-a-512" merge="true">
 			<entry byte="$05" str="0x3fd0a:0x3fff0" original="bank end unused space"/>
 		</byte_to_string_map>
@@ -1027,6 +1048,9 @@
 		</byte_to_string_map>
 		<byte_to_string_map name="bank15_free_space" region="ng+1.08" merge="true">
 			<entry byte="$05" str="0x3ffde:0x3fff0" original="bank end unused space" />
+		</byte_to_string_map>
+		<byte_to_string_map name="bank15_free_space" region="jp-mmc3-512" merge="true">
+			<entry byte="$05" str="0x3fdcb:0x3fff0" original="bank end unused space" />
 		</byte_to_string_map>
 		<byte_to_string_map name="bank15_free_space" region="jp-512" merge="true">
 			<entry byte="$05" str="0x3fdef:0x3fff0" original="bank end unused space" />
