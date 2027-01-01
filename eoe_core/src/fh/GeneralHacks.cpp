@@ -1738,6 +1738,49 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 			code.apply_hack_and_clear(patched_rom, p_bank, draw);
 			break;
 		}
+		case fh::GeneralHackLib::AtlasExpPlungeShake: {
+			const byte pixels{ hack.byte_or("pixels", 4) };
+			if (pixels != 2 && pixels != 4)
+				throw std::runtime_error("AtlasExpPlungeShake: pixels must be 2 or 4");
+			constexpr word hit{ 0x8864 }, draw{ 0x8bef };
+			constexpr byte marked{ RAM::ZP_2e }, draw_x{ 0x27 };
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, hit) };
+			if (patched_rom.at(pos) != 0x9d || klib::Asm6502::read_word(patched_rom, pos + 1) != RAM::EntityFlags ||
+				klib::Asm6502::read_word(patched_rom, p_bank, draw) != 0xbab5 ||
+				klib::Asm6502::read_word(patched_rom, p_bank, draw + 2) != 0x2785)
+				throw std::runtime_error("AtlasExpPlungeShake: unexpected weapon hit or sprite draw in ROM");
+
+			// one bit per slot so a swing can shake more than one enemy
+			klib::Asm6502 code;
+			code.sta_abs_x(RAM::EntityFlags);
+			code.lda_zp(RAM::ZP_PlayerState); code.and_imm(4); code.beq("clear");
+			code.lda_abs_x("bit"); code.ora_zp(marked); code.sta_zp(marked); code.rts();
+			code.label("clear"); code.lda_abs_x("bit"); code.eor_imm(0xff);
+			code.and_zp(marked); code.sta_zp(marked); code.rts();
+
+			code.label("draw"); code.lda_zp(marked); code.and_abs_x("bit"); code.beq("normal");
+			code.lda_abs_x(RAM::EntityHitStun); code.beq("end");
+			code.lsr_a(); code.bcs("normal");
+			code.lda_zp_x(RAM::ZP_EntityX); code.adc_imm(pixels); code.bcc("store"); code.bcs("normal");
+			code.label("end"); code.jsr("clear");
+			code.label("normal"); code.lda_zp_x(RAM::ZP_EntityX);
+			code.label("store"); code.sta_zp(draw_x); code.rts();
+			code.label("bit");
+			for (unsigned i{ 0 }; i < 8; ++i) code.db(1 << i);
+
+			const bool sram{ hack.bool_or("sram", false) };
+			const word target{ sram ? sram_hack_addr() : cpu_addr };
+			const word shake{ code.label_addr("draw", target) };
+			if (sram)
+				install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, hit);
+			code.jsr(shake); code.nop();
+			code.apply_hack_and_clear(patched_rom, p_bank, draw);
+			break;
+		}
 		case fh::GeneralHackLib::FastStart:
 			cpu_addr = install_FastStart(p_config, patched_rom, cpu_addr, hack);
 			break;

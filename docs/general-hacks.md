@@ -2333,6 +2333,16 @@ It shares `$04F7` with AtlasDevGhostTrail, so use only one of them.
 | `tile` | `$42` | First tile of an even/odd sprite pair. |
 | `sram` | `false` | Run the code in SRAM to save space in bank 14. |
 
+### AtlasExpPlungeShake
+
+`AtlasExpPlungeShake pixels=2` gives an enemy a slight shake when you hit it while falling.
+Only the sprite moves. The shake lasts until hit stun ends.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `pixels` | `4` | Shift the sprite 2 or 4 pixels to the right on alternate stun frames. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
 ### AtlasDevEnemyStats
 
 Scales the enemy tables at build time. Every enemy's hit points, contact
