@@ -24,6 +24,7 @@ namespace {
 	{ 14, {
 		fh::GeneralHackLib::AtlasExpPlungeAttack,
 		fh::GeneralHackLib::AtlasExpPlungePause,
+		fh::GeneralHackLib::AtlasExpPlungeGlint,
 		fh::GeneralHackLib::FastStart, fh::GeneralHackLib::QuestFlagItemDrops,
 		fh::GeneralHackLib::BossLockedItems, fh::GeneralHackLib::ConditionalScript,
 		fh::GeneralHackLib::OintmentFix, fh::GeneralHackLib::EnemyScripts,
@@ -171,6 +172,7 @@ namespace {
 			{ "cost", "deluge", "thunder", "fire", "death", "tilte", "flash", "emphasis", "flag", "mode", "sram" } },
 		{ fh::GeneralHackLib::AtlasExpPlungeAttack, { "damage", "sram" } },
 		{ fh::GeneralHackLib::AtlasExpPlungePause, { "holds", "sram" } },
+		{ fh::GeneralHackLib::AtlasExpPlungeGlint, { "after", "palette", "tile", "sram" } },
 		{ fh::GeneralHackLib::FastStart, { "gold", "ring_of_elf", "sram" }},
 		{ fh::GeneralHackLib::QuestFlagItemDrops, { "type", "sram" }},
 		{ fh::GeneralHackLib::BossLockedItems, { "enemies", "sram" }},

@@ -2321,6 +2321,18 @@ handled the same way as without it.
 | `holds` | `8` | Pause for 1 to 30 frames per hit. |
 | `sram` | `false` | Run the code in SRAM to save space in bank 14. |
 
+### AtlasExpPlungeGlint
+
+`AtlasExpPlungeGlint after=0` shows a glint at the weapon tip as soon as the hero falls.
+It shares `$04F7` with AtlasDevGhostTrail, so use only one of them.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `after` | `3` | Wait 0 to 60 weapon draws during the fall. |
+| `palette` | `1` | Sprite palette from 0 to 3. |
+| `tile` | `$42` | First tile of an even/odd sprite pair. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
 ### AtlasDevEnemyStats
 
 Scales the enemy tables at build time. Every enemy's hit points, contact

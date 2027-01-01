@@ -1691,6 +1691,53 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 			code.apply_hack_and_clear(patched_rom, p_bank, hit);
 			break;
 		}
+		case fh::GeneralHackLib::AtlasExpPlungeGlint: {
+			const byte after{ hack.byte_or("after", 3) }, palette{ hack.byte_or("palette", 1) }, tile{ hack.byte_or("tile", 0x42) };
+			if (after > 60 || palette > 3 || (tile & 1))
+				throw std::runtime_error("AtlasExpPlungeGlint: use after 0 to 60, palette 0 to 3 and an even tile");
+			constexpr word draw{ 0xb867 }, age{ 0x04f7 };
+			if (has_project_hack(GeneralHackLib::AtlasDevGhostTrail))
+				throw std::runtime_error("AtlasExpPlungeGlint and AtlasDevGhostTrail both use $04f7");
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, draw) };
+			if (patched_rom.at(pos) != 0xae || klib::Asm6502::read_word(patched_rom, pos + 1) != RAM::LiveWeapon)
+				throw std::runtime_error("AtlasExpPlungeGlint: unexpected weapon draw in ROM");
+
+			klib::Asm6502 code;
+			code.lda_zp(RAM::ZP_PlayerState); code.and_imm(4); code.bne("fall");
+			code.sta_abs(age); code.beq("weapon");
+			code.label("fall"); code.lda_abs(age); code.cmp_imm(after); code.bcs("blade");
+			code.inc_abs(age); code.bne("weapon");
+			code.label("blade"); code.lda_zp(0x39); code.bne("weapon");
+			code.ldy_abs(RAM::LiveWeapon); code.bit_zp(RAM::ZP_PlayerState); code.bpl("tip");
+			code.lda_zp(RAM::ZP_PlayerAttackPhase); code.cmp_imm(2); code.bne("weapon"); code.ldy_imm(4);
+			code.label("tip"); code.lda_zp(RAM::ZP_Sprites_SpriteSlot); code.asl_a(); code.asl_a();
+			code.eor_zp(RAM::ZP_Sprites_StartSlotRange); code.tax();
+			code.lda_zp(RAM::ZP_PlayerX); code.sec(); code.sbc_zp(RAM::ZP_PPU_ScrollX);
+			code.bit_zp(RAM::ZP_PlayerState); code.bvc("left");
+			code.clc(); code.adc_abs_y("right"); code.bcc("place"); code.bcs("weapon");
+			code.label("left"); code.sec(); code.sbc_abs_y("mirror"); code.bcc("weapon");
+			code.label("place"); code.cmp_imm(249); code.bcs("weapon"); code.sta_abs_x(RAM::SPRITE0_X);
+			code.lda_zp(RAM::ZP_PlayerY); code.adc_abs_y("height"); code.bcs("weapon");
+			code.sta_abs_x(RAM::SPRITE0_Y);
+			code.lda_zp(RAM::ZP_FrameCounter); code.and_imm(4); code.lsr_a(); code.lsr_a();
+			code.ora_imm(tile); code.sta_abs_x(RAM::SPRITE0_TILE);
+			code.lda_imm(palette); code.sta_abs_x(RAM::SPRITE0_ATTRS);
+			code.jsr(ROM::Sprites_IncNextSpriteSlot);
+			code.label("weapon"); code.ldx_abs(RAM::LiveWeapon); code.rts();
+			// the four raised blades share the fifth position when swung out
+			code.label("right"); for (byte x : { 19, 19, 26, 26, 28 }) code.db(x);
+			code.label("mirror"); for (byte x : { 11, 11, 18, 18, 20 }) code.db(x);
+			code.label("height"); for (byte y : { 36, 28, 28, 29, 36 }) code.db(y);
+
+			word target{ cpu_addr };
+			if (hack.bool_or("sram", false))
+				target = install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, draw);
+			break;
+		}
 		case fh::GeneralHackLib::FastStart:
 			cpu_addr = install_FastStart(p_config, patched_rom, cpu_addr, hack);
 			break;

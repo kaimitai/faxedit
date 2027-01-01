@@ -71,7 +71,8 @@ namespace fh {
 		AtlasDevBloodcasting,
 		FastStart, QuestFlagItemDrops, BossLockedItems, ConditionalScript,
 		AtlasExpPlungeAttack,
-		AtlasExpPlungePause
+		AtlasExpPlungePause,
+		AtlasExpPlungeGlint
 	};
 
 	class GeneralHack : public klib::Parameters {
