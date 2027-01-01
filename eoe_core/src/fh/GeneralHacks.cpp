@@ -1618,6 +1618,47 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 		case fh::GeneralHackLib::ItemScripts:
 			cpu_addr = install_ItemScripts(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::AtlasExpPlungeAttack: {
+			const byte damage{ hack.byte_or("damage", 3) };
+			if (damage < 2 || damage > 8)
+				throw std::runtime_error("AtlasExpPlungeAttack: damage must be 2 to 8");
+			constexpr word hit{ 0x8894 };
+			const auto pos{ klib::Asm6502::get_file_offset(p_bank, hit) };
+			if (patched_rom.at(pos) != 0x38 || patched_rom.at(pos + 1) != 0xe5 || patched_rom.at(pos + 2) != RAM::ZP_Temp00)
+				throw std::runtime_error("AtlasExpPlungeAttack: unexpected weapon hit in ROM");
+
+			// keep the enemy's hp while we multiply the damage after equipment bonuses
+			klib::Asm6502 code;
+			code.pha();
+			code.lda_zp(RAM::ZP_PlayerState);
+			code.and_imm(4);
+			code.beq("subtract");
+			code.lda_zp(RAM::ZP_Temp00);
+			for (byte i{ 1 }; i < damage; ++i) {
+				code.clc();
+				code.adc_zp(RAM::ZP_Temp00);
+				code.bcs("cap");
+			}
+			code.bcc("save");
+			code.label("cap");
+			code.lda_imm(255);
+			code.label("save");
+			code.sta_zp(RAM::ZP_Temp00);
+			code.label("subtract");
+			code.pla();
+			code.sec();
+			code.sbc_zp(RAM::ZP_Temp00);
+			code.rts();
+
+			word target{ cpu_addr };
+			if (hack.bool_or("sram", false))
+				target = install_sram_hack(patched_rom, code);
+			else
+				cpu_addr = code.apply_hack_and_clear_get_next_cpu_addr(patched_rom, p_bank, cpu_addr);
+			code.jsr(target);
+			code.apply_hack_and_clear(patched_rom, p_bank, hit);
+			break;
+		}
 		case fh::GeneralHackLib::FastStart:
 			cpu_addr = install_FastStart(p_config, patched_rom, cpu_addr, hack);
 			break;

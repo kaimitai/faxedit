@@ -2303,6 +2303,15 @@ AtlasDevSmartKeys
 it. The requirements it adds stay with that hack, and keys and rings are
 handled the same way as without it.
 
+### AtlasExpPlungeAttack
+
+`AtlasExpPlungeAttack damage=2` doubles weapon damage while falling.
+
+| parameter | default | meaning |
+| --- | --- | --- |
+| `damage` | `3` | Multiply damage by 2 to 8, capped at 255. |
+| `sram` | `false` | Run the code in SRAM to save space in bank 14. |
+
 ### AtlasDevEnemyStats
 
 Scales the enemy tables at build time. Every enemy's hit points, contact
