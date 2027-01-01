@@ -9,6 +9,11 @@ using word = uint16_t;
 namespace fh {
 
 	namespace ROM {
+
+		// bank 5 addresses
+		constexpr word thunk_SoundEffects_HandleOnInterrupt{ 0x8003 };
+		constexpr word thunk_Music_HandleOnInterrupt{ 0x8009 };
+
 		// bank 12 addresses
 		constexpr word TextBox_RectRecompute{ 0x81c0 };
 		constexpr word IScripts_PositionAndFillPlaceholderText{ 0x81e8 };
@@ -134,10 +139,30 @@ namespace fh {
 		constexpr word Player_PickUpPoison_ReduceHP{ 0xc85d };
 		constexpr word Player_PickUpOintment_AddXP{ 0xc88c };
 		constexpr word Player_PickUpItem{ 0xc8cd };
+		constexpr word Game_Init{ 0xc913 };
 		constexpr word Game_Init_JSR_Game_InitMMCAndBank{ 0xc954 };
 		constexpr word Game_Init_JSR_Game_InitScreenAndMusic{ Game_Init_JSR_Game_InitMMCAndBank + 3 };
+		constexpr word OnInterrupt_UpdateAudio_LDA_Bank{ 0xc972 };
+		constexpr word OnInterrupt{ 0xc999 };
+		constexpr word OnInterrupt_UpdateAudioAndInput{ 0xc9b7 };
+		constexpr word OnInterrupt_PopAndReturn{ 0xc9d0 };
+		constexpr word OnInterrupt_UpdateInput{ 0xc9cb };
+		constexpr word PPU_WaitForSprite0{ 0xca02 };
+
 		constexpr word WaitForNextFrame{ 0xca25 };
 		constexpr word WaitForInterrupt{ 0xca2e };
+
+		// mmc3 replacement routines
+		constexpr word MMC3_UpdateROMBank{ 0xcc1a };
+		constexpr word MMC3_IRQHandler{ 0xcc42 };
+		constexpr word MMC3_TemporaryBankSwitch{ 0xcc85 };
+		constexpr word MMC3_SetR6{ 0xcc8f };
+		constexpr word MMC3_SetR7{ 0xcc98 };
+		constexpr word MMC3_RestoreMapperState{ 0xcca1 };
+		constexpr word MMC3_UpdateAudio{ 0xccbd };
+		constexpr word MMC3_NMIEntry{ 0xccc9 };
+		constexpr word MMC3_SetupHUDIRQ{ 0xcccf };
+
 		// player x per pan direction while the full-width pan runs
 		constexpr word PanParkedXTable{ 0xd1e7 };
 		// advances the armed horizontal pan by one pixel
@@ -319,6 +344,8 @@ namespace fh {
 		constexpr word Player_Input_AirborneGate{ 0xe182 };       // LDA $A4 / AND #$05 / BEQ $E197
 		constexpr word Player_Input_Normal{ 0xe197 };             // the normal (and flight) input path
 		constexpr word Player_Input_AirborneContinue{ 0xe188 };   // vanilla airborne continuation
+
+		constexpr word InterruptVectorTable{ 0xfffa };
 	}
 
 	namespace RAM {
@@ -330,6 +357,7 @@ namespace fh {
 		constexpr byte ZP_Temp_Addr_U{ ZP_Temp03 };
 		constexpr byte ZP_Temp07{ 0x07 };
 		constexpr byte ZP_Temp08{ 0x08 };
+		constexpr byte ZP_PPU_ControlFlags{ 0x0a };
 		// PPUMASK shadow copied to $2001 by the NMI.
 		constexpr byte ZP_PPUMaskShadow{ 0x0b };
 		constexpr byte ZP_PPU_ScrollX{ 0x0c };
@@ -338,6 +366,8 @@ namespace fh {
 		constexpr byte ZP_PanLoadCounter{ 0x45 };
 		constexpr byte ZP_PanParkedX{ 0xb2 };
 		constexpr byte ZP_FrameHandshake{ 0x10 };
+		constexpr byte ZP_SavedPRGBank{ 0x11 };
+		constexpr byte ZP_MMC1_ShiftSync{ 0x12 };
 		constexpr byte ZP_Game_InterruptHandlersEnabled{ 0x13 };
 		constexpr byte ZP_PauseInterruptCounter{ 0x14 };
 		constexpr byte ZP_Joy1_ButtonMask{ 0x16 };
@@ -603,11 +633,30 @@ namespace fh {
 		constexpr word OAM_DMA{ 0x4014 };
 	}
 
+	namespace APU {
+		constexpr word APU_FRAME_COUNTER{ 0x4017 };
+		constexpr word APU_STATUS{ 0x4015 };
+	}
+
 	// the addresses the game writes; each register answers anywhere in its 8 KiB range
 	namespace MMC1 {
 		constexpr word MMC1_CONTROL{ 0x9fff };
 		constexpr word MMC1_CHR_BANK0{ 0xbfff };
 		constexpr word MMC1_PRG_BANK{ 0xffff };
+	}
+
+	// MMC3 hardware registers (mirrored addresses)
+	namespace MMC3 {
+		constexpr word MMC3_BankSelect{ 0x9ffc };
+		constexpr word MMC3_BankData{ 0x9ffd };
+		constexpr word MMC3_Mirroring{ 0xbffc };
+		constexpr word MMC3_PRGRAMProtect{ 0xbffd };
+
+		// IRQ registers
+		constexpr word MMC3_IRQLatch{ 0xdffc };
+		constexpr word MMC3_IRQReload{ 0xdffd };
+		constexpr word MMC3_IRQDisable{ 0xfffc };
+		constexpr word MMC3_IRQEnable{ 0xfffd };
 	}
 
 	namespace c {

@@ -159,12 +159,14 @@ namespace {
 	constexpr byte OP_BMI{ 0x30 };
 	constexpr byte OP_SEC{ 0x38 };
 	constexpr byte OP_AND_ABS_Y{ 0x39 };
+	constexpr byte OP_RTI{ 0x40 };
 	constexpr byte OP_LSR_ZP{ 0x46 };
 	constexpr byte OP_PHA{ 0x48 };
 	constexpr byte OP_EOR_IMM{ 0x49 };
 	constexpr byte OP_LSR_A{ 0x4a };
 	constexpr byte OP_JMP{ 0x4c };
 	constexpr byte OP_BVC{ 0x50 };
+	constexpr byte OP_CLI{ 0x58 };
 	constexpr byte OP_RTS{ 0x60 };
 	constexpr byte OP_ADC_ZP{ 0x65 };
 	constexpr byte OP_PLA{ 0x68 };
@@ -174,6 +176,7 @@ namespace {
 	constexpr byte OP_ROR_ABS{ 0x6e };
 	constexpr byte OP_BVS{ 0x70 };
 	constexpr byte OP_ADC_IND_Y{ 0x71 };
+	constexpr byte OP_SEI{ 0x78 };
 	constexpr byte OP_ADC_ABS_Y{ 0x79 };
 	constexpr byte OP_ADC_ABS_X{ 0x7d };
 	constexpr byte OP_STY_ZP{ 0x84 };
@@ -887,6 +890,19 @@ void klib::Asm6502::sec(void) {
 
 void klib::Asm6502::clc(void) {
 	emit(OP_CLC);
+}
+
+// interrupts
+void klib::Asm6502::rti(void) {
+	emit(OP_RTI);
+}
+
+void klib::Asm6502::cli(void) {
+	emit(OP_CLI);
+}
+
+void klib::Asm6502::sei(void) {
+	emit(OP_SEI);
 }
 
 // misc

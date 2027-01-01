@@ -164,7 +164,9 @@ fi::Cli::Cli(int argc, char** argv) :
 		nes_to_project(m_in_file, m_out_file, m_overwrite);
 	// ROM expansion
 	else if (m_script_mode == fi::ScriptMode::ExpandROM)
-		expand_rom(m_in_file, m_out_file);
+		expand_rom(m_in_file, m_out_file, false);
+	else if (m_script_mode == fi::ScriptMode::ExpandMMC3)
+		expand_rom(m_in_file, m_out_file, true);
 	else if (m_script_mode == fi::ScriptMode::RemapFog)
 		remap_fog(m_in_file, m_source_rom.empty() ? m_out_file : m_source_rom,
 			m_out_file, m_tileset_no, m_tiles);
@@ -346,10 +348,15 @@ void fi::Cli::dump_config(const std::string& p_nes_filename,
 }
 
 void fi::Cli::expand_rom(const std::string& p_nes_filename,
-	const std::string& p_out_nes_filename) {
+	const std::string& p_out_nes_filename, bool mmc3) {
 	auto rom{ load_rom_and_config(p_nes_filename) };
 	fe::game::check_region_crc32(m_config, rom, print_message);
-	fh::HackManager::install_hack_surom_expansion(m_config, rom);
+
+	if (mmc3)
+		fh::HackManager::install_hack_mmc3_and_expand(m_config, rom);
+	else
+		fh::HackManager::install_hack_surom_expansion(m_config, rom);
+
 	klib::file::write_bytes_to_file(rom, p_out_nes_filename);
 	std::cout << "ROM expanded!\n";
 }
@@ -547,6 +554,9 @@ void fi::Cli::set_mode(const std::string& p_mode) {
 	}
 	else if (check_mode(p_mode, appc::CMD_EXPAND_ROM)) {
 		m_script_mode = fi::ScriptMode::ExpandROM;
+	}
+	else if (check_mode(p_mode, appc::CMD_EXPAND_MMC3)) {
+		m_script_mode = fi::ScriptMode::ExpandMMC3;
 	}
 	else if (check_mode(p_mode, appc::CMD_REMAP_FOG)) {
 		m_script_mode = fi::ScriptMode::RemapFog;

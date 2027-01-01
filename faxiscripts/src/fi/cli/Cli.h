@@ -18,7 +18,7 @@ namespace fi {
 		MiscBuild, MiscExtract,
 		DumpConfig,
 		ProjectBuild, ProjectExtract,
-		ExpandROM, RemapFog
+		ExpandROM, ExpandMMC3, RemapFog
 	};
 
 	class Cli {
@@ -108,7 +108,7 @@ namespace fi {
 
 		// expand rom
 		void expand_rom(const std::string& p_nes_filename,
-			const std::string& p_out_nes_filename);
+			const std::string& p_out_nes_filename, bool mmc3 = false);
 		// remap fog
 		void remap_fog(const std::string& p_in_nes_filename,
 			const std::string& p_in_xml_filename,

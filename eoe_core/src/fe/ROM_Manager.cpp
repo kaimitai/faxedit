@@ -984,7 +984,7 @@ uint16_t fe::ROM_Manager::find_trailing_free_cpu_addr(const std::vector<byte>& p
 
 	const std::size_t bank_start{ HEADER_SIZE + static_cast<std::size_t>(p_bank) * BANK_SIZE };
 	const std::size_t bank_end{ bank_start + BANK_SIZE };
-	const auto free_range{ find_trailing_free_range(p_rom, { bank_start, bank_end }, p_free_value, p_cushion) };
+	const auto free_range{ find_trailing_free_range(p_rom,{ bank_start, bank_end }, p_free_value, p_cushion) };
 
 	return static_cast<uint16_t>(0x8000 + (free_range.first - bank_start));
 }
@@ -1027,23 +1027,33 @@ std::vector<std::pair<std::size_t, std::size_t>> fe::ROM_Manager::parse_bank_15_
 	return free_ranges;
 }
 
+bool fe::ROM_Manager::is_nes_2(const std::vector<byte>& p_rom) {
+	constexpr byte NES_2_HEADER_MASK{ 0x0c };
+	constexpr byte NES_2_HEADER_VALUE{ 0x08 };
+
+	return (p_rom.at(7) & NES_2_HEADER_MASK) == NES_2_HEADER_VALUE;
+}
+
 bool fe::ROM_Manager::is_sram_enabled(const std::vector<byte>& p_rom) {
 	return p_rom.at(6) & 0x02;
 }
 
 void fe::ROM_Manager::enable_sram(std::vector<byte>& p_rom) {
 	constexpr byte BATTERY_BACKED_PRG_RAM{ 0x02 };
-	constexpr byte NES_2_HEADER_MASK{ 0x0c };
-	constexpr byte NES_2_HEADER_VALUE{ 0x08 };
+
 	constexpr byte PRG_RAM_MASK{ 0x0f };
 	constexpr byte PRG_NVRAM_8K{ 0x70 };
-
-	const bool is_nes_2{ (p_rom.at(7) & NES_2_HEADER_MASK) == NES_2_HEADER_VALUE };
 
 	// mark PRG-RAM as battery-backed
 	p_rom.at(6) |= BATTERY_BACKED_PRG_RAM;
 
 	// NES 2.0 additionally specifies the PRG-NVRAM size
-	if (is_nes_2)
+	if (is_nes_2(p_rom))
 		p_rom.at(10) = (p_rom.at(10) & PRG_RAM_MASK) | PRG_NVRAM_8K;
+}
+
+bool fe::ROM_Manager::is_mmc3(const std::vector<byte>& p_rom) {
+	return (p_rom.at(6) & 0xf0) == 0x40 &&
+		(p_rom.at(7) & 0xf0) == 0x00 &&
+		(!is_nes_2(p_rom) || (p_rom.at(8) & 0x0f) == 0x00);
 }

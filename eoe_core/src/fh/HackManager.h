@@ -663,6 +663,7 @@ namespace fh {
 			std::size_t p_cpu_addr_start, std::size_t p_cpu_addr_end, const std::vector<GeneralHack>& p_hacks,
 			const fe::Game* p_game = nullptr);
 		static void install_hack_surom_expansion(const fe::Config& p_config, std::vector<byte>& p_rom);
+		static void install_hack_mmc3_and_expand(const fe::Config& p_config, std::vector<byte>& p_rom);
 
 		// general hack lookup
 		const std::vector<GeneralHack>& get_project_hacks(void) const;

@@ -872,5 +872,8 @@
     <ClCompile Include="src\fh\SpriteTypeOpcodes.cpp">
       <Filter>Source Files\fh</Filter>
     </ClCompile>
+    <ClCompile Include="src\fh\MapperHacks.cpp">
+      <Filter>Source Files\fh</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

@@ -30,6 +30,7 @@ namespace fi {
 		inline const std::pair<std::string, std::string> CMD_EXTRACT_PROJECT{ "extract-project" , "xproj" };
 		inline const std::pair<std::string, std::string> CMD_BUILD_PROJECT{ "build-project" , "bproj" };
 		inline const std::pair<std::string, std::string> CMD_EXPAND_ROM{ "expand-rom" , "expand" };
+		inline const std::pair<std::string, std::string> CMD_EXPAND_MMC3{ "expand-mmc3" , "mmc3" };
 		inline const std::pair<std::string, std::string> CMD_REMAP_FOG{ "remap-fog" , "fog" };
 
 		inline const std::vector<std::pair<std::string, std::string>> CLI_FLAGS{

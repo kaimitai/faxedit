@@ -246,6 +246,7 @@
     <ClCompile Include="src\fh\ItemSpriteBehaviorHack.cpp" />
     <ClCompile Include="src\fh\MagicResistanceHack.cpp" />
     <ClCompile Include="src\fh\ManaBurnHack.cpp" />
+    <ClCompile Include="src\fh\MapperHacks.cpp" />
     <ClCompile Include="src\fh\PermaDoorHack.cpp" />
     <ClCompile Include="src\fh\BuildingScreenConfigHack.cpp" />
     <ClCompile Include="src\fh\SpriteTypeOpcodes.cpp" />

@@ -246,6 +246,11 @@ namespace klib {
 		void sec(void);
 		void clc(void);
 
+		// interrupts
+		void rti(void);
+		void cli(void);
+		void sei(void);
+
 		// misc
 		void nop(std::size_t count = 1);
 		void db(byte p_value);
