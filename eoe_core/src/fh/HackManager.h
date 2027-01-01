@@ -452,7 +452,7 @@ namespace fh {
 			word cpu_addr, const fh::GeneralHack& p_hack);
 		void install_SRAM(const fe::Config& p_config, std::vector<byte>& p_rom,
 			const fh::GeneralHack& p_hack) const;
-		word get_SRAM_savefile_end_addr(void) const;
+		static word get_SRAM_savefile_end_addr(void);
 		void install_BugFixes(const fe::Config& p_config, std::vector<byte>& p_rom,
 			const fh::GeneralHack& p_hack) const;
 		word install_ItemScripts(const fe::Config& p_config, std::vector<byte>& p_rom,
@@ -631,7 +631,7 @@ namespace fh {
 		bool is_combined_build(void) const;
 		static HackManager create(const fe::Config& p_config, const std::vector<byte>& p_rom,
 			bool p_combined_build = false);
-		void init_sram_state(const fe::Config& p_config);
+		void init_sram_state(const fe::Config& p_config, bool p_mmc3 = false);
 		// reserves p_size bytes at the top of sram that no sram code may use
 		word reserve_sram_top(std::size_t p_size);
 		void set_project_hacks(const std::vector<GeneralHack>& p_hacks) { m_project_hacks = p_hacks; }

@@ -1048,8 +1048,12 @@ void fe::ROM_Manager::enable_sram(std::vector<byte>& p_rom) {
 	p_rom.at(6) |= BATTERY_BACKED_PRG_RAM;
 
 	// NES 2.0 additionally specifies the PRG-NVRAM size
-	if (is_nes_2(p_rom))
-		p_rom.at(10) = (p_rom.at(10) & PRG_RAM_MASK) | PRG_NVRAM_8K;
+	if (is_nes_2(p_rom)) {
+		if (is_mmc3(p_rom))
+			p_rom.at(10) = PRG_NVRAM_8K;
+		else
+			p_rom.at(10) = (p_rom.at(10) & PRG_RAM_MASK) | PRG_NVRAM_8K;
+	}
 }
 
 bool fe::ROM_Manager::is_mmc3(const std::vector<byte>& p_rom) {

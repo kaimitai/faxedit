@@ -29,13 +29,17 @@ fh::HackManager fh::HackManager::create(const fe::Config& p_config, const std::v
 	hack_mgr.set_project_hacks(general_hacks);
 
 	if (fe::ROM_Manager::is_sram_enabled(p_rom) || hack_mgr.has_project_hack(GeneralHackLib::SRAM))
-		hack_mgr.init_sram_state(p_config);
+		hack_mgr.init_sram_state(p_config, fe::ROM_Manager::is_mmc3(p_rom));
 
 	return hack_mgr;
 }
 
-void fh::HackManager::init_sram_state(const fe::Config& p_config) {
-	const word sram_addr{ get_SRAM_savefile_end_addr() };
+void fh::HackManager::init_sram_state(const fe::Config& p_config, bool p_mmc3) {
+	word sram_addr{ get_SRAM_savefile_end_addr() };
+
+	if (p_mmc3)
+		sram_addr += 4;
+
 	const word rom_addr{ cfg_word(p_config, c::ID_SRAM_CODE_ADDR) };
 
 	sram_state = SramState{

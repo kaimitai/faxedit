@@ -433,7 +433,7 @@ namespace {
 	}
 }
 
-word fh::HackManager::get_SRAM_savefile_end_addr(void) const {
+word fh::HackManager::get_SRAM_savefile_end_addr(void) {
 	return static_cast<word>(0x6800 + 2 + HEADER.size());
 }
 

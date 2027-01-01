@@ -59,21 +59,30 @@ void fh::HackManager::install_hack_surom_expansion(const fe::Config& p_config, s
 	p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
 }
 
-namespace {
-	constexpr word MMC3_PRGBankLo{ 0x002c };
-	constexpr word MMC3_PRGBankHi{ 0x002d };
-	constexpr word MMC3_ResetEntry{ 0xffd7 };
-	constexpr word MMC3_IRQPPUCtrl{ 0x6000 };
-	constexpr word MMC3_IRQScrollX{ 0x6001 };
-
-	constexpr byte ZP_MMC3_SelectedRegister{ fh::RAM::ZP_MMC1_ShiftSync };
-}
-
 void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, std::vector<byte>& p_rom) {
+	constexpr byte ZP_MMC3_SelectedRegister{ RAM::ZP_MMC1_ShiftSync };
+
 	if (p_rom.size() != fe::nc::VANILLA_ROM_SIZE ||
 		p_rom.at(4) != fe::nc::VANILLA_BANK_COUNT ||
 		fe::ROM_Manager::is_mmc3(p_rom))
 		throw std::runtime_error("ROM not eligible for MMC3 conversion");
+
+	const auto bank15_free{ fe::ROM_Manager::parse_bank_15_free_ranges(p_config) };
+	if (bank15_free.empty())
+		throw std::runtime_error("No free space configured in bank15");
+
+	const auto cpu_range{ fe::ROM_Manager::file_range_to_cpu_range(bank15_free.back()) };
+	const word MMC3_ResetEntry{ static_cast<word>(cpu_range.first) };
+
+	if (cpu_range.first < 0xe000 ||
+		cpu_range.first + 9 > cpu_range.second ||
+		cpu_range.first + 9 > ROM::InterruptVectorTable)
+		throw std::runtime_error("Not enough free space in the upper 8 KiB of bank 15 for MMC3 reset routine");
+
+	const word MMC3_IRQPPUCtrl{ get_SRAM_savefile_end_addr() };
+	const word MMC3_IRQScrollX{ static_cast<word>(MMC3_IRQPPUCtrl + 1) };
+	const word MMC3_PRGBankLo{ static_cast<word>(MMC3_IRQScrollX + 1) };
+	const word MMC3_PRGBankHi{ static_cast<word>(MMC3_PRGBankLo + 1) };
 
 	klib::Asm6502 code;
 
@@ -103,6 +112,7 @@ void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, s
 	code.lda_imm(0x40);
 	code.sta_abs(APU::APU_FRAME_COUNTER);
 	code.lda_abs(APU::APU_STATUS);
+	code.sta_abs(MMC3::MMC3_IRQDisable); // disable and acknowledge any pending MMC3 IRQ
 	code.cli();
 
 	// initialize all six CHR banking registers
@@ -141,7 +151,7 @@ void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, s
 
 	// map the lower 8 KiB bank
 	code.ldx_imm(0x06);
-	code.stx_abs(ZP_MMC3_SelectedRegister); // todo: STX_zp
+	code.stx_zp(ZP_MMC3_SelectedRegister);
 	code.stx_abs(MMC3::MMC3_BankSelect);
 	code.asl_a();
 	code.sta_abs(MMC3_PRGBankLo);
@@ -149,7 +159,7 @@ void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, s
 
 	// map the upper 8 KiB bank
 	code.inx();
-	code.stx_abs(ZP_MMC3_SelectedRegister); // todo: STX_zp
+	code.stx_zp(ZP_MMC3_SelectedRegister);
 	code.stx_abs(MMC3::MMC3_BankSelect);
 	code.ora_imm(0x01);
 	code.sta_abs(MMC3_PRGBankHi);
@@ -237,7 +247,7 @@ void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, s
 	code.sta_abs(MMC3::MMC3_BankData);
 
 	// Restore the previously selected MMC3 register
-	code.lda_abs(ZP_MMC3_SelectedRegister); // TODO: lda_zp
+	code.lda_zp(ZP_MMC3_SelectedRegister);
 	code.sta_abs(MMC3::MMC3_BankSelect);
 	code.rts();
 
@@ -273,7 +283,6 @@ void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, s
 	code.apply_hack_and_clear(p_rom, 15, ROM::MMC3_SetupHUDIRQ);
 
 	// initialize MMC3 banking modes before running vanilla reset code
-	// TODO: Relocat to $CBEE to free up space
 	code.sei();
 	code.lda_imm(0x00);
 	code.sta_abs(MMC3::MMC3_BankSelect);
@@ -286,8 +295,27 @@ void fh::HackManager::install_hack_mmc3_and_expand(const fe::Config& p_config, s
 	code.dw(ROM::MMC3_IRQHandler);
 	code.apply_hack_and_clear(p_rom, 15, ROM::InterruptVectorTable);
 
-	// iNES header: mapper 4 (MMC3)
+	// expand the ROM
+	p_rom.resize(p_rom.size() + fe::nc::VANILLA_BANK_COUNT * fe::nc::PRG_BANK_SIZE, 0xff);
+	fe::ROM_Manager::duplicate_static_bank(p_rom);
+
+	// update header values
+
+	// PRG ROM: 512 KiB, CHR ROM: none
+	p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
+	p_rom.at(5) = 0x00;
+
+	// Mapper 4 (MMC3), no battery
 	p_rom.at(6) = 0x40;
-	// PRG bank count
-	// p_rom.at(4) = fe::nc::EXPANDED_BANK_COUNT;
+	p_rom.at(7) &= 0x0f;
+
+	if (fe::ROM_Manager::is_nes_2(p_rom)) {
+		p_rom.at(8) = 0x00;  // extended mapper number and submapper
+		p_rom.at(9) = 0x00;  // upper PRG/CHR ROM size nibbles
+		p_rom.at(10) = 0x07; // 8 KiB volatile PRG RAM
+		p_rom.at(11) = 0x07; // 8 KiB volatile CHR RAM
+	}
+	else {
+		p_rom.at(8) = 0x01;  // 8 KiB PRG RAM
+	}
 }
