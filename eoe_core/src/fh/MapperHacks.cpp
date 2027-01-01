@@ -2,7 +2,7 @@
 #include "fh_constants.h"
 #include "fe/fe_constants.h"
 #include "fe/ROM_Manager.h"
-#include "fe/NES_constants.h"
+#include "fe/nes_constants.h"
 #include "common/klib/Asm6502.h"
 #include <stdexcept>
 
