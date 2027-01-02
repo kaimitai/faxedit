@@ -8,6 +8,7 @@
 #include "AtlasDevFrameScheduler.h"
 #include "fh_constants.h"
 #include "fe/fe_constants.h"
+#include "fe/nes_constants.h"
 #include <algorithm>
 #include <cctype>
 #include <format>
@@ -1877,6 +1878,61 @@ fh::GeneralHackUsage fh::HackManager::install_general_hacks(const fe::Config& p_
 				throw std::runtime_error("AtlasDevQueueLess: requires PRG bank 15");
 			cpu_addr = install_AtlasDevQueueLess(p_config, patched_rom, cpu_addr, hack);
 			break;
+		case fh::GeneralHackLib::AtlasExpRoomPages: {
+			const std::string name{ "AtlasExpRoomPages" };
+			const byte pages{ hack.byte_or("pages", 4) };
+			if (pages < 1 || pages > 4) throw std::runtime_error(name + ": pages must be 1 to 4");
+			auto check = [&](word addr, std::initializer_list<byte> bytes) {
+				const auto off{ klib::Asm6502::get_file_offset(15, addr) };
+				if (off + bytes.size() > patched_rom.size() || !std::equal(bytes.begin(), bytes.end(), patched_rom.begin() + off))
+					throw std::runtime_error(std::format("{}: unexpected code at ${:04x}", name, addr));
+			};
+			check(0xc95a, { 0x4c, 0x6a, 0xda });
+			check(0xd208, { 0xa9, 0, 0x85, 0x5e, 0x85, 0x5d, 0x85, 0x5f });
+			check(0xd24d, { 0xa2, 0xf0, 0xa9, 0, 0x9d, 0, 6, 0xe8, 0xd0, 0xfa, 0x60 });
+			if (p_bank != 15 || fe::ROM_Manager::is_sram_enabled(p_rom)
+				|| (p_rom.size() == fe::nc::EXPANDED_ROM_SIZE && !p_config.boolean_or(fe::c::ID_DUPLICATE_STATIC_BANK, false))
+				|| (!sram_state && (p_rom[7] & 12) == 8 && p_rom[10] && p_rom[10] != 7))
+				throw std::runtime_error(name + ": needs a stock loader and free cartridge RAM");
+			if (!sram_state && (p_rom[7] & 12) == 8) patched_rom[10] = 7;
+			const word size = 256 * pages + 16;
+			const word base{ sram_state ? reserve_sram_top(size) : word(0x8000 - size) };
+			const word low = base + pages * 256, high = low + 4, bank = low + 8, next = low + 12;
+			constexpr byte ptr{ RAM::ZP_Temp08 };
+			klib::Asm6502 a, hook;
+			a.lda_imm(0xff);
+			for (byte i = 0; i < pages; ++i) a.sta_abs(bank + i);
+			a.lda_imm(0); a.sta_abs(next); a.lda_imm(0xa6); a.sta_abs(next + 1); a.jmp(0xda6a);
+			a.label("lookup"); a.lda_abs(next + 1); a.cmp_imm(0xa6); a.bne("stock");
+			a.ldx_abs(next); a.cpx_imm(pages); a.bcc("ready");
+			a.label("stock"); a.lda_imm(0); a.sta_zp(0x5e); a.jmp(0xd20c);
+			// the same room number can point to different data in another bank
+			a.label("ready"); a.ldx_imm(pages - 1);
+			a.label("probe"); a.lda_zp(ptr); a.cmp_abs_x(low); a.bne("skip");
+			a.lda_zp(ptr + 1); a.cmp_abs_x(high); a.bne("skip");
+			a.lda_abs(RAM::CurrentROMBank); a.cmp_abs_x(bank); a.beq("hit");
+			a.label("skip"); a.dex(); a.bpl("probe");
+			a.jsr("stock"); a.tya(); a.pha(); a.ldx_abs(next);
+			a.inx(); a.cpx_imm(pages); a.bcc("advance"); a.ldx_imm(0);
+			a.label("advance"); a.txa(); a.ldx_abs(next); a.sta_abs(next);
+			a.lda_zp(ptr); a.sta_abs_x(low); a.lda_zp(ptr + 1); a.sta_abs_x(high);
+			a.lda_abs(RAM::CurrentROMBank); a.sta_abs_x(bank); a.jsr("point");
+			a.label("store"); a.lda_abs_y(RAM::ScreenBuffer); a.sta_ind_y(ptr); a.iny(); a.cpy_imm(0xf0); a.bne("store");
+			for (byte z = 0x5c; z <= 0x60; ++z) { a.lda_zp(z); a.sta_ind_y(ptr); a.iny(); }
+			a.pla(); a.sta_ind_y(ptr); a.jmp("finish");
+			a.label("hit"); a.jsr("point");
+			a.label("load"); a.lda_ind_y(ptr); a.sta_abs_y(RAM::ScreenBuffer); a.iny(); a.cpy_imm(0xf0); a.bne("load");
+			for (byte z = 0x5c; z <= 0x60; ++z) { a.lda_ind_y(ptr); a.sta_zp(z); a.iny(); }
+			a.lda_ind_y(ptr);
+			a.label("finish"); a.tay(); a.lda_abs_x(low); a.sta_zp(ptr); a.lda_abs_x(high); a.sta_zp(ptr + 1); a.jmp(0xd24d);
+			a.label("point"); a.lda_imm(byte(base)); a.sta_zp(ptr); a.txa(); a.clc();
+			a.adc_imm(byte(base >> 8)); a.sta_zp(ptr + 1); a.ldy_imm(0); a.rts();
+			const auto place{ place_hack(p_config, patched_rom, hack, name, cpu_addr, a.size(), 0) };
+			hook.jmp(place.addr); hook.apply_hack_and_clear(patched_rom, 15, 0xc95a);
+			hook.jmp(a.label_addr("lookup", place.addr)); hook.nop(); hook.apply_hack_and_clear(patched_rom, 15, 0xd208);
+			cpu_addr = install_placed(patched_rom, a, place, cpu_addr, name);
+			break;
+		}
 		case fh::GeneralHackLib::AtlasDevPreventTextbox:
 			cpu_addr = install_AtlasDevPreventTextbox(p_config, patched_rom, cpu_addr, hack);
 			break;

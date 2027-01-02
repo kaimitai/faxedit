@@ -2915,6 +2915,16 @@ enabled hacks; this does not guarantee full speed in every crowded room.
 
 <hr>
 
+### AtlasExpRoomPages
+
+`AtlasExpRoomPages pages=2` keeps two decoded rooms so going back can skip decompression.
+Each page uses 256 bytes at the top of cartridge RAM, plus 16 bytes shared by all pages. Reset clears the cache.
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `pages` | `4` | Keep 1 to 4 rooms. Use a clean source ROM with 8 KiB of writable cartridge RAM. |
+| `sram` | `false` | With the SRAM hack, run the code from SRAM too. |
+
 ### AtlasDevPpuDrainUnroll
 
 Speeds up full-tile transfers from the graphics queue to the PPU. Short records

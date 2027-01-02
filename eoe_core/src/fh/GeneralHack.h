@@ -73,7 +73,8 @@ namespace fh {
 		AtlasExpPlungeAttack,
 		AtlasExpPlungePause,
 		AtlasExpPlungeGlint,
-		AtlasExpPlungeShake
+		AtlasExpPlungeShake,
+		AtlasExpRoomPages
 	};
 
 	class GeneralHack : public klib::Parameters {
