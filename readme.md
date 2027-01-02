@@ -12,7 +12,7 @@ Supported ROMs can also be expanded to 32-bank SUROM, providing nearly twice the
 
 Scripting and music tools are available both through the GUI editor and through a command-line application, `eoe-cli`.
 
-See the [documentation](./docs/user-guide.md) for a detailed overview of the editor and the [changelog](./docs/user-guide.md#changelog) for version history.
+See the [documentation](./docs/user-guide.md) for a detailed overview of the editor and the [changelog](./docs/changelog.md) for version history.
 
 <hr>
 
@@ -27,7 +27,7 @@ See the [documentation](./docs/user-guide.md) for a detailed overview of the edi
 - [Advanced Modding documentation](./docs/advanced-modding.md)
   - [ROM Layout](./docs/rom-layout.md)
   - [General Hacks](./docs/general-hacks.md)
-- [Changelog](./docs/user-guide.md#changelog)
+- [Changelog](./docs/changelog.md)
 - [Building from Source](#building-from-source)
 - [Editor Capabilities](#editor-capabilities)
 - [Recommended Workflow](#recommended-workflow)
@@ -164,6 +164,7 @@ Special thanks to the following contributors and fellow digital archaeologists:
   * [Sebastian Porst](https://github.com/sporst) - For discovering and documenting the data format for special screen-transitions and mapping out the door data.
   * [Jessica](https://www.romhacking.net/community/9037/) - For testing out the MML compiler and improving the [MML documentation](./docs/mml-guide.md) - and for providing example music files which were also added to the docs.
   * [Notlob](https://github.com/Notlobb/Randumizer) - For creating the Faxanadu Randumizer, from which we adapted several general hacks, most notably the sameworld door to stage door hack that greatly increases door flexibility.
+  * [Quantam](https://github.com/TheRealQuantam) - For his MMC3 conversion and scanline IRQ hack for Faxanadu, on which our own MMC3 support is largely based.
   * [Ok Impala!](https://www.okimpala.net) - For feedback and suggestions, and whipping us into adding more functionality.
 
 <hr>
